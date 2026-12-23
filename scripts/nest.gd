@@ -55,6 +55,15 @@ func _ready() -> void:
 	_light.z_index = 11
 	_light.draw.connect(_draw_light)
 	add_child(_light)
+	if not Game.muted:  # You hear it from two rooms of plants away: here it is warm.
+		var hum := AudioStreamPlayer2D.new()
+		hum.stream = Game.loop("warm_lamp")
+		hum.volume_db = -27.0
+		hum.max_distance = 330.0
+		hum.attenuation = 1.8
+		hum.position = bulb()
+		hum.autoplay = true
+		add_child(hum)
 	for i in 5:
 		_moths.append({"w": i * 1.9, "r": randf_range(9.0, 21.0), "s": randf_range(1.2, 2.3), "fear": 0.0, "at": bulb()})
 

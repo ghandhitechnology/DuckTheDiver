@@ -29,13 +29,13 @@ func _process(dt: float) -> void:
 	if _blink < -0.12:
 		_blink = randf_range(1.0, 4.0)
 	var far := duck.center().distance_to(global_position)
-	if far < FAR and (_up > 0.3) and duck.velocity.length() > 15.0:
+	if _up > 0.3 and (Game.siren or far < FAR and duck.velocity.length() > 15.0):
 		_up = 0.0
 		_wait = randf_range(3.0, 6.0)
 		Game.sfx_at("reeds_plip", global_position, -13.0, 0.2)
 		get_tree().call_group("water", "poke", global_position.x, 34.0)
 		Game.fx.drops(global_position, 3, 0.35)
-	elif _wait < 0.0 and far > FAR + 14.0:
+	elif _wait < 0.0 and far > FAR + 14.0 and not Game.siren:
 		_up = move_toward(_up, 1.0, dt * 1.6)
 	queue_redraw()
 

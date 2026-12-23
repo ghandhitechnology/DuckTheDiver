@@ -29,6 +29,7 @@ hint(196, 192, "{move} MOVE    {jump} JUMP", 62.0)
 reeds(140, 60, 9, G, 0.3), reeds(20, 60, 9, G, 0.3)
 
 thing("crate", 226)
+loose("pane", 224, 256, ground=G)  # Leaning on the low wall, where somebody meant to put it in.
 thing("table_a", 330)
 note(312, 226, "Day 9 with no birds.\nTurned off everything they told me to.\nLeft one lamp on by the greenhouse.\nIt is only a lamp. Nobody will check.", "- M., night shift")
 beetle(282, G - 1, 26.0)
@@ -38,6 +39,7 @@ plant("basket", 295, 150, 34)
 reeds(254, 150, 8, G, 0.22)
 
 thing("table_b", 502)
+loose("pane", 604, 256, ground=G)
 loose("pot", 448, G, pick=2), loose("pot", 556, G, pick=1), loose("pot", 572, G, pick=0)
 plant("sunflower", 590, tall=122, pick=1), plant("weed", 600, pick=1), plant("sunflower", 606, tall=88)
 plant("vine", 392, 150, 70), plant("vine", 408, 138, 46), plant("vine", 466, 150, 40), plant("vine", 570, 150, 88), plant("vine", 584, 140, 58)

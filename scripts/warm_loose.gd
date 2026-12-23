@@ -1,8 +1,8 @@
 class_name WarmLoose
 extends Node2D
-## Small things that nobody nailed down: flower pots, the watering can, and one brown feather.
+## Small things that nobody nailed down: flower pots, a pane of glass, the watering can, and one brown feather.
 ##
-## Pots wobble when something lands near them, and break when they are hit or blown off their table. The can
+## Pots and glass wobble when something lands near them, and break when they are hit or blown away. The can
 ## tips over and pours. What it pours on has waited for that for a long time.
 ##
 ## Its position is the middle of its foot.
@@ -12,7 +12,7 @@ const CAN := preload("res://art/warm_can.png")
 const FEATHER := preload("res://art/warm_feather.png")
 const CUT := [Rect2(0, 0, 18, 18), Rect2(20, 0, 15, 18), Rect2(35, 0, 19, 18)]
 
-@export_enum("pot", "can", "feather") var kind := "pot"
+@export_enum("pot", "can", "feather", "pane") var kind := "pot"
 @export var pick := 0
 @export var ground := 300.0  ## Where it lands when it falls off.
 @export var flower := NodePath()  ## What the can waters.
@@ -82,7 +82,7 @@ func on_burst(at: Vector2, radius: float, power: float, dir: Vector2) -> void:
 		_vel += signf(to.x + 0.01) * push * 9.0
 		if push > 0.12 and _quiet <= 0.0:
 			_quiet = 0.5
-			Game.sfx_at("warm_pot", global_position, -19.0, 0.15, 1.3)
+			Game.sfx_at(_voice(), global_position, -19.0, 0.15, 1.3)
 
 
 func _knock(v: Vector2) -> void:
@@ -91,7 +91,11 @@ func _knock(v: Vector2) -> void:
 	_falling = true
 	_speed = v
 	_vel = signf(v.x) * 9.0
-	Game.sfx_at("warm_pot", global_position, -8.0, 0.1)
+	Game.sfx_at(_voice(), global_position, -8.0, 0.1)
+
+
+func _voice() -> String:
+	return "warm_glass" if kind == "pane" else "warm_pot"
 
 
 func _tip() -> void:
@@ -160,8 +164,8 @@ func _fall(dt: float) -> void:
 func _smash() -> void:
 	gone = true
 	visible = false
-	Game.sfx_at("warm_smash", global_position, -3.0, 0.08, 1.0 + 0.12 * pick)
-	Game.fx.chips(global_position + Vector2(0, -4), 14, Vector2(_speed.x * 0.4, -130), Color("#8a4d36"))
+	Game.sfx_at("warm_smash", global_position, -3.0, 0.08, 1.0 + 0.12 * pick + (0.7 if kind == "pane" else 0.0))
+	Game.fx.chips(global_position + Vector2(0, -4), 14, Vector2(_speed.x * 0.4, -130), Color("#8a4d36") if kind == "pot" else Color("#a9cfc0"))
 	Game.fx.dust(global_position, 5)
 
 
@@ -173,6 +177,11 @@ func _draw() -> void:
 		"can":
 			draw_set_transform(Vector2(9.0 * minf(1.0, _tilt), 0) + Vector2(4, -1), _tilt)
 			draw_texture(CAN, Vector2(-26, -24))
+		"pane":
+			draw_set_transform(Vector2(_tilt * 6.0, 0), _tilt * 0.6 + 0.09)
+			draw_rect(Rect2(-13, -38, 26, 38), Color(0.55, 0.76, 0.68, 0.26))
+			draw_colored_polygon(PackedVector2Array([Vector2(-13, -14), Vector2(3, -38), Vector2(10, -38), Vector2(-13, -4)]), Color(1.0, 0.95, 0.78, 0.2))
+			draw_rect(Rect2(-13, -38, 26, 38), Color(0.88, 0.92, 0.78, 0.6), false, 1.0)
 		_:
 			var r: Rect2 = CUT[pick]
 			draw_set_transform(Vector2(_tilt * 5.0, -r.size.y * 0.5), _tilt)

@@ -2,7 +2,7 @@
 from kit import *
 
 LOW = 300  # Water and mud. The smog of the siren fills this first.
-W = 3250
+W = 3300
 
 
 def thing(kind, x, y=LOW, **props): return node(kind.title(), "Node2D", "reeds_thing", position=(x, y), kind=kind, **props)
@@ -47,13 +47,13 @@ mud("Flat", 820, 262, 370, 260)
 crab(920, 262, 34.0, 84.0)
 reeds(826, 210, 16, 262, 0.24)
 thing("warning", 856, 264)
-hint(1054, 164, "{dash}  DASH    PRESS {attack} IN IT TO CUT THROUGH", 72.0)
+hint(1054, 164, "{dash}  DASH    THEN {attack} TO CUT THROUGH", 72.0)
 node("Thicket", "Node2D", "reeds_thicket", position=(1086, 262), width=52.0, tall=54.0, random_seed=5)
 cattail(1040, 262, 2, 36), cattail(1130, 262, 3, 44)
 reeds(1030, 160, 15, 262, 0.22)
 
 # --- 5. a high place over wide water, a glide, and a boat to land in
-walk(1136, 224, "===", (0, 2), 44), walk(1180, 186, "========", (0, 4, 7), 130)
+walk(1136, 224, "===", (0, 2), 44), walk(1180, 186, "========", (0, 4, 7), 116)
 hint(1270, 86, "JUMP, THEN HOLD {open} TO GLIDE", 84.0)
 moth(1240, 140, 16.0)
 mud("Bed", 1180, LOW, 520, 220)
@@ -105,7 +105,7 @@ thing("fence", 2390, 264)
 reeds(2084, 50, 13, 206, 0.24), reeds(2134, 46, 14, 236, 0.24), reeds(2186, 310, 18, 262, 0.24), reeds(2240, 220, 11, 264, 0.12, front=True)
 cattail(2210, 262, 3, 40), cattail(2380, 262, 4, 46), cattail(2486, 262, 3, 40)
 flies(2360, 262, 80, 4, 36)
-node("HintEat", "Node2D", "reeds_hint", position=(2296, 180), text="HOLD {eat} TO MAKE AN EGG OUT OF THREE SEEDS")
+node("HintEat", "Node2D", "reeds_hint", position=(2296, 180), text="HOLD {eat}: THREE SEEDS MAKE AN EGG")
 
 # --- 9. bells to bounce on
 mud("Pond", 2500, LOW, 240, 220)
@@ -130,11 +130,11 @@ reeds(2776, 100, 15, LOW, 0.24), reeds(2782, 80, 10, LOW + 2, 0.2, front=True), 
 beetle(2990, LOW - 1, 22.0)
 
 # --- 11. high ground, a mast that still hums, and somewhere to sleep
-mud("Foot", 3050, 262, 30, 260), mud("Mound", 3066, 224, 100, 300), mud("Last", 3160, 262, 180, 260)
+mud("Foot", 3050, 262, 30, 260), mud("Mound", 3066, 224, 100, 300), mud("Last", 3160, 262, 230, 260)
 thing("pylon", 3112, 228)
 nest(3112, 224)
-reeds(3070, 92, 13, 224, 0.24), reeds(3170, 90, 17, 262, 0.26), reeds(3180, 60, 11, 264, 0.18, front=True)
-flies(3190, 262, 60, 4, 34)
+reeds(3070, 92, 13, 224, 0.24), reeds(3170, 126, 17, 262, 0.26), reeds(3180, 100, 11, 264, 0.18, front=True)
+flies(3214, 262, 70, 4, 34)
 moth(3060, 180, 20.0)
 
 finish("reeds", start=(60, 298), bounds=(0, -660, W, 1090), room="reeds_room", place="THE QUIET MUD", look_up=46.0, track="quiet_mud", flood=279.0)

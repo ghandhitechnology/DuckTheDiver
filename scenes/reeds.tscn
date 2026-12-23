@@ -40,7 +40,7 @@ shader = ExtResource("post")
 script = ExtResource("reeds_room")
 place = "THE QUIET MUD"
 look_up = 46.0
-bounds = Rect2(0, -660, 3250, 1090)
+bounds = Rect2(0, -660, 3300, 1090)
 track = "quiet_mud"
 flood = 279.0
 
@@ -59,7 +59,7 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(3250, -1500)
+position = Vector2(3300, -1500)
 size = Vector2(80, 2100)
 look = "concrete"
 visible = false
@@ -81,7 +81,7 @@ text = "{up}  CLIMB INTO THE DRAIN"
 
 [node name="Ponds" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(3238, 262)
+position = Vector2(3288, 262)
 scene = "res://scenes/fish_ponds.tscn"
 leads_to = "Reeds"
 text = ""
@@ -283,7 +283,7 @@ kind = "warning"
 [node name="Hint2" type="Node2D" parent="."]
 script = ExtResource("hint")
 position = Vector2(1054, 164)
-text = "{dash}  DASH    PRESS {attack} IN IT TO CUT THROUGH"
+text = "{dash}  DASH    THEN {attack} TO CUT THROUGH"
 reach = 72.0
 
 [node name="Thicket" type="Node2D" parent="."]
@@ -328,7 +328,7 @@ script = ExtResource("reeds_walk")
 position = Vector2(1180, 186)
 planks = "========"
 piles = PackedInt32Array(0, 4, 7)
-deep = 130.0
+deep = 116.0
 
 [node name="Hint3" type="Node2D" parent="."]
 script = ExtResource("hint")
@@ -759,7 +759,7 @@ random_seed = 85
 [node name="HintEat" type="Node2D" parent="."]
 script = ExtResource("reeds_hint")
 position = Vector2(2296, 180)
-text = "HOLD {eat} TO MAKE AN EGG OUT OF THREE SEEDS"
+text = "HOLD {eat}: THREE SEEDS MAKE AN EGG"
 
 [node name="Pond" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
@@ -935,7 +935,7 @@ look = "mud"
 [node name="Last" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(3160, 262)
-size = Vector2(180, 260)
+size = Vector2(230, 260)
 look = "mud"
 
 [node name="Pylon3" type="Node2D" parent="."]
@@ -960,7 +960,7 @@ z_index = 2
 [node name="Reeds26" type="Node2D" parent="."]
 script = ExtResource("grass")
 position = Vector2(3170, 262)
-width = 90.0
+width = 126.0
 tall = 17.0
 per_pixel = 0.26
 random_seed = 56
@@ -969,7 +969,7 @@ z_index = 2
 [node name="Reeds27" type="Node2D" parent="."]
 script = ExtResource("grass")
 position = Vector2(3180, 264)
-width = 60.0
+width = 100.0
 tall = 11.0
 per_pixel = 0.18
 random_seed = 66
@@ -977,11 +977,11 @@ z_index = 12
 
 [node name="Flies4" type="Node2D" parent="."]
 script = ExtResource("reeds_flies")
-position = Vector2(3190, 262)
-width = 60.0
+position = Vector2(3214, 262)
+width = 70.0
 count = 4
 tall = 34.0
-random_seed = 5
+random_seed = 29
 
 [node name="Moth13" type="Node2D" parent="."]
 script = ExtResource("critter")

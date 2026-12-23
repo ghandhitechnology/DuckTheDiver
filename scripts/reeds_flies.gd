@@ -15,6 +15,8 @@ const TONES: Array[Color] = [Color("#4fb0a0"), Color("#d08a3c"), Color("#5f8fd0"
 var _flies: Array[Dictionary] = []
 var _time := 0.0
 var _quiet := 0.0
+var _hidden := false
+var _left := 0.0
 
 
 func _ready() -> void:
@@ -49,6 +51,13 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.033)
 	_time += dt
 	_quiet -= dt
+	if Game.siren and not _hidden:  # They know before you do.
+		for f in _flies:
+			_scare(f, Vector2(randf_range(-60, 60), -130))
+		_left = 1.6
+	_hidden = Game.siren
+	_left -= dt
+	visible = not _hidden or _left > 0.0
 	var at := duck.center() - global_position
 	for f in _flies:
 		var d: Vector2 = f.p - at

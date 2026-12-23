@@ -21,7 +21,7 @@ def after(x, at):
 def bell(x, parts, decay):
     """Something small that rings: (pitch, loudness) pairs. Higher parts die sooner."""
     low = parts[0][0]
-    return sum(np.sin(2 * np.pi * f * x + f) * a * np.exp(-x / (decay * (low / f) ** 0.7)) for f, a in parts)
+    return sum(np.sin(2 * np.pi * f * x + f) * a * np.exp(-x / (decay * (low / f) ** 0.7)) for f, a in parts) * np.clip(x / 0.0007, 0, 1)
 
 
 def grains(sec, count, low, high, long, seed, shape=lambda u: 1.0):
@@ -52,7 +52,7 @@ def lamp():
     n, x, r = loop(4, 1)
     y = sum(np.sin(2 * np.pi * f * x + f) * a for f, a in ((100, 0.9), (200, 0.7), (300, 0.42), (400, 0.2), (500, 0.24), (700, 0.12), (1100, 0.05)))
     y *= 0.82 + 0.1 * np.sin(2 * np.pi * x * 0.75) + 0.08 * np.sin(2 * np.pi * x * 6.25)
-    y += band(n, 1800, 5200, r) * (0.5 + 0.5 * np.sin(2 * np.pi * 100 * x)) * 0.12
+    y += band(n, 1800, 5200, r) * (0.5 + 0.5 * np.sin(2 * np.pi * 100 * x)) * 0.07
     for _ in range(26):
         i, k = r.integers(0, n - 700), r.integers(60, 500)
         y[i:i + k] += r.standard_normal(k) * np.exp(-np.arange(k) / (k * 0.2)) * r.uniform(0.1, 0.45)

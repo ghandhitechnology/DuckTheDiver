@@ -192,6 +192,12 @@ script = ExtResource("warm_thing")
 position = Vector2(226, 300)
 kind = "crate"
 
+[node name="Loose2" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(224, 256)
+kind = "pane"
+ground = 300
+
 [node name="TableA" type="Node2D" parent="."]
 script = ExtResource("warm_thing")
 position = Vector2(330, 300)
@@ -217,7 +223,7 @@ script = ExtResource("warm_bud")
 position = Vector2(424, 300)
 lamp_x = 90.0
 
-[node name="Loose2" type="Node2D" parent="."]
+[node name="Loose3" type="Node2D" parent="."]
 script = ExtResource("warm_loose")
 position = Vector2(390, 226)
 kind = "can"
@@ -244,19 +250,25 @@ script = ExtResource("warm_thing")
 position = Vector2(502, 300)
 kind = "table_b"
 
-[node name="Loose3" type="Node2D" parent="."]
+[node name="Loose4" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(604, 256)
+kind = "pane"
+ground = 300
+
+[node name="Loose5" type="Node2D" parent="."]
 script = ExtResource("warm_loose")
 position = Vector2(448, 300)
 kind = "pot"
 pick = 2
 
-[node name="Loose4" type="Node2D" parent="."]
+[node name="Loose6" type="Node2D" parent="."]
 script = ExtResource("warm_loose")
 position = Vector2(556, 300)
 kind = "pot"
 pick = 1
 
-[node name="Loose5" type="Node2D" parent="."]
+[node name="Loose7" type="Node2D" parent="."]
 script = ExtResource("warm_loose")
 position = Vector2(572, 300)
 kind = "pot"

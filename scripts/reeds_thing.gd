@@ -33,7 +33,11 @@ const CHART := preload("res://art/reeds_chart_small.png")
 		flip = v
 		queue_redraw()
 
+const GLOW := preload("res://art/glow.png")
+
 var _front: Node2D
+var _time := 0.0
+var _was := false
 
 
 func _ready() -> void:
@@ -54,11 +58,27 @@ func _ready() -> void:
 		add_child(WarmThing.ledge(Rect2(-70, -94, 140, 4)))
 
 
+## Only the horn has anything to do: it shakes on its mast while it sounds, and its lamp turns.
+func _process(dt: float) -> void:
+	if kind != "horn" or Engine.is_editor_hint():
+		set_process(false)
+		return
+	_time += dt
+	if Game.siren or _was:
+		_was = Game.siren
+		queue_redraw()
+
+
 func _draw() -> void:
 	var tex: Texture2D = KINDS[kind][0]
 	if flip:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
-	draw_texture(tex, Vector2(-roundf(tex.get_width() * 0.5), -tex.get_height()))
+	var shiver := Vector2(1.0 if fmod(_time, 0.07) < 0.035 else 0.0, 0.0) if _was else Vector2.ZERO
+	draw_texture(tex, Vector2(-roundf(tex.get_width() * 0.5), -tex.get_height()) + shiver)
+	if _was:
+		var beat := maxf(0.0, sin(_time * 7.0))
+		draw_texture_rect(GLOW, Rect2(-40, -125, 80, 80), false, Color(1.0, 0.66, 0.24, 0.75 * beat))
+		draw_rect(Rect2(-3, -88, 7, 6), Color("#ffd98a").lerp(Color("#a5633e"), 1.0 - beat))
 	if kind == "hide":
 		draw_texture(CHART, Vector2(-52, -76))
 

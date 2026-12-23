@@ -360,7 +360,7 @@ func test_reeds_survives_random_buttons() -> void:
 			if randf() < 0.7:
 				Input.action_release(b)
 			var p: Vector2 = t.duck.global_position
-			ok = ok and p.is_finite() and p.x > -20.0 and p.x < 3270.0 and p.y < 360.0
+			ok = ok and p.is_finite() and p.x > -20.0 and p.x < 3330.0 and p.y < 360.0
 		_stop()
 		if t.current_scene != t.room:  # It walked out of the room, which is fine.
 			for i in 60:
