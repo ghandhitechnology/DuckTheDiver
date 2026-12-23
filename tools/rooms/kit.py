@@ -205,7 +205,7 @@ def note(x, y, text, signed="", picture=None):
     node("Note", "Node2D", "note", **d)
 
 
-def nest(x, y, lamp=False): node("Nest", "Node2D", "nest", position=(x, y), lamp_on=lamp)
+def nest(x, y, lamp=False, **props): node("Nest", "Node2D", "nest", position=(x, y), lamp_on=lamp, **props)
 
 
 def handle(x, y, flag, text="{up}  HOOK IT", way=1):
