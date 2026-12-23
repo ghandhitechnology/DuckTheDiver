@@ -399,6 +399,8 @@ func test_siren_random_buttons_never_break_it() -> void:
 func test_siren_music_follows_the_weather() -> void:
 	await _yard(Vector2(1100, 238))
 	var music: Node = t.root.get_node("Music")
+	while "place" in music.sounding():  # The chime of the test before this one may still ring.
+		await t.wait(0.2)
 	t.check("first the room's own piece", music.place == "quiet_mud", music.place)
 	t.room.start_siren()
 	await t.wait(0.1)
