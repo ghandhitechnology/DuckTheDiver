@@ -27,7 +27,8 @@ whether to follow the flock or heal the valley so it can come back.
 **The duck never understands what happened. The player does.** Notes are written by people,
 for people. The duck only sees paper.
 
-1. **Hatching.** An abandoned greenhouse, a nest, a heat lamp still switched on.
+1. **Hatching.** An abandoned greenhouse, a nest, a heat lamp still switched on. You break out of the egg
+   yourself, and the umbrella falls over your head.
 2. **Surviving.** Notes from plant workers, families and children show how the valley was
    lost in small steps, each of which sounded reasonable at the time.
 3. **The reveal.** An egg can't hatch without warmth. One worker saw the flock leave without
@@ -54,7 +55,8 @@ father of the girl who owned the umbrella. The greenhouse roof was broken, so he
 your egg to keep the rain off. Then he went back into the city to find her dog, and never came home. The
 player can work this out. The duck never knows.
 
-The rest of this section is suggested.
+The rest of this section is suggested. The clicks, the black rain and what woke the egg are already in the
+game, so you can try them before you decide.
 
 - **Why it slept.** The lamp was too weak to hatch it and just warm enough to keep it alive. The
   radiation did the rest: the egg stopped growing, and slowly changed.
@@ -67,7 +69,8 @@ The rest of this section is suggested.
 - **One thing wrong.** Every changed animal has one clear thing wrong with it, such as extra eyes, too
   many legs or a body grown through a tin can. The closer to the plant, the worse it gets.
 - **The clicks.** Radiation can't be seen, only heard. A small counter hangs from the umbrella's handle
-  and clicks faster when a place is dangerous. White specks crawl over the picture, like old film.
+  and clicks faster when a place is dangerous. White specks crawl over the picture, like old film. You find it
+  beside a guard who was told to wait one hour.
 - **Black rain.** Out in the open the siren means rain that burns. The umbrella does what it was made
   for: under it you are safe.
 - **Remains are quiet.** Clean bones in work clothes, never gore. Every person you find tells one small
@@ -84,7 +87,7 @@ The rest of this section is suggested.
 
 | System | How it works |
 |---|---|
-| **Siren** | The plant still runs by itself. When the siren sounds, smog fills the low ground. Reach a nest or climb. |
+| **Siren** | The plant still runs by itself. Eight seconds after the siren sounds, black rain burns everything in the open and smog fills the low ground. Get under a roof, or climb and hold the umbrella up. It lasts twenty seconds, and afterwards there is food everywhere. |
 | **Food** | The only meter you manage. Sleeping, healing and the strongest moves all cost food. |
 | **Nests** | Sleeping in one saves the game, heals you and passes the smog. It costs food. |
 | **Death** | You wake at your last nest without that day's food and finds. You keep your map and your moves. |
@@ -155,8 +158,16 @@ up for a finisher.
 | **Tin crab** | Lives in a food can, because there are no shells left. Lifts its claws, then charges. | Parry the charge or blow air at it, and it lands on its back. |
 | **Cap rat** | Has no fur, so it hides under a bottle cap. Taps it on the ground twice, then bashes you with it. | The cap stops everything from the front. Blow it off, parry it, or get behind. Coming down on it throws you high. |
 | **Marsh wasp** | Hovers out of reach, pulls back, then dives sting first. | It weighs nothing. Any bloom knocks it out of the air. |
+| **Spitfish** | Lives in ponds and puddles, with legs that are no use on land. Its eyes fix on you, its cheeks swell, and it shoots. | Block the jet, or parry it: it goes straight back and knocks the fish onto land. |
 
 One full combo beats a mob. The food it drops flies to you, and all mobs return when you sleep.
+
+**They live without you.** In the swamp wasps hunt crabs, crabs hunt spitfish, and spitfish shoot down wasps.
+
+- Each animal has a mood: hungry, hunting, eating, resting, fleeing. One that has just eaten is slow.
+- Two that fight are distracted. Walk past, wait for the leftovers, or lead one to the other.
+- Only one of them goes for you at a time, and a room is never empty before you come.
+- Behind tall reeds you are hard to see. When the siren sounds they hide, and the rain makes them weak.
 
 **Bosses bring the weather.** Every boss should have:
 
@@ -225,12 +236,40 @@ Rusty signs show what people called it: "The Hum" to the duck is "Harrow Works" 
 | Hidden basement | Under the Hum | A secret someone meant to keep | The hum, close enough to feel |
 | Ocean | The Far Blue | Endless, bright, a little frightening | Waves, and the song from far away |
 
+### The Quiet Mud
+
+**Built:** all of it. Details that nobody has agreed to yet are still open to change.
+
+```
+                      The watchtower
+                            |
+The Warm Place -- The reeds -- The fish ponds -- The drowned village -- The heron's water -- Empty Windows
+                      |            |
+              The Long Throat   The pump house
+```
+
+| Room | What it is about |
+|---|---|
+| **The Warm Place** | The greenhouse where you hatch. Sunflowers that face the lamp instead of the sun, M.'s note, and one brown feather that nobody explains. |
+| **The reeds** | The first walk. It teaches every basic move by doing it, and ends with the first siren, in sight of a boat to hide under. |
+| **The fish ponds** | Old concrete basins where the animals live together. Rope bridges, a feeding cart you push by opening the umbrella, water gates. |
+| **The pump house** | Climb over moving pistons and a flywheel to the valve that lowers the ponds and uncovers a hidden room. You can watch the black rain through its window. |
+| **The watchtower** | A climb through wind and mist. At its foot a guard's counter still clicks. At the top J. counted the ducks, and the whole valley lies below you. |
+| **The drowned village** | Fishermen's houses up to their windows in golden water. The umbrella is a sail for the boats. One woman never left. |
+| **The heron's water** | A last nest, and the heron. |
+
+- **You walk from room to room.** Only the pipe, the tower, the pump house and the city have doors.
+- **The heron** has a second, withered pair of legs. From the village you can already see it, and it never
+  moves while you look.
+- **People here:** M. on the night shift, J. who counted the ducks, Ada at the ponds, the guard at post 9, and
+  the woman at number 4.
+
 ### The Long Throat
 
 The waste pipe under the whole world. Nearly black, almost empty, and it connects everything. You
 fall in once as a duckling, then come back much later to explore it.
 
-**Built:** the first full version is in `scenes/long_throat.tscn`. A drain in the pit of The Quiet
+**Built:** the first full version is in `scenes/long_throat.tscn`. A drain in the reeds of The Quiet
 Mud leads into it.
 
 **Agreed:** dark and gloomy, empty and eerie, with poisonous stretches and dark, mutated things
@@ -345,15 +384,15 @@ still need a yes.
 
 ## Build order
 
-1. **Done:** the duckling, the umbrella, the heron, The Long Throat, all of Empty Windows and the first growth.
-2. **The rest of The Quiet Mud:** the siren outdoors, smog, and three animals that hunt each other.
+1. **Done:** the whole first chapter. The Quiet Mud, The Long Throat, all of Empty Windows and the first growth.
+2. **Play it.** Somebody who isn't us plays it to the end, and we fix what they trip over.
 3. **Diving** and the first underwater area.
 4. The rest of the world.
 
 ## Open questions
 
 - **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
-  surge of power.
+  surge of power. The opening scene shows it this way.
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
 - Does the duck ever meet another bird before the ending?
 - **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
