@@ -289,6 +289,8 @@ func test_watchtower_random_buttons_never_break_it() -> void:
 	for start: Vector2 in [Vector2(120, 298), Vector2(400, 148), Vector2(336, -10), Vector2(500, -212), Vector2(818, -130), Vector2(500, -472), Vector2(430, -622), Vector2(500, -782),
 			Vector2(500, -902), Vector2(500, ROOF - 2.0)]:
 		await _go(start.x, start.y, int(start.x) % 40 == 0, true)
+		for d in t.get_nodes_in_group("doors"):  # Leaving in the middle of this would bring a second room into the next test.
+			d.free()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(start.x + start.y * 3.0)
 		for i in 900:

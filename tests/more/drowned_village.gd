@@ -544,6 +544,8 @@ func test_drowned_village_random_buttons_never_break_it() -> void:
 	for start: Vector2 in [Vector2(60, 16), Vector2(312, 20), Vector2(690, 160), Vector2(1100, 64), Vector2(1100, 0), Vector2(1380, 130), Vector2(1780, 152), Vector2(1967, 10),
 			Vector2(2236, 40), Vector2(2760, 64), Vector2(3015, 90), Vector2(3180, 60)]:
 		await _go(start.x, start.y, int(start.x) % 20 == 0, true)
+		for d in t.get_nodes_in_group("doors"):  # Leaving in the middle of this would bring a second room into the next test.
+			d.free()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(start.x)
 		for i in 800:
@@ -555,8 +557,6 @@ func test_drowned_village_random_buttons_never_break_it() -> void:
 					Input.action_press(a)
 			await t.physics_frame
 			t.paused = false
-			if t.current_scene != t.room:  # It walked out of the room. That is allowed.
-				break
 			var p: Vector2 = t.duck.global_position
 			if not p.is_finite() or not is_finite(t.duck.umbrella.angle) or not is_finite(t.duck.rig.rotation):
 				broken += 1
@@ -564,7 +564,5 @@ func test_drowned_village_random_buttons_never_break_it() -> void:
 				lost += 1
 				where.append(p)
 		_free_all()
-		if t.current_scene != t.room:
-			t.room = t.current_scene
 	t.check("the numbers stay sane in the village", broken == 0, broken)
 	t.check("and nobody falls out of it", lost == 0, where.slice(0, 3))
