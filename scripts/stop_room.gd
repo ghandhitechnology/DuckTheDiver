@@ -4,7 +4,7 @@ extends CityRoom
 ## only a bus stop.
 
 ## A simple storm of its own. Turn it off once CityRoom brings the storm for every room.
-const OWN_RAIN := true
+const OWN_RAIN := false
 
 var _far_wall := CollisionShape2D.new()  ## Closes the other side of the arena.
 var _rain := AudioStreamPlayer.new()
