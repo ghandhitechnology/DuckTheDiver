@@ -49,6 +49,11 @@ animals too: it is white, and the rest of its flock was brown.
 egg slept for about thirty years, because of strange circumstances, and then it finally hatched. So the
 bones are old, trees grow through the houses, and the animals have changed over many generations.
 
+**Also agreed: one family kept you alive.** M., the night-shift worker who left your lamp on, was the
+father of the girl who owned the umbrella. The greenhouse roof was broken, so he opened her umbrella over
+your egg to keep the rain off. Then he went back into the city to find her dog, and never came home. The
+player can work this out. The duck never knows.
+
 The rest of this section is suggested.
 
 - **Why it slept.** The lamp was too weak to hatch it and just warm enough to keep it alive. The
@@ -57,9 +62,6 @@ The rest of this section is suggested.
   the first time in all those years it was properly warm.
 - **When the notes were written.** In the days around the accident. J. and M. were there when it
   happened, so every note is as old as the bones.
-- **One family.** The girl's father was M., the night-shift worker who left your lamp on. The greenhouse
-  roof was broken, so he opened her umbrella over your egg to keep the rain off. Then he went to find
-  her dog, and never came back.
 - **Who is left to follow.** Nobody who left you is still alive. The ducks across the ocean are their
   great-grandchildren, and they still sing the same song.
 - **One thing wrong.** Every changed animal has one clear thing wrong with it, such as extra eyes, too
@@ -279,6 +281,8 @@ The rest is suggested. The full draft, room by room, is in Notion.
 - **The end.** No final blow. You hold the umbrella over him in the rain, and he walks home. You sleep
   against his side and wake up half grown.
 - **Mobs.** Cap rat, pigeon gang and curtain bat.
+- **M.'s trail.** A pass at the barrier, a promise to pay for dog food in the supermarket, a message to a
+  neighbour in the stairwell, and his last note in the radio flat.
 
 The heron rules The Quiet Mud and the golden retriever rules Empty Windows. The other animals still
 need a yes.
@@ -306,7 +310,6 @@ need a yes.
 
 - **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
   surge of power.
-- **Was the girl's father M., who left your lamp on?** Suggested: yes. See "One family".
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
 - Does the duck ever meet another bird before the ending?
 - **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
