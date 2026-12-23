@@ -96,6 +96,32 @@ spring drives that number. The moves below come out of the same physics, so they
 Fights are mostly duels against one or two smart animals. Breaking an enemy's balance opens it
 up for a finisher.
 
+## Animals that fight
+
+**Touching any of them costs an egg.** One rule covers every mob and boss, so it is always clear:
+
+- **Safe:** dashing through, bouncing off with Down + Attack, a perfect dodge, a snapback and a pinwheel.
+- **Safe:** any animal that has lost its balance, been thrown back or is stuck in the mud.
+- **An open umbrella** pushes you away instead of letting you be hurt.
+- **Your own attacks never carry you into them.** They brake at arm's length.
+- **The heron's** head and neck are there to be hit. Only its body and legs hurt.
+
+| Mob | What it does | The trick |
+|---|---|---|
+| **Tin crab** | Lives in a food can, because there are no shells left. Lifts its claws, then charges. | Parry the charge or blow air at it, and it lands on its back. |
+| **Marsh wasp** | Hovers out of reach, pulls back, then dives sting first. | It weighs nothing. Any bloom knocks it out of the air. |
+
+One full combo beats a mob. The food it drops flies to you, and all mobs return when you sleep.
+
+**Bosses bring the weather.** Every boss should have:
+
+- An entrance with its name across the screen.
+- Shockwaves that bend the picture, water thrown up by heavy landings, and afterimages on fast moves.
+- A calm first half and a storm in the second: dark sky, rain, and eyes that leave a line of light.
+- Pale blue effects while calm and red ones when furious. The duck's own are always cream and gold.
+- One impact frame for the biggest hits only, never more than about one a second.
+- An ending where the storm breaks and the light comes back.
+
 ## Growing up
 
 Each stage changes how you look, how heavy you feel and where you can go.

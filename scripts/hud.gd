@@ -20,6 +20,11 @@ var _hp_pop := 0.0
 var _last_hp := 5
 var _boss_shown := 0.0
 var _boss_lag := 1.0
+var _boss_hp := 0.0
+var _boss_shake := 0.0
+var _title := ""
+var _title_sub := ""
+var _title_t := 9.0
 
 @onready var view: Control = $View
 
@@ -71,6 +76,13 @@ func show_note(text: String, signed_by: String) -> void:
 	get_tree().paused = true
 
 
+## A boss makes its entrance: black bars close in and its name opens across the screen.
+func title_card(boss: String, line: String) -> void:
+	_title = boss
+	_title_sub = line
+	_title_t = 0.0
+
+
 func banner(title: String, sub := "") -> void:
 	_banner = title
 	_banner_sub = sub
@@ -85,6 +97,8 @@ func _process(dt: float) -> void:
 		_note_open = false
 		get_tree().paused = false
 	_banner_t -= real
+	_title_t += real
+	_boss_shake = maxf(0.0, _boss_shake - real * 5.0)
 	_food_pop = maxf(0.0, _food_pop - real * 4.0)
 	_hp_pop = maxf(0.0, _hp_pop - real * 3.0)
 	var duck := Game.player
@@ -102,6 +116,8 @@ func _draw_view() -> void:
 	var duck := Game.player
 	if duck == null:
 		return
+	if _title_t < 2.9:
+		_draw_title()
 	for i in Duckling.MAX_HP:
 		_egg(Vector2(15 + i * 13, 16), i < duck.hp, _hp_pop if i == duck.hp else 0.0)
 	for i in Duckling.MAX_FOOD:
@@ -121,6 +137,22 @@ func _draw_view() -> void:
 		label(view, Vector2(320, 133), keys(_banner_sub), Color(0.86, 0.92, 0.88, a))
 	if _note_open:
 		_draw_note()
+
+
+func _draw_title() -> void:
+	var open := smoothstep(0.0, 0.3, _title_t) * (1.0 - smoothstep(2.4, 2.9, _title_t))
+	var bar := roundf(24.0 * open)
+	view.draw_rect(Rect2(0, 0, 640, bar), Color("#04090c"))
+	view.draw_rect(Rect2(0, 360 - bar, 640, bar), Color("#04090c"))
+	if _title_t < 0.25:
+		return
+	var a := smoothstep(0.25, 0.45, _title_t) * (1.0 - smoothstep(2.2, 2.7, _title_t))
+	var wide := 150.0 * (1.0 - pow(1.0 - clampf((_title_t - 0.25) / 0.6, 0.0, 1.0), 3.0))
+	for side: float in [-1.0, 1.0]:  # A line that is thickest in the middle.
+		for k in 3:
+			view.draw_rect(Rect2(320.0 + minf(0.0, side * wide / (k + 1.0)), 84 - k * 0.5, wide / (k + 1.0), 1 + k), Color(1.0, 0.87, 0.6, a))
+	label(view, Vector2(320, 74 + 6.0 * (1.0 - a)), _title, Color(1.0, 0.95, 0.84, a), small, 32)
+	label(view, Vector2(320, 100), _title_sub, Color(1.0, 0.84, 0.56, a * smoothstep(0.5, 0.9, _title_t)))
 
 
 func _egg(p: Vector2, full: bool, pop: float) -> void:
@@ -153,12 +185,18 @@ func _draw_boss() -> void:
 		_boss_lag = 1.0
 		return
 	var a := _boss_shown
-	var r := Rect2(200, 340, 240, 4)
+	if foe.hp < _boss_hp - 0.5:
+		_boss_shake = minf(1.0, _boss_shake + (_boss_hp - foe.hp) * 0.07)
+	_boss_hp = foe.hp
+	var rattle := Vector2(sin(_title_t * 90.0), cos(_title_t * 77.0)) * 2.4 * _boss_shake
+	var r := Rect2(Vector2(200, 340) + rattle.round(), Vector2(240, 4))
 	var f := clampf(foe.hp / Heron.MAX_HP, 0.0, 1.0)
 	_boss_lag = maxf(f, _boss_lag - 0.004)
 	view.draw_rect(r.grow(1), Color(0.03, 0.09, 0.12, 0.85 * a))
 	view.draw_rect(Rect2(r.position, Vector2(r.size.x * _boss_lag, 4)), Color(1.0, 0.92, 0.75, a))
-	view.draw_rect(Rect2(r.position, Vector2(r.size.x * f, 4)), Color(0.86, 0.3, 0.26, a))
+	view.draw_rect(Rect2(r.position, Vector2(r.size.x * f, 4)), Color(0.86, 0.3, 0.26, a).lerp(Color(1.0, 0.55, 0.3, a), foe.storm() * (0.5 + 0.5 * sin(_title_t * 7.0))))
+	view.draw_rect(Rect2(r.position + Vector2(0, 0), Vector2(r.size.x * f, 1)), Color(1.0, 0.75, 0.65, 0.5 * a))
+	view.draw_rect(Rect2(r.position + Vector2(119, -1), Vector2(1, 6)), Color(0.03, 0.09, 0.12, 0.9 * a))  # Half way.
 	# Balance. When it runs out the heron falls over.
 	var b := clampf(foe.poise / Heron.MAX_POISE, 0.0, 1.0)
 	view.draw_rect(Rect2(260, 347, 120, 2), Color(0.03, 0.09, 0.12, 0.85 * a))

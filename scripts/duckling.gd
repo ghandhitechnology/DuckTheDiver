@@ -54,6 +54,9 @@ const LEAP_CUT := {"from": 100.0, "to": -112.0, "way": -1.0, "time": 0.27, "step
 const THRUST_TIME := 0.33
 const LINK := 0.58  ## How much of a swing must play before the next one may start.
 
+const ARM := 21.0  ## Attacks stop this far from what they hit.
+const TOUCH_GRACE := 0.05  ## Brushing past an animal for less than this does nothing.
+
 const FLOAT_TIME := 1.1  ## Seconds of slow falling that air attacks can spend per jump.
 
 @export var spawn_facing := 1
@@ -97,6 +100,7 @@ var _cut := FALL
 var _u := 0.0  ## How far through the swing, 0 to 1.
 var _turn_from := 0.0
 var _turn := 0.0
+var _dip := 0.0  ## Degrees the thrust points down.
 var _whip := 0.0  ## Part of the swing spent whipping back to where it can start.
 var _hit_landed := false
 var _slipped := false
@@ -107,6 +111,8 @@ var _floor_y := 0.0
 var _lunge_burst := false
 var _jumping := false
 var _since_parry := 9.0
+var _safe := 0.0  ## Seconds in which touching an animal does nothing, after bouncing off it and so on.
+var _touch_for := 0.0
 var _braking := false  ## Opened out of a dive: stay overhead until Down is let go.
 
 # Looks. The body itself is in duck_body.gd.
@@ -228,6 +234,7 @@ func _physics_process(dt: float) -> void:
 		trail.add(hand() + aim_dir() * 9.0, tip(), clampf(flow + (0.6 if sharp > 0.0 else 0.0), 0.0, 1.0))
 	else:
 		trail.cut()
+	_feel_touch(dt)
 
 
 func _read_input(dt: float) -> void:
@@ -418,6 +425,7 @@ func _try_dash() -> bool:
 	air_dash = false
 	dash_wait = 0.34
 	iframes = DASH_TIME + 0.03
+	_safe = DASH_TIME + 0.08
 	_slipped = false
 	velocity = Vector2(facing * DASH_SPEED, 0.0)
 	body.squash = Vector2(1.35, 0.7)
@@ -564,6 +572,8 @@ func _begin_swing(kind: Dictionary) -> void:
 	_whip = 0.0
 	_hit_landed = false
 	_turn_from = umbrella.angle
+	if kind == DASH_CUT:  # This one is meant to go right through.
+		_safe = 0.34
 	_turn = _way_round(_turn_from, deg_to_rad(kind.to), kind.way)
 	if absf(_turn) < 2.3 or absf(_turn) > 5.3:
 		_whip = 0.26
@@ -572,7 +582,7 @@ func _begin_swing(kind: Dictionary) -> void:
 		_turn += TAU * kind.way
 		body.flip(1.0, 0.32)
 		if on_floor:
-			velocity.y = -118.0
+			velocity.y = -118.0 if _target().y < 0.0 or _target().x > 60.0 else -70.0
 			_jumping = false
 	# Each swing in a chain sounds a little higher than the last.
 	Game.sfx("cut" if not kind.has("wheel") else "wheel", -7.0, 0.04, 0.92 + 0.09 * combo + 0.12 * flow)
@@ -660,37 +670,58 @@ func _on_swing_hit(stop: float, power: float) -> void:
 	Game.shake(0.05 * power)
 
 
-## Attacks close the gap to what they are aimed at, then hold you at arm's length.
-func _carry_forward(dt: float, step: float) -> void:
-	var gap := 999.0
+## The closest thing in front to hit, seen from the duck: x is how far ahead, y how far below.
+func _target() -> Vector2:
+	var best := Vector2(999.0, 0.0)
 	for foe in get_tree().get_nodes_in_group("hittable"):
 		var p: Vector2 = foe.nearest_point(center())
 		if p != Vector2.INF and absf(p.y - center().y) < 90.0:
 			var d := (p.x - global_position.x) * facing
-			if d > -12.0:
-				gap = minf(gap, d)
+			if d > -12.0 and d < best.x:
+				best = Vector2(d, p.y - center().y)
+	return best
+
+
+## Attacks close the gap to what they are aimed at, then hold you at arm's length.
+func _carry_forward(dt: float, step: float) -> void:
+	var gap := _target().x
 	var goal := step * (1.0 if gap < 100.0 else 0.45)
 	if ix * facing > 0.0:
 		goal = maxf(step, RUN * 0.9)
 	elif ix * facing < 0.0:  # Backing off while still swinging forwards.
 		goal = -RUN * 0.6
-	if gap < 24.0 and _cut != DASH_CUT and ix * facing >= 0.0:
-		goal = minf(goal, 26.0)
+	if _cut != DASH_CUT and ix * facing >= 0.0:
+		goal = _hold_back(goal, gap)
 	var rate := 700.0 if velocity.x * facing > goal and goal > 0.0 else 1500.0
 	velocity.x = move_toward(velocity.x, goal * facing, rate * dt)
+	if _cut != DASH_CUT:
+		velocity.x = facing * _hold_back(velocity.x * facing, gap)
+
+
+## Brakes before an attack would run the duck into its target. Far too close, it steps back to
+## arm's length, and once it is past the target nothing holds it.
+func _hold_back(speed: float, gap: float) -> float:
+	if gap < 3.0:
+		return speed
+	if gap < 13.0:
+		return minf(speed, -85.0)
+	return minf(speed, maxf(0.0, (gap - ARM) * 14.0))
 
 
 ## The end of a chain: a long lunge on the point, and the canopy pops open against the target.
 func _thrust(dt: float) -> void:
 	_u += dt * (1.0 + 0.25 * flow) / THRUST_TIME
 	umbrella.stiff_aim = 9000.0
-	var lift := -20.0 if iy < 0.0 else 0.0
+	var lift := -20.0 if iy < 0.0 else _dip
 	umbrella.aim = deg_to_rad(lift)
 	if _phase == 0:
 		if state_t <= dt * 1.5:
 			_u = 0.0
 			_hit_landed = false
 			_turn_from = umbrella.angle
+			# Something small and low: point down at it.
+			var low := _target()
+			_dip = clampf(rad_to_deg(low.angle()), 0.0, 48.0) if low.x < 90.0 and low.x > 0.0 else 0.0
 		umbrella.drive(lerp_angle(_turn_from, deg_to_rad(lift), smoothstep(0.0, 0.26, _u)), dt)
 		umbrella.extend = -9.0 * smoothstep(0.0, 0.24, _u)
 		velocity.x = move_toward(velocity.x, facing * 20.0, 1300.0 * dt)
@@ -705,6 +736,7 @@ func _thrust(dt: float) -> void:
 	else:
 		umbrella.extend = move_toward(umbrella.extend, 16.0 + (13.0 if knows_long_thrust else 0.0), dt * 900.0) if _u < 0.75 else umbrella.extend
 		velocity.x = move_toward(velocity.x, facing * (60.0 if _hit_landed else 90.0), 1500.0 * dt)
+		velocity.x = facing * _hold_back(velocity.x * facing, _target().x)
 		if _u < 0.6:
 			_ghost(dt)
 		if _u < 0.7 and not _hit_landed:
@@ -768,6 +800,7 @@ func _down_stab(dt: float) -> void:
 
 func _bounce(strength: float) -> void:
 	velocity.y = -290.0 * strength
+	_safe = 0.3
 	_jumping = false
 	_refresh_air()
 	combo = 2  # Straight into the wheel, if you want it.
@@ -884,6 +917,7 @@ func _snap(dt: float) -> void:
 	if _phase == 0:
 		_phase = 1
 		var power := _snap_power * (1.5 if _snap_sharp else 1.0)
+		_safe = 0.35
 		# Swing at whatever is closest, so a parried head gets hit even when it is up high.
 		var aim_at := Vector2(facing, -0.1)
 		var best := 104.0
@@ -1036,6 +1070,7 @@ func _finish(_dt: float) -> void:
 			Game.hitstop(0.16)
 			Game.shake(0.3)
 			Game.fx.stab(self, -6.0, 46.0, true)
+			Game.fx.cut_mark(weak, Vector2(facing, 0), 34.0)
 			prey.take_hit({"damage": 12.0, "poise": 0.0, "at": weak, "dir": Vector2(facing, 0), "power": 1.0, "kind": "finish"})
 	elif _phase == 1:
 		velocity = Vector2.ZERO
@@ -1052,6 +1087,10 @@ func _finish(_dt: float) -> void:
 			Game.shake(0.8)
 			Game.sfx("bloom_big", 4.0)
 			Game.sfx("parry", -3.0)
+			Game.sfx("boom", 0.0)
+			Game.impact(0.07)
+			Game.fx.shock(weak, 330.0, 9.0, 0.6)
+			Game.fx.rays(weak, 18, 170.0, Color("#ffe9b0"), 0.45)
 			Game.fx.bloom_ring(weak, Vector2(facing, 0), 70.0, 3.0)
 			Game.fx.feathers(weak, Vector2(facing * 60, -90), 34)
 			Game.burst(weak, 170.0, 3.0, Vector2(facing, -0.3))
@@ -1100,15 +1139,62 @@ func receive(attack: Dictionary) -> String:
 			Game.shake(0.08 * force)
 			Game.fx.sparks(attack.at, -dir, 6, Color("#ffd98a"))
 			invuln = 0.12 if not gave_way else 0.35
+			_safe = 0.35
 			return "block"
 	_take_damage(attack.damage, dir)
 	return "hit"
+
+
+## Touching an animal hurts, whatever it is doing. This one rule covers mobs and bosses alike:
+## anything in the group "touchy" needs
+##   touch_at(at, r)   where it touches that circle, or Vector2.INF
+##   touch_hit()       damage, force and strain, and strike: true while it charges. A charge can be
+##                     parried, blocked and dodged like any other attack.
+##   touched(answer)   what came of it
+## Dashing through, bouncing off and striking home are safe, and so is an animal that has lost
+## its balance. An open umbrella pushes you away instead.
+func _feel_touch(dt: float) -> void:
+	_safe -= dt
+	var near := false
+	for foe in get_tree().get_nodes_in_group("touchy"):
+		var at: Vector2 = foe.touch_at(center(), 5.0)
+		var on_canopy := false
+		if at == Vector2.INF and umbrella.is_shield():
+			at = foe.touch_at(canopy_center(), umbrella.canopy_radius() * 0.55)
+			on_canopy = at != Vector2.INF
+		if at == Vector2.INF:
+			continue
+		var hit: Dictionary = foe.touch_hit()
+		var away := signf(center().x - foe.nearest_point(center()).x)
+		hit.at = at
+		hit.dir = Vector2(away if away != 0.0 else float(-facing), 0.0)
+		if not hit.strike:
+			if _safe > 0.0 or iframes > 0.0 or invuln > 0.0 or umbrella.is_expanding() or state in [S.DASH, S.SNAP, S.LUNGE, S.SPIN, S.DIVE, S.FINISH, S.REST, S.DEAD]:
+				continue
+			if on_canopy or (umbrella.is_shield() and aim_dir().dot(-hit.dir) > 0.1):
+				_safe = 0.25
+				velocity.x = hit.dir.x * 190.0
+				Game.sfx("block", -9.0, 0.06, 1.25)
+				Game.fx.sparks(at, hit.dir, 3, Color("#ffd98a"))
+				continue
+			near = true
+			_touch_for += dt
+			if _touch_for < TOUCH_GRACE:
+				continue
+		var answer := receive(hit)
+		if answer != "none" and answer != "dodge":
+			_touch_for = 0.0
+			foe.touched(answer)
+			return
+	if not near:
+		_touch_for = 0.0
 
 
 func _parry(attack: Dictionary) -> void:
 	umbrella.perfect()
 	_since_parry = 0.0
 	invuln = 0.4
+	_safe = 0.7
 	_refresh_air()
 	dash_wait = 0.0
 	gain_flow(0.35)
@@ -1131,6 +1217,7 @@ func _slip(at: Vector2) -> void:
 	_slipped = true
 	sharp = 1.1
 	iframes = maxf(iframes, 0.12)
+	_safe = 0.6  # Slipping past a strike takes you past the body too.
 	dash_wait = 0.0
 	gain_flow(0.25)
 	_refresh_air()
@@ -1203,6 +1290,7 @@ func _rest(_dt: float) -> void:
 		if umbrella.flipped:
 			umbrella.unflip()
 		Game.sfx("heal", -3.0)
+		get_tree().call_group("mobs", "come_back")
 	if state_t > 0.8 and (ix != 0.0 or jump_buf > 0.0 or attack_buf > 0.0):
 		go(S.FREE)
 
@@ -1220,6 +1308,7 @@ func revive() -> void:
 	invuln = 1.0
 	if umbrella.flipped:
 		umbrella.unflip()
+	get_tree().call_group("mobs", "come_back")
 	go(S.FREE)
 
 

@@ -2,7 +2,11 @@ class_name Fx
 extends Node2D
 ## Every short-lived visual: dust, sparks, feathers, rings and slashes.
 
-const LIMIT := 420
+const LIMIT := 620
+const MAX_WAVES := 4
+
+## Shockwaves bend the whole picture. The room hands them to the screen shader.
+var waves: Array[Dictionary] = []
 
 var _bits: Array[Dictionary] = []
 var _shapes: Array[Dictionary] = []
@@ -95,7 +99,76 @@ func ring(at: Vector2, radius: float) -> void:
 	_shapes.append({"k": "ring", "p": at, "a": 0.0, "r": radius, "t": 0.3, "life": 0.3, "w": 2.5})
 
 
+# --------------------------------------------------------------------------- big moments
+# Made for bosses, but nothing here knows about any one of them.
+
+## A ring that bends everything on screen as it runs outwards. power is in pixels.
+func shock(at: Vector2, radius: float, power: float, seconds := 0.45) -> void:
+	if waves.size() >= MAX_WAVES:
+		waves.pop_front()
+	waves.append({"p": at, "r": radius, "w": power, "t": seconds, "life": seconds})
+
+
+## The streak a fast beak, claw or tail leaves behind.
+func lance(a: Vector2, b: Vector2, width: float, color: Color, seconds := 0.17) -> void:
+	_shapes.append({"k": "lance", "p": a, "q": b, "a": 0.0, "r": 0.0, "t": seconds, "life": seconds, "w": width, "c": color})
+
+
+## Long thin beams of light bursting out of a point.
+func rays(at: Vector2, count: int, length: float, color: Color, seconds := 0.4) -> void:
+	for i in count:
+		_shapes.append({"k": "ray", "p": at, "a": TAU * (i + randf() * 0.8) / count, "r": length * randf_range(0.55, 1.0),
+			"t": seconds, "life": seconds * randf_range(0.75, 1.0), "w": randf_range(3.0, 8.0), "c": color})
+
+
+## A column of water thrown up. Starts after wait seconds.
+func plume(at: Vector2, height: float, width: float, wait := 0.0, lean := 0.0) -> void:
+	_shapes.append({"k": "plume", "p": at, "a": randf() * TAU, "r": height * randf_range(0.75, 1.15), "t": 0.55, "life": 0.55,
+		"w": width, "wait": wait, "new": true, "lean": lean + randf_range(-0.12, 0.12)})
+
+
+## Water thrown up in a row, running away from a point on both sides.
+func plumes(at: Vector2, count: int, gap: float, height: float) -> void:
+	for i in count:
+		var f := 1.0 - float(i) / count
+		for side: float in [-1.0, 1.0]:
+			plume(at + Vector2(side * gap * (i + randf_range(0.35, 0.95)), 0), height * f, 7.0 * f + 3.0, i * 0.045, side * 0.32)
+
+
+## A line of wind that ends in a curl.
+func gale(at: Vector2, way: float, length: float, color := Color("#f6f3dc")) -> void:
+	_shapes.append({"k": "gale", "p": at, "a": randf() * TAU, "r": length, "t": 0.75, "life": 0.75,
+		"w": way, "c": color, "curl": randf_range(5.0, 10.0)})
+
+
+## A bright cut across whatever was hit.
+func cut_mark(at: Vector2, dir: Vector2, length: float) -> void:
+	var d := dir.rotated(randf_range(-0.5, 0.5)).normalized() * length
+	lance(at - d, at + d, 2.6 + length * 0.05, Color("#fffdf0"), 0.13)
+
+
+## Something solid that tumbles, bounces and rolls: a can, a shell, a piece of armour.
+func scrap(at: Vector2, push: Vector2, floor_y: float, color: Color) -> void:
+	_add("scrap", at, push, 2.4, 5.0, color, 0.25, 760.0)
+	if _bits.size() > 0 and _bits[-1].k == "scrap":
+		_bits[-1].floor = floor_y
+		_bits[-1].w = signf(push.x) * 14.0
+
+
+func _step_scrap(b: Dictionary, dt: float) -> void:
+	b.a += b.w * dt
+	if b.p.y > b.floor - 3.0 and b.v.y > 0.0:
+		b.p.y = b.floor - 3.0
+		if b.v.y > 60.0:
+			Game.sfx("clank", -16.0 + minf(8.0, b.v.y * 0.02), 0.15, 1.3)
+		b.v = Vector2(b.v.x * 0.72, -b.v.y * 0.42)
+		b.w = b.v.x * 0.2
+
+
 func _process(dt: float) -> void:
+	for w in waves:
+		w.t -= dt
+	waves = waves.filter(func(w): return w.t > 0.0)
 	for b in _bits:
 		b.t -= dt
 		var wind := Game.wind_at(b.p) * 0.9 if b.k in ["feather", "puff"] else Vector2.ZERO
@@ -104,9 +177,17 @@ func _process(dt: float) -> void:
 		if b.k == "feather":
 			b.a += b.w * dt
 			b.v.x += sin(b.t * 5.0 + b.w) * 60.0 * dt
+		elif b.k == "scrap":
+			_step_scrap(b, dt)
 		b.p += b.v * dt
 	_bits = _bits.filter(func(b): return b.t > 0.0)
 	for s in _shapes:
+		if s.get("wait", 0.0) > 0.0:
+			s.wait -= dt
+			continue
+		if s.has("new"):
+			s.erase("new")
+			drops(s.p, int(s.r * 0.12), clampf(s.r / 60.0, 0.5, 1.5))
 		s.t -= dt
 	_shapes = _shapes.filter(func(s): return s.t > 0.0)
 	queue_redraw()
@@ -130,8 +211,16 @@ func _draw() -> void:
 				draw_line(p, p - b.v * 0.03, Color(b.c, minf(1.0, f * 2.0)), 1.0)
 			"drop":
 				draw_rect(Rect2(p, Vector2(1, 2)), Color(b.c, minf(1.0, f * 2.0)))
+			"scrap":
+				draw_set_transform(p, snappedf(b.a, PI / 8.0))
+				draw_rect(Rect2(-7, -5, 14, 10), Color("#0a1a22", minf(1.0, f * 4.0)))
+				draw_rect(Rect2(-6, -4, 12, 8), Color(b.c, minf(1.0, f * 4.0)))
+				draw_rect(Rect2(-6, -4, 12, 2), Color(b.c.lightened(0.45), minf(1.0, f * 4.0)))
+				draw_rect(Rect2(4, -4, 2, 8), Color(b.c.darkened(0.45), minf(1.0, f * 4.0)))
+				draw_set_transform(Vector2.ZERO)
 	for s in _shapes:
-		_draw_shape(s)
+		if s.get("wait", 0.0) <= 0.0:
+			_draw_shape(s)
 
 
 ## A crescent from angle a0 to a1, thick in the middle and pointed at both ends.
@@ -147,6 +236,59 @@ func _crescent(at: Vector2, radius: float, a0: float, a1: float, width: float, c
 		if i < n:
 			idx.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, PackedColorArray([color]))
+
+
+## A long diamond, thickest partway along.
+func _blade(a: Vector2, b: Vector2, width: float, color: Color, belly := 0.7) -> void:
+	var side := (b - a).normalized().orthogonal() * width
+	var m := a.lerp(b, belly)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
+			PackedVector2Array([a, m + side, b, m - side]), PackedColorArray([color]))
+
+
+## Three ragged jets that lean apart, drawn in solid whole-pixel rows so they look like water
+## and not like smoke.
+func _draw_plume(s: Dictionary, f: float) -> void:
+	var age := 1.0 - f
+	var top: float = s.r * sin(minf(1.0, age * 1.1) * PI)
+	if top < 2.0:
+		return
+	var base: Vector2 = s.p.round()
+	var thin := minf(1.0, f * 2.2)  # It breaks up as it falls.
+	for jet in 3:
+		var lean: float = (s.lean + (jet - 1) * 0.3) * (0.4 + age)
+		var tall: float = top * [0.62, 1.0, 0.74][jet] * (0.85 + 0.15 * sin(s.a * (jet + 2.0)))
+		var tone: Color = [Color("#6f9c9c"), Color("#b4d3c9"), Color("#8db7b0")][jet]
+		for y in range(0, int(tall), 2):
+			var g := y / tall
+			var ragged := 0.7 + 0.5 * absf(sin(s.a * 3.0 + y * 0.45 + jet * 2.1))
+			var wide: float = s.w * (0.62 - 0.55 * g) * ragged * thin
+			if wide < 0.5 and int(y + s.a * 9.0) % 3 != 0:
+				continue
+			var x := base.x + roundf(lean * y * (0.5 + g))
+			var w := maxf(1.0, roundf(wide * 2.0))
+			draw_rect(Rect2(x - floorf(w * 0.5), base.y - y - 2, w, 2), tone)
+			if jet == 1 and w > 3.0:
+				draw_rect(Rect2(x, base.y - y - 2, maxf(1.0, floorf(w * 0.3)), 2), Color("#e9f6ea"))
+
+
+func _draw_gale(s: Dictionary, f: float) -> void:
+	var head := (1.0 - f) * 1.5
+	var last := Vector2.INF
+	for i in 27:
+		var u := head - 0.5 + i * 0.5 / 26.0
+		if u < 0.0 or u > 1.0:
+			last = Vector2.INF
+			continue
+		var p := Vector2(minf(u, 0.72) / 0.72 * s.r, sin(u * 6.0 + s.a) * 4.0)
+		if u > 0.72:  # The curl.
+			var c := (u - 0.72) / 0.28 * 5.2
+			var r: float = s.curl * (1.0 - c / 8.0)
+			p = Vector2(s.r + sin(c) * r, sin(4.32 + s.a) * 4.0 - s.curl + cos(c) * r)
+		p = s.p + Vector2(p.x * s.w, p.y)
+		if last != Vector2.INF:
+			draw_line(last, p, Color(s.c, 0.75 * sin(float(i) / 26.0 * PI)), 1.0)
+		last = p
 
 
 func _draw_shape(s: Dictionary) -> void:
@@ -183,6 +325,16 @@ func _draw_shape(s: Dictionary) -> void:
 		"close":
 			_crescent(s.p, s.r * f + 6.0, 0, PI, s.w * (1.2 - f), hot)
 			_crescent(s.p, s.r * f + 6.0, PI, TAU, s.w * (1.2 - f), hot)
+		"lance":
+			_blade(s.p.lerp(s.q, (1.0 - f) * 0.45), s.q, s.w * f, Color(s.c, minf(1.0, f * 1.6)))
+			_blade(s.p.lerp(s.q, 0.2 + (1.0 - f) * 0.45), s.q, s.w * f * 0.45, hot)
+		"ray":
+			var d := Vector2.from_angle(s.a)
+			_blade(s.p + d * s.r * (0.12 + 0.6 * grow), s.p + d * s.r * (0.4 + 0.7 * grow), s.w * f * 0.5, Color(s.c, minf(1.0, f * 1.5)), 0.4)
+		"plume":
+			_draw_plume(s, f)
+		"gale":
+			_draw_gale(s, f)
 		"star":
 			for k in 4:
 				var d := Vector2.from_angle(s.a + k * PI / 4.0)

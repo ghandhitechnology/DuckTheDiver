@@ -17,6 +17,14 @@ const BONE := 27.0
 const NECK := 58.0
 const BEAK := 21.0
 const WALK_SPEED := 74.0
+const GHOSTS := 5
+const GHOST_LIFE := 0.2
+## Everything that makes up a pose, so that afterimages can draw an older one.
+const POSE := ["dir", "lift", "_hip_h", "_lean", "_jolt", "_head", "_head_vel", "_beak_a", "_beak_gap", "_spread", "_flap",
+	"_flap_speed", "_turn", "_feet", "_tell"]
+const CALM := Color("#bfe9ff")
+const FURY := Color("#ff5c38")
+const GOLD := Color("#ffdf8a")
 const LINKS := {S.PECK: S.SWEEP, S.TRIPLE: S.LEAP, S.SWEEP: S.PECK, S.GUST: S.LEAP, S.LEAP: S.SWEEP}
 
 @export var arena_left := 970.0
@@ -76,6 +84,17 @@ var _turn := -1.0
 var _time := 0.0
 var _prev_tip := Vector2.ZERO
 
+# Effects
+var _pose_at := Vector2.INF  ## Set while drawing an afterimage.
+var _ghosts: Array[Dictionary] = []
+var _ghost_wait := 0.0
+var _plume_wait := 0.0
+var _eye := Streamer.new()
+var _tips: Array[Streamer] = [Streamer.new(), Streamer.new()]
+var _wing_tips: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _over := Node2D.new()  ## Light drawn on top of the body.
+var _glow: Texture2D = preload("res://art/glow.png")
+
 @onready var rig: CanvasGroup = $Rig
 @onready var art: Node2D = $Rig/Art
 
@@ -87,7 +106,12 @@ var _face: Texture2D = preload("res://art/heron_head.png")
 func _ready() -> void:
 	add_to_group("hittable")
 	add_to_group("wind")
+	add_to_group("touchy")
 	art.draw.connect(_draw_heron)
+	add_child(_over)
+	_over.draw.connect(_draw_light)
+	for i in GHOSTS:
+		_add_ghost()
 	if asleep:
 		state = S.SLEEP
 	for i in 2:
@@ -99,8 +123,12 @@ func _ready() -> void:
 
 # --------------------------------------------------------------------------- geometry
 
+func _here() -> Vector2:
+	return global_position if _pose_at == Vector2.INF else _pose_at
+
+
 func hip() -> Vector2:
-	return global_position + Vector2(0, -_hip_h - lift) + _jolt
+	return _here() + Vector2(0, -_hip_h - lift) + _jolt
 
 
 func neck_base() -> Vector2:
@@ -155,6 +183,31 @@ func nearest_point(from: Vector2) -> Vector2:
 	return best
 
 
+## Where it touches a circle. Its body and legs hurt. Its head and neck never do: those are there
+## to be hit. The shapes are a little smaller than they look. Off balance, stuck in the mud or
+## just taking off, it can't hurt anyone.
+func touch_at(at: Vector2, r: float) -> Vector2:
+	if state in [S.SLEEP, S.REEL, S.STAGGER, S.CAUGHT, S.LEAVE, S.GONE] or (state == S.LEAP and phase in [1, 2, 4]) \
+			or (state == S.HOP and lift_vel > -90.0):
+		return Vector2.INF
+	for s in [[hip() + Vector2(dir * 10, -3), 9.0], [hip() + Vector2(-dir * 9, 0), 7.0]]:
+		if at.distance_to(s[0]) < r + s[1]:
+			return at.lerp(s[0], 0.5)
+	for f in _feet:
+		var p := Geometry2D.get_closest_point_to_segment(at, f, hip())
+		if at.distance_to(p) < r + 1.0:
+			return p
+	return Vector2.INF
+
+
+func touch_hit() -> Dictionary:
+	return {"damage": 1, "force": 1.0, "strain": 0.0, "strike": false}
+
+
+func touched(_answer: String) -> void:
+	pass
+
+
 func _neck_mid() -> Vector2:
 	return neck_base().lerp(_head, 0.5)
 
@@ -180,7 +233,10 @@ func take_hit(hit: Dictionary) -> void:
 		vx += hit.dir.x * 26.0 * hit.power
 	Game.sfx("hit_big" if damage > 9.0 else "hit", -2.0 if damage > 9.0 else -4.0, 0.05, 1.0 + 0.25 * Game.player.flow)
 	Game.fx.feathers(hit.at, hit.dir * 40.0, int(1 + damage * 0.35))
-	Game.fx.sparks(hit.at, hit.dir, 4, Color("#fff4d6"))
+	Game.fx.sparks(hit.at, hit.dir, int(4 + damage * 0.4), Color("#fff4d6"))
+	Game.fx.cut_mark(hit.at, hit.dir, 13.0 + damage * 0.9)
+	if damage > 9.0:
+		Game.fx.shock(hit.at, 60.0 + damage * 3.0, 2.0 + damage * 0.08, 0.28)
 	if hp <= 0.0 and state != S.CAUGHT:
 		_give_up()
 		return
@@ -203,6 +259,9 @@ func _lose_balance(amount: float) -> void:
 		Game.slow(0.3, 0.45)
 		Game.shake(0.35)
 		Game.fx.ring(_head, 40.0)
+		Game.fx.shock(_head, 170.0, 5.0)
+		Game.fx.rays(_head, 11, 70.0, GOLD, 0.35)
+		Game.fx.feathers(chest(), Vector2(0, -40), 12)
 
 
 func begin_finish() -> void:
@@ -231,7 +290,15 @@ func wake() -> void:
 	_spread_goal = 1.0
 	_spread = 0.4
 	Game.sfx("screech", 1.0)
-	Game.shake(0.3)
+	Game.sfx("boom", -5.0)
+	Game.shake(0.4)
+	Game.slow(0.5, 0.45)
+	Game.fx.shock(_head, 300.0, 6.0, 0.6)
+	Game.fx.ring(_head, 60.0)
+	Game.fx.feathers(chest(), Vector2(0, -40), 16)
+	Game.fx.plumes(global_position, 4, 22.0, 34.0)
+	Game.burst(chest(), 200.0, 1.6)
+	get_tree().call_group("hud", "title_card", "THE HERON", "IT ONLY HUNTS WHAT IS LEFT BEHIND")
 	woke.emit()
 
 
@@ -240,8 +307,16 @@ func _give_up() -> void:
 		return
 	hp = 0.0
 	_go(S.LEAVE)
-	Game.slow(0.8, 0.3)
-	Game.fx.feathers(chest(), Vector2(0, -60), 26)
+	Game.slow(1.1, 0.22)
+	Game.impact(0.09)
+	Game.shake(0.7)
+	Game.sfx("boom", 1.0)
+	Game.fx.shock(chest(), 420.0, 10.0, 0.8)
+	Game.fx.rays(chest(), 20, 230.0, GOLD, 0.7)
+	Game.fx.ring(chest(), 90.0)
+	Game.fx.plumes(global_position, 7, 26.0, 60.0)
+	Game.fx.feathers(chest(), Vector2(0, -60), 30)
+	Game.fx.feathers(chest(), Vector2(0, -110), 24, GOLD)
 	beaten.emit()
 
 
@@ -432,15 +507,24 @@ func _rage(dt: float) -> void:
 		_next()
 		_beak_gap = 0.9
 		Game.sfx("screech", 2.0, 0.02, 0.9)
-		Game.shake(0.5)
+		Game.sfx("boom", 2.0)
+		Game.shake(0.7)
 		Game.slow(0.7, 0.45)
+		Game.impact(0.08)
 		Game.burst(chest(), 220.0, 2.4)
 		Game.fx.ring(_head, 90.0)
-		Game.fx.feathers(chest(), Vector2(0, -50), 22)
+		Game.fx.rays(_head, 22, 260.0, FURY, 0.55)
+		Game.fx.shock(_head, 380.0, 9.0, 0.7)
+		Game.fx.plumes(global_position, 8, 26.0, 70.0)
+		Game.fx.feathers(chest(), Vector2(0, -50), 26)
 		if _player_at().distance_to(chest()) < 130.0:
 			Game.player.velocity += Vector2(signf(_player_at().x - global_position.x) * 210.0, -90.0)
 	elif phase == 1:
 		_flap_speed = 20.0
+		if fmod(t, 0.22) < dt:  # The scream comes in waves.
+			Game.fx.shock(_head, 260.0, 5.0, 0.5)
+			Game.fx.ring(_head, 70.0)
+			Game.shake(0.12)
 		if t > 0.8:
 			attack(S.GUST)
 
@@ -472,6 +556,8 @@ func _thrown_back() -> void:
 	_head_vel = Vector2(-dir * 420.0, -380.0)
 	vx = -dir * 70.0
 	_beak_gap = 0.5
+	Game.fx.shock(beak_tip(), 130.0, 4.0, 0.35)
+	Game.fx.rays(beak_tip(), 8, 52.0, GOLD, 0.25)
 	_lose_balance(36.0)
 
 
@@ -526,6 +612,7 @@ func _stab_step(windup: float, dt: float) -> bool:
 			_head_locked = true
 			_lean_goal = 0.3
 			_hip_goal = HIP - 11.0
+			_leave_ghost(dt, 0.025)
 			var answer := _beak_hits(1.0, 0.36)
 			if answer == "parry":
 				_thrown_back()
@@ -538,10 +625,13 @@ func _stab_step(windup: float, dt: float) -> bool:
 				t = 0.0
 			elif f >= 1.0:
 				vx *= 0.3
+				Game.fx.lance(_strike_from.lerp(beak_tip(), 0.1), beak_tip(), 6.0, light())
 				if beak_tip().y > global_position.y - 6.0:
 					Game.fx.dust(beak_tip(), 7)
 					Game.sfx("land", -4.0)
-					Game.shake(0.12)
+					Game.shake(0.14)
+					Game.fx.plume(Vector2(beak_tip().x, global_position.y), 34.0, 5.0)
+					Game.fx.shock(beak_tip(), 60.0, 2.5, 0.25)
 					get_tree().call_group("water", "splash", beak_tip().x, 0.7)
 				_next()
 		2:  # Beak in the mud. This is the moment to hit back.
@@ -609,14 +699,19 @@ func _sweep(dt: float) -> void:
 			_head_goal = _head
 			_head_vel = Vector2.ZERO
 			get_tree().call_group("water", "poke", beak_tip().x, -26.0)
-			if randf() < 0.5:
-				Game.fx.drops(Vector2(beak_tip().x, global_position.y - 4.0), 1, 0.7)
+			_leave_ghost(dt, 0.04)
+			_plume_wait -= dt
+			if _plume_wait <= 0.0:  # The beak ploughs up a wall of water.
+				_plume_wait = 0.022
+				Game.fx.plume(Vector2(beak_tip().x, global_position.y), 16.0 + 26.0 * f, 4.5)
 			var answer := _beak_hits(1.3, 0.4, Vector2(dir, 0))
 			if answer == "parry":
 				_thrown_back()
 			elif answer == "block":
 				_lose_balance(8.0)
 			if state == S.SWEEP and f >= 1.0:
+				Game.fx.lance(Vector2(_strike_from.x, floor_y), beak_tip(), 8.0, light(), 0.22)
+				Game.fx.shock(beak_tip(), 80.0, 3.0, 0.3)
 				_head_locked = false
 				_next()
 		2:
@@ -646,6 +741,8 @@ func _gust_attack(dt: float) -> void:
 			if t > 0.6:
 				_beak_gap = 1.2
 				Game.sfx("screech", -3.0)
+				Game.fx.shock(chest(), 280.0, 5.0, 0.6)
+				Game.fx.plumes(global_position, 3, 20.0, 26.0)
 				_next()
 		2:
 			# Ride this wind with an open umbrella and it carries you up to its head.
@@ -657,6 +754,9 @@ func _gust_attack(dt: float) -> void:
 			if fmod(t, 0.36) < dt:
 				Game.sfx("flap", 0.0)
 				Game.burst(chest() + Vector2(dir * 60, 24), 100.0, 0.7, Vector2(dir, 0))
+			if randf() < dt * 17.0:
+				Game.fx.gale(chest() + Vector2(dir * randf_range(-10, 70), randf_range(-58, 44)), dir, randf_range(110, 230),
+						Color("#f6f3dc") if randf() < 0.6 else light())
 			if randf() < dt * 26.0:
 				Game.fx.feathers(chest() + Vector2(dir * 20, randf_range(-10, 30)), Vector2(dir * 190, -40), 1)
 			if t > 1.35:
@@ -690,12 +790,15 @@ func _leap(dt: float) -> void:
 				Game.sfx("flap", 3.0)
 				Game.burst(global_position, 90.0, 1.3, Vector2.UP)
 				Game.fx.dust(global_position, 12)
+				Game.fx.plumes(global_position, 3, 16.0, 40.0)
+				Game.fx.shock(global_position, 110.0, 3.5, 0.35)
 				_next()
 		1:
 			_spread_goal = 1.0
 			_flap_speed = 19.0
 			lift_vel += 520.0 * dt
 			lift += lift_vel * dt
+			_leave_ghost(dt, 0.07)
 			_idle_head()
 			if fmod(t, 0.33) < dt:
 				Game.sfx("flap", -3.0)
@@ -715,10 +818,12 @@ func _leap(dt: float) -> void:
 			if t > 0.78:
 				_done_hit = false
 				Game.sfx("dash", 2.0)
+				Game.fx.lance(global_position + Vector2(0, -330), global_position, 15.0, light(), 0.3)
 				_next()
 		3:
 			_spread_goal = 0.15
 			lift = maxf(0.0, lift - 1500.0 * dt)
+			_leave_ghost(dt, 0.022)
 			_hip_goal = HIP
 			_beak_a = PI / 2.0
 			_beak_goal = _beak_a
@@ -736,7 +841,12 @@ func _leap(dt: float) -> void:
 				_lose_balance(14.0)
 			if lift <= 0.0:
 				Game.sfx("hit_big", 0.0)
-				Game.shake(0.4)
+				Game.sfx("boom", 0.0)
+				Game.shake(0.55)
+				Game.kick += Vector2(0, 7)
+				Game.fx.shock(global_position, 260.0, 8.0, 0.5)
+				Game.fx.plumes(global_position, 7, 25.0, 74.0)
+				Game.fx.rays(global_position, 9, 70.0, light(), 0.25)
 				Game.fx.dust(global_position, 16)
 				Game.burst(global_position, 110.0, 1.7, Vector2.UP)
 				get_tree().call_group("water", "splash", global_position.x, 1.4)
@@ -772,6 +882,7 @@ func _leap_out() -> void:
 	lift_vel = 268.0
 	vx = signf((arena_left + arena_right) * 0.5 - global_position.x) * 300.0
 	Game.sfx("flap", 3.0)
+	Game.fx.plumes(global_position, 3, 18.0, 34.0)
 	Game.burst(global_position + Vector2(0, -10), 90.0, 1.2, Vector2.UP)
 	Game.fx.dust(global_position, 10)
 
@@ -781,10 +892,12 @@ func _hop(dt: float) -> void:
 	_flap_speed = 18.0
 	lift_vel -= 620.0 * dt
 	lift = maxf(0.0, lift + lift_vel * dt)
+	_leave_ghost(dt, 0.06)
 	_idle_head()
 	if lift <= 0.0 and t > 0.1:
 		vx *= 0.2
 		Game.fx.dust(global_position, 7)
+		Game.fx.plumes(global_position, 2, 18.0, 30.0)
 		get_tree().call_group("water", "splash", global_position.x, 0.7)
 		_finish_attack(0.5)
 
@@ -841,6 +954,8 @@ func _leave(dt: float) -> void:
 			lift_vel += 90.0 * dt
 			lift += lift_vel * dt
 			vx = move_toward(vx, 130.0, 100.0 * dt)
+			if randf() < dt * 9.0:
+				Game.fx.feathers(chest(), Vector2(-40, 20), 1, GOLD)
 			_idle_head()
 			if fmod(t, 0.42) < dt:
 				Game.sfx("flap", -2.0 - t * 2.0)
@@ -891,9 +1006,129 @@ func _pose(dt: float) -> void:
 			_feet[i] = _foot_from[i].lerp(_foot_to[i], f) - Vector2(0, sin(f * PI) * 11.0)
 			if f >= 1.0:
 				get_tree().call_group("water", "poke", _feet[i].x, 22.0)
+				if active() and absf(vx) > 40.0:
+					Game.fx.drops(Vector2(_feet[i].x, global_position.y - 3.0), 3, 0.6)
 
 
-func _process(_dt: float) -> void:
+# --------------------------------------------------------------------------- light
+
+## Its colour. Calm in the first half, burning in the second.
+func light() -> Color:
+	return FURY if _angry else CALM
+
+
+## How much of a storm it brings, from 0 to 1.
+func storm() -> float:
+	return 1.0 if _angry and active() else 0.0
+
+
+func _eye_at() -> Vector2:
+	var along := Vector2.from_angle(_beak_a)
+	return _head + along + Vector2(along.y, -along.x) * dir
+
+
+func _add_ghost() -> void:
+	var group := CanvasGroup.new()
+	group.top_level = true
+	group.z_as_relative = false
+	group.z_index = 4
+	group.visible = false
+	group.fit_margin = 24.0
+	group.clear_margin = 24.0
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/ghost.gdshader")
+	group.material = m
+	var node := Node2D.new()
+	group.add_child(node)
+	add_child(group)
+	var g := {"group": group, "node": node, "t": 0.0, "at": Vector2.ZERO, "pose": {}}
+	node.draw.connect(_draw_ghost.bind(g))
+	_ghosts.append(g)
+
+
+## Leaves a flat copy of this pose hanging in the air, at most once every so many seconds.
+func _leave_ghost(dt: float, every: float) -> void:
+	_ghost_wait -= dt
+	if _ghost_wait > 0.0:
+		return
+	_ghost_wait = every
+	var g: Dictionary = _ghosts.pop_front()
+	_ghosts.append(g)
+	g.t = GHOST_LIFE
+	g.at = global_position
+	for key: String in POSE:
+		var v: Variant = get(key)
+		g.pose[key] = v.duplicate() if v is Array else v
+	g.pose._tell = 0.0
+	g.group.global_position = g.at
+	g.group.visible = true
+	g.node.queue_redraw()
+
+
+func _draw_ghost(g: Dictionary) -> void:
+	if g.pose.is_empty():
+		return
+	var now := {}
+	for key: String in POSE:
+		now[key] = get(key)
+		set(key, g.pose[key])
+	var was := art
+	art = g.node
+	_pose_at = g.at
+	_draw_heron()
+	_pose_at = Vector2.INF
+	art = was
+	for key: String in POSE:
+		set(key, now[key])
+
+
+func _shine(dt: float) -> void:
+	for g in _ghosts:
+		if g.t > 0.0:
+			g.t -= dt
+			g.group.visible = g.t > 0.0
+			(g.group.material as ShaderMaterial).set_shader_parameter("tint", Color(light(), 0.62 * maxf(0.0, g.t / GHOST_LIFE)))
+	_eye.tick(dt)
+	if _angry and active():
+		_eye.add(_eye_at())
+	for i in 2:
+		_tips[i].tick(dt)
+		if lift > 12.0 and _spread > 0.5:
+			_tips[i].add(_wing_tips[i])
+	_over.queue_redraw()
+
+
+func _draw_light() -> void:
+	_over.draw_set_transform(-global_position)
+	for s in _tips:
+		s.draw(_over, 2.0, Color(1.0, 0.98, 0.9, 0.55))
+	if _angry and active():  # Its eye burns and leaves a line of light behind.
+		_eye.draw(_over, 5.0, Color(FURY, 0.75))
+		_eye.draw(_over, 2.0, Color("#ffe2a0"))
+		var e := _eye_at()
+		var r := 17.0 + sin(_time * 17.0) * 2.0
+		for i in 2:
+			_over.draw_texture_rect(_glow, Rect2(e - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.24, 0.1))
+			r *= 0.55
+		var p := e.round()
+		_over.draw_rect(Rect2(p - Vector2(2, 1), Vector2(5, 3)), Color("#ff3d1f"))
+		_over.draw_rect(Rect2(p - Vector2(1, 0), Vector2(3, 1)), Color("#fff3c8"))
+		for side: float in [-1.0, 1.0]:  # A flicker of light to each side.
+			_over.draw_line(p + Vector2(side * 3.0, 0.5), p + Vector2(side * (6.0 + 2.0 * sin(_time * 23.0)), 0.5), Color(1.0, 0.5, 0.25, 0.8), 1.0)
+	if state == S.STAGGER and not _finish_used:  # Here. Now.
+		var c := weak_point()
+		var beat := 0.5 + 0.5 * sin(_time * 11.0)
+		_over.draw_texture_rect(_glow, Rect2(c - Vector2(26, 26), Vector2(52, 52)), false, Color(1.0, 0.85, 0.45, 0.35 + 0.35 * beat))
+		for i in 4:
+			var d := Vector2.from_angle(PI / 4.0 + i * PI / 2.0 + _time * 1.6)
+			var side := d.orthogonal() * 3.0
+			var p := c + d * (17.0 + 4.0 * beat)
+			_over.draw_line(p + side, p - d * 4.0, Color("#fff3c4"), 1.0)
+			_over.draw_line(p - side, p - d * 4.0, Color("#fff3c4"), 1.0)
+
+
+func _process(dt: float) -> void:
+	_shine(dt)
 	(rig.material as ShaderMaterial).set_shader_parameter("flash_amount", minf(0.85, _flash))
 	rig.position = Game.rattle() if _flash > 0.0 else Vector2.ZERO
 	art.queue_redraw()
@@ -907,6 +1142,12 @@ func _draw() -> void:
 		var w := 11.0 + 17.0 * f
 		draw_rect(Rect2(-w, -6, w * 2, 2), Color(0.02, 0.07, 0.1, 0.55))
 		draw_rect(Rect2(-w * 0.7, -7, w * 1.4, 4), Color(0.02, 0.07, 0.1, 0.55))
+		if phase == 2:  # Marks close in on the spot as the moment comes.
+			var near := 1.0 - clampf(t / 0.78, 0.0, 1.0)
+			for side: float in [-1.0, 1.0]:
+				var x := side * (16.0 + 74.0 * near)
+				draw_line(Vector2(x, -5), Vector2(x + side * 9.0, -5), Color(light(), 0.9 - near * 0.5), 1.0)
+				draw_line(Vector2(x, -5), Vector2(x + side * 5.0, -13), Color(light(), 0.9 - near * 0.5), 1.0)
 		if _tell > 0.0:
 			draw_rect(Rect2(-w, -7, w * 2, 1), Color("#ffd34d"))
 
@@ -919,7 +1160,7 @@ const NECK_DARK := Color("#547084")
 
 
 func _draw_heron() -> void:
-	art.draw_set_transform(-global_position)
+	art.draw_set_transform(-_here())
 	var h := hip()
 	var fl := _turn if absf(_turn) > 0.25 else 0.25 * signf(_turn + 0.001)
 	_draw_leg(0, LEG_BACK)
@@ -927,11 +1168,11 @@ func _draw_heron() -> void:
 		_draw_open_wing(h + Vector2(dir * 5, -9), true)
 	_draw_leg(1, LEG)
 	# Body. The sprite looks right.
-	art.draw_set_transform(h - global_position, _lean * dir, Vector2(fl, 1))
+	art.draw_set_transform(h - _here(), _lean * dir, Vector2(fl, 1))
 	art.draw_texture(_body, Vector2(-31, -18))
 	if _spread <= 0.35:
 		art.draw_texture(_wing, Vector2(-32, -13))
-	art.draw_set_transform(-global_position)
+	art.draw_set_transform(-_here())
 	_draw_neck()
 	_draw_head()
 	if _spread > 0.12:
@@ -998,11 +1239,11 @@ func _draw_head() -> void:
 		var col := Color("#f0b04a") if half == 0 else Color("#b9762f")
 		RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(), PackedInt32Array([0, 1, 2]), pts, PackedColorArray([col]))
 		art.draw_line(base, base + d * (BEAK - 5.0), col, 1.0)
-	art.draw_set_transform(_head - global_position, _beak_a if dir > 0 else _beak_a - PI, Vector2(dir, 1))
+	art.draw_set_transform(_head - _here(), _beak_a if dir > 0 else _beak_a - PI, Vector2(dir, 1))
 	art.draw_texture(_face, Vector2(-11, -6))
 	if state in [S.STAGGER, S.CAUGHT]:
 		art.draw_rect(Rect2(-1, -2, 3, 1), Color("#1a1016"))
-	art.draw_set_transform(-global_position)
+	art.draw_set_transform(-_here())
 	if _tell > 0.0:  # The glint.
 		var p := _head + along * 1.0 + up * 1.0
 		var r := 11.0 * sin(clampf(_tell / 0.22, 0.0, 1.0) * PI)
@@ -1037,6 +1278,8 @@ func _draw_open_wing(shoulder: Vector2, far: bool) -> void:
 		RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(),
 				PackedInt32Array([0, 1, 4, 1, 3, 4, 1, 2, 3]), pts, PackedColorArray([tones[i % 2]]))
 		art.draw_line(root, root + d * len * 0.8, tones[2], 1.0)
+		if i == n - 1 and _pose_at == Vector2.INF:
+			_wing_tips[0 if far else 1] = tip
 	art.draw_line(shoulder, elbow, tones[2], 6.0)
 	art.draw_line(elbow, wrist, tones[2], 5.0)
 	art.draw_line(shoulder + Vector2(0, -2), elbow + Vector2(0, -2), tones[2].lightened(0.25), 1.0)

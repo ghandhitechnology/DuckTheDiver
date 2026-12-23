@@ -8,9 +8,13 @@ var fx: Fx
 var trauma := 0.0
 var muted := false
 
+## Seconds left of an impact frame: the picture turns into two flat colours for an instant.
+var impact_left := 0.0
+
 ## Pushes the camera a few pixels the way a hit went. The room turns it into movement.
 var kick := Vector2.ZERO
 
+var _impact_wait := 0.0
 var _steps := 120  ## Physics steps per second at normal speed.
 var _stop_left := 0.0
 var _ease_left := 0.0
@@ -55,6 +59,8 @@ func _process(delta: float) -> void:
 	# Slowed time needs finer steps, or it would look like a slideshow.
 	Engine.physics_ticks_per_second = _steps * (2 if scale < 0.75 and _slow_left > 0.0 else 1)
 	trauma = maxf(0.0, trauma - real * 1.9)
+	impact_left -= real
+	_impact_wait -= real
 
 
 ## A whole number of physics steps for every screen refresh, so movement is even on any monitor.
@@ -71,6 +77,13 @@ func hitstop(seconds: float) -> void:
 	_stop_left = seconds
 	_ease_for = clampf(seconds, 0.01, 0.1)
 	_ease_left = _ease_for
+
+
+## For the very biggest hits only. Never more than about one a second, so it can't strobe.
+func impact(seconds := 0.06) -> void:
+	if _impact_wait <= 0.0:
+		impact_left = seconds
+		_impact_wait = 0.9
 
 
 func slow(seconds: float, scale: float) -> void:
@@ -95,6 +108,7 @@ func reset() -> void:
 	_ease_left = 0.0
 	_slow_left = 0.0
 	trauma = 0.0
+	impact_left = 0.0
 	kick = Vector2.ZERO
 	Engine.time_scale = 1.0
 

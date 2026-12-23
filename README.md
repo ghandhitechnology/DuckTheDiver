@@ -26,7 +26,7 @@ The full plan is in [docs/DESIGN.md](docs/DESIGN.md).
 
 | Folder | What is in it |
 |---|---|
-| `scenes/` | The room, the duckling and the heron. Open `test_room.tscn` to move things around. |
-| `scripts/` | All game code. `umbrella.gd` holds the umbrella physics and `duck_body.gd` draws the duck. Both have their tuning numbers at the top. |
+| `scenes/` | The room, the duckling, the mobs and the heron. Open `test_room.tscn` to move things around. |
+| `scripts/` | All game code. `umbrella.gd` holds the umbrella physics and `duck_body.gd` draws the duck. Both have their tuning numbers at the top. New mobs start from `mob.gd`, and `fx.gd` holds the effects any boss can use. |
 | `art/`, `audio/` | Placeholder pixel art and sounds, made by the scripts in `tools/`. |
 | `tests/` | Automatic checks. Run `godot --headless --path . --fixed-fps 120 -s tests/run_tests.gd`. |

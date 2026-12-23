@@ -119,6 +119,19 @@ def main():
     x = t(0.55)
     save("slip", band(x, 1200, 7000) * np.exp(-((x - 0.09) / 0.05) ** 2) + 0.35 * tone(x, 1180, 1760, 0.12) * env(x, 0.05, 0.13)
          + 0.2 * tone(x, 2360) * env(np.maximum(0, x - 0.05), 0.02, 0.12), 0.7)
+    # Newer sounds stay at the end, so the older ones come out the same every time.
+    x = t(1.1)  # A blow so heavy you feel it.
+    save("boom", tone(x, 96, 30, 0.1) * env(x, 0.002, 0.34) * 1.5 + band(x, 50, 420) * env(x, 0.003, 0.2)
+         + band(x, 400, 2600) * env(x, 0.001, 0.035) * 0.6, 0.9)
+    x = t(0.3)  # An empty tin can.
+    save("clank", (tone(x, 1130) * env(x, 0.001, 0.06) + 0.7 * tone(x, 1790) * env(x, 0.001, 0.045)
+                   + 0.5 * tone(x, 2710) * env(x, 0.001, 0.03) + band(x, 900, 5000) * env(x, 0.001, 0.014)), 0.5)
+    x = t(0.3)
+    save("pop", tone(x, 240, 720, 0.05) * env(x, 0.002, 0.05) + band(x, 300, 4200) * env(x, 0.001, 0.04)
+         + tone(x, 150, 50, 0.04) * env(x, 0.001, 0.08), 0.7)
+    x = t(0.45)  # A wasp going past.
+    save("buzz", np.sign(tone(x, 250, 170, 0.2)) * np.sin(np.pi * np.clip(x / 0.43, 0, 1)) ** 2 * 0.5
+         + band(x, 300, 2400) * np.sin(np.pi * np.clip(x / 0.43, 0, 1)) ** 2 * 0.3, 0.4)
     print("Wrote", len([f for f in os.listdir(OUT) if f.endswith(".wav")]), "sounds")
 
 

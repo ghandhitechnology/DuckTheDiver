@@ -17,6 +17,8 @@ var _dead_for := 0.0
 var _hurt := 0.0
 var _fore: Texture2D = preload("res://art/bg_fore.png")
 var _motes: Array[Dictionary] = []
+var _storm := 0.0  ## 0 is the calm evening. A boss at half health brings it to 1.
+var _golden := 0.0  ## Seconds left of golden feathers falling after a win.
 
 @onready var duck: Duckling = $Duckling
 @onready var heron: Heron = $Heron
@@ -53,6 +55,7 @@ func _on_woke() -> void:
 
 
 func _on_beaten() -> void:
+	_golden = 6.0
 	await get_tree().create_timer(4.0).timeout
 	if not is_inside_tree():
 		return
@@ -99,12 +102,48 @@ func _process(dt: float) -> void:
 	backdrop.follow(camera.position - Vector2(320, 180), dt)
 	front.queue_redraw()
 	_hurt = move_toward(_hurt, 0.35 if duck.hp == 1 else 0.0, dt)
-	(post.material as ShaderMaterial).set_shader_parameter("hurt", _hurt)
+	_weather(dt)
+	_screen()
 	if duck.hp <= 0:
 		_dead_for += dt
 		if _dead_for > 1.5:
 			_dead_for = 0.0
 			_back_to_nest()
+
+
+## Half beaten, a boss drags a storm in with it: dark sky, driving rain and a howling wind.
+func _weather(dt: float) -> void:
+	var goal := heron.storm()
+	_storm = move_toward(_storm, goal, dt * (1.6 if goal > _storm else 0.45))
+	music.volume_db = lerpf(-20.0, -10.0, _storm)
+	music.pitch_scale = 1.0 + 0.35 * _storm
+	if _storm > 0.3:
+		for i in 2:
+			if randf() < dt * 40.0:
+				get_tree().call_group("water", "poke", camera.position.x + randf_range(-320, 320), randf_range(4, 14))
+		if randf() < dt * 2.6:
+			Game.fx.gale(camera.position + Vector2(randf_range(60, 320), randf_range(-150, 70)), -1.0, randf_range(120, 240), Color("#c9d6e6", 0.6))
+	if _golden > 0.0:
+		_golden -= dt
+		if randf() < dt * 14.0:
+			Game.fx.feathers(camera.position + Vector2(randf_range(-320, 320), -186), Vector2(-20, 30), 1, Color("#ffd97a"))
+
+
+## Hands shockwaves, storm light and impact frames to the screen shader.
+func _screen() -> void:
+	var m: ShaderMaterial = post.material
+	m.set_shader_parameter("hurt", _hurt)
+	m.set_shader_parameter("storm", smoothstep(0.0, 1.0, _storm))
+	m.set_shader_parameter("impact", 1.0 if Game.impact_left > 0.0 else 0.0)
+	var corner := camera.position - Vector2(320, 180)
+	for i in Fx.MAX_WAVES:
+		var v := Vector4.ZERO
+		if i < Game.fx.waves.size():
+			var w: Dictionary = Game.fx.waves[i]
+			var f: float = 1.0 - w.t / w.life
+			var at: Vector2 = w.p - corner
+			v = Vector4(at.x, at.y, w.r * (1.0 - (1.0 - f) * (1.0 - f)), w.w * (1.0 - f))
+		m.set_shader_parameter(["wave_a", "wave_b", "wave_c", "wave_d"][i], v)
 
 
 ## The camera sits on whole pixels. While it travels along with the duck it rounds together
@@ -137,6 +176,21 @@ func _back_to_nest() -> void:
 	_cam = _wanted()
 
 
+func _draw_rain(corner: Vector2) -> void:
+	for i in int(95 * _storm):
+		var near := 0.6 + fposmod(i * 0.618, 1.0) * 0.8
+		var x := fposmod(i * 97.3 - corner.x * near - _shake_t * 330.0 * near, 720.0) - 40.0
+		var y := fposmod(i * 53.9 - corner.y * near + _shake_t * 620.0 * near, 400.0) - 20.0
+		var p := (corner + Vector2(x, y)).round()
+		front.draw_line(p, p + Vector2(-7, 13) * near, Color(0.78, 0.87, 0.96, 0.16 + 0.2 * (near - 0.6)), 1.0)
+	for i in 16:  # Torn-off leaves and reeds.
+		var s := 1.0 + fposmod(i * 0.37, 1.0)
+		var x := 700.0 - fposmod(i * 131.0 + corner.x * s + _shake_t * 260.0 * s, 760.0)
+		var y := fposmod(i * 71.0 + _shake_t * 34.0 * s, 330.0) + sin(_shake_t * 5.0 + i) * 12.0
+		var d := Vector2.from_angle(_shake_t * 9.0 + i) * 2.5
+		front.draw_line(corner + Vector2(x, y) - d, corner + Vector2(x, y) + d, Color(0.09, 0.13, 0.16, 0.8 * _storm), 1.0)
+
+
 func _draw_front() -> void:
 	var corner := camera.position - Vector2(320, 180)
 	# Sunbeams.
@@ -144,13 +198,15 @@ func _draw_front() -> void:
 		var x := 420.0 + i * 74.0 + sin(_shake_t * 0.13 + i) * 16.0 - fposmod(corner.x * 0.12, 120.0)
 		var a := 0.032 + 0.018 * sin(_shake_t * 0.4 + i * 1.9)
 		front.draw_colored_polygon(PackedVector2Array([corner + Vector2(x, 0), corner + Vector2(x + 34, 0),
-				corner + Vector2(x - 190, 360), corner + Vector2(x - 262, 360)]), Color(1.0, 0.84, 0.55, a))
+				corner + Vector2(x - 190, 360), corner + Vector2(x - 262, 360)]), Color(1.0, 0.84, 0.55, a * (1.0 - _storm)))
 	# Drifting dust and seeds.
 	for m in _motes:
 		var p := Vector2(fposmod(m.p.x - corner.x * 0.75 * m.d - _shake_t * 9.0 * m.d, 640.0),
 				fposmod(m.p.y - corner.y * 0.75 * m.d + sin(_shake_t * 0.7 + m.w) * 9.0 + _shake_t * 2.0, 360.0))
 		front.draw_rect(Rect2((corner + p).round(), Vector2.ONE * (1.0 if m.d < 1.15 else 2.0)),
 				Color(1.0, 0.92, 0.7, 0.2 + 0.25 * absf(sin(_shake_t * 0.9 + m.w))))
+	if _storm > 0.02:
+		_draw_rain(corner)
 	# Dark reeds close to the camera. They thin out during the fight so they never hide it.
 	var fade := 0.55 if _locked else 0.92
 	var x := -fposmod(corner.x * 1.35, 1280.0)

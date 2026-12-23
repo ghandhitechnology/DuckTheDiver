@@ -58,6 +58,8 @@ func _fresh() -> void:
 	current_scene = room
 	duck = room.duck
 	heron = room.heron
+	for m in get_nodes_in_group("mobs"):  # Only the tests about mobs want them around.
+		m.free()
 	await wait(0.2)
 
 
@@ -470,6 +472,191 @@ func test_gust_carries_an_open_umbrella() -> void:
 		top = minf(top, duck.global_position.y)
 	check("the heron's own wind lifts you", top < 215.0, top)
 	check("without turning the umbrella inside out", not duck.umbrella.flipped)
+
+
+# --------------------------------------------------------------------------- touching animals
+
+## Holds the heron still in its calm stance, so that only its body can do harm.
+func calm_heron(x: float) -> void:
+	heron.global_position.x = x
+	heron.wake()
+	game.reset()
+	heron._rest = 999.0
+	await wait(0.5)
+	heron.set_physics_process(false)
+
+
+func add_mob(script: String, x: float, y: float) -> Node2D:
+	var m: Node2D = load("res://scripts/%s.gd" % script).new()
+	m.position = Vector2(x, y)
+	room.add_child(m)
+	return m
+
+
+func test_touch_heron_hurts() -> void:
+	place(1100, 298)
+	await calm_heron(1300)
+	place(heron.global_position.x - 5.0, 298)
+	await wait(0.2)
+	check("standing in its legs costs one egg", duck.hp == 4, duck.hp)
+	check("and throws you clear", absf(duck.velocity.x) > 60.0, duck.velocity.x)
+	await wait(0.4)
+	check("only once", duck.hp == 4, duck.hp)
+
+
+func test_touch_dash_goes_through() -> void:
+	place(1100, 298)
+	await calm_heron(1300)
+	place(heron.global_position.x - 30.0, 298)
+	duck.face(1)
+	await tap("dash")
+	await wait(0.35)
+	check("a dash carries you through its legs unhurt", duck.hp == 5 and duck.global_position.x > heron.global_position.x + 16.0, [duck.hp, duck.global_position.x])
+
+
+func test_touch_umbrella_pushes_off() -> void:
+	place(1100, 298)
+	await calm_heron(1300)
+	place(heron.global_position.x - 44.0, 298)
+	duck.face(1)
+	Input.action_press("umbrella")
+	await wait(0.4)
+	Input.action_press("move_right")
+	await wait(0.8)
+	Input.action_release("move_right")
+	Input.action_release("umbrella")
+	check("an open umbrella keeps its body off you", duck.hp == 5, [duck.hp, duck.global_position.x])
+
+
+func test_touch_is_safe_when_off_balance() -> void:
+	place(1100, 298)
+	await calm_heron(1300)
+	heron._lose_balance(999.0)
+	place(heron.global_position.x, 298)
+	await wait(0.4)
+	check("a heron that lost its balance is safe to touch", duck.hp == 5, duck.hp)
+
+
+func test_combo_never_costs_an_egg() -> void:
+	place(1100, 298)
+	await calm_heron(1300)
+	heron.hp = 99999.0
+	place(heron.global_position.x - 44.0, 298)
+	duck.face(1)
+	for i in 14:
+		await tap("attack", 0.03)
+		await wait(0.12)
+	check("standing and swinging never bumps you into it", duck.hp == 5, [duck.hp, duck.global_position.x])
+
+
+func test_mob_touch_hurts() -> void:
+	no_heron()
+	place(1100, 298)
+	var crab := add_mob("tin_crab", 1130, 298)
+	await wait(0.2)
+	crab.set_physics_process(false)
+	place(crab.global_position.x, 298)
+	await wait(0.2)
+	check("touching a crab costs one egg", duck.hp == 4, duck.hp)
+	var wasp := add_mob("wasp", 1300, 285)
+	wasp.set_physics_process(false)
+	duck.invuln = 0.0
+	place(1300, 298)
+	await wait(0.2)
+	check("so does touching a wasp", duck.hp == 3, duck.hp)
+
+
+func test_mob_falls_to_one_combo() -> void:
+	no_heron()
+	place(1100, 298)
+	var crab := add_mob("tin_crab", 1130, 298)
+	duck.face(1)
+	duck.food = 0
+	await wait(0.1)
+	for i in 14:
+		await tap("attack", 0.03)
+		await wait(0.1)
+	check("one combo beats a crab without being hurt", crab.dead and duck.hp == 5, [crab.hp, duck.hp])
+	await wait(2.0)
+	check("and it leaves food that flies to you", duck.food == crab.meals, duck.food)
+	duck.revive()
+	check("sleeping brings it back", not crab.dead and crab.hp == crab.max_hp, crab.hp)
+
+
+func test_mob_parry_flips_the_crab() -> void:
+	no_heron()
+	place(1100, 298)
+	duck.face(1)
+	var crab := add_mob("tin_crab", 1160, 298)
+	crab._wait = 0.0
+	for i in 400:
+		await physics_frame
+		if crab.charging and crab.global_position.x - duck.global_position.x < 42.0:
+			break
+	Input.action_press("umbrella")
+	await wait(0.25)
+	check("a parried charge lands the crab on its back", crab.helpless and duck.hp == 5, [crab.mood, duck.hp])
+	place(crab.global_position.x, 298)
+	await wait(0.2)
+	check("where it can't hurt you", duck.hp == 5, duck.hp)
+
+
+func test_mob_leaves_the_nest_alone() -> void:
+	no_heron()
+	place(126, 280)  # As far from the lamp as the nest reaches.
+	var crab := add_mob("tin_crab", 236, 280)
+	crab.roam = 22.0
+	crab.sight = 66.0
+	await wait(8.0)
+	check("no mob comes for you in the nest", duck.hp == 5 and crab.global_position.x > 146.0, [duck.hp, crab.global_position.x])
+
+
+func test_mob_crowd_never_breaks() -> void:
+	no_heron()
+	for i in 6:
+		add_mob("tin_crab" if i % 2 else "wasp", 1080.0 + i * 50.0, 298.0 if i % 2 else 250.0)
+	place(1200, 298)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var ok := true
+	for i in 260:
+		for a in ACTIONS:
+			if rng.randf() < 0.3:
+				Input.action_press(a)
+			else:
+				Input.action_release(a)
+		if i % 40 == 0:
+			duck.hp = 5
+			get_nodes_in_group("mobs").map(func(m): m.come_back())
+		await wait(0.08)
+		for m in get_nodes_in_group("mobs"):
+			ok = ok and is_finite(m.global_position.x) and m.global_position.y < 400.0 and absf(m.global_position.x - 1200.0) < 900.0
+	check("a crowd of mobs survives random buttons", ok and is_finite(duck.global_position.x), duck.global_position)
+
+
+func test_impact_frames_cannot_strobe() -> void:
+	no_heron()
+	var count := 0
+	var was := false
+	for i in 240:
+		game.impact(0.06)
+		await process_frame
+		var on: bool = game.impact_left > 0.0
+		if on and not was:
+			count += 1
+		was = on
+	check("impact frames stay about a second apart", count >= 1 and count <= 3, count)
+
+
+func test_mob_wind_moves_the_wasp() -> void:
+	no_heron()
+	place(1100, 298)
+	duck.face(1)
+	var wasp := add_mob("wasp", 1136, 284)
+	await wait(0.05)
+	var was: float = wasp.global_position.x
+	await tap("umbrella", 0.45)
+	check("a bloom blows a wasp away", wasp.dead or (wasp.helpless and wasp.global_position.x > was + 8.0), wasp.global_position.x - was)
 
 
 func test_heron_leaves_the_corner() -> void:
