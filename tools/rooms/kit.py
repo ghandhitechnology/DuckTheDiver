@@ -24,6 +24,8 @@ SCENES = os.path.join(HERE, "..", "..", "scenes")
 G = 300
 ST = 190
 
+RESERVED = ("Backdrop", "Ground", "Duckling", "Fx", "Foreground", "Camera", "Post", "Hud", "Wind", "ArenaWall", "Heron")
+
 _ext, _out, _count, _root = {}, [], {}, "Room"
 
 
@@ -59,6 +61,8 @@ def val(v):
 
 def node(name, typ, script_name=None, parent=".", **props):
     """Any node. Later nodes with the same name become Name2, Name3 and so on. Returns the name it got."""
+    if parent == "." and script_name and name in RESERVED and script_name not in ("city_backdrop", "backdrop"):
+        name += "_"  # The screen effects are in a node called Post. Letter boxes can't be called that too.
     n = _count[parent, name] = _count.get((parent, name), 0) + 1
     if n > 1:
         name += str(n)
@@ -91,12 +95,14 @@ def fl(k):
 
 # --------------------------------------------------------------------------- ground and houses
 
-def begin(root, backdrop="city_backdrop"):
+def begin(root, backdrop="city_backdrop", mood=None):
+    """mood is where the room is, for the sky behind it: street, high, yard, stop, inside or after.
+    Leave it out and the backdrop picks the one that suits the room's name (scripts/city_backdrop.gd)."""
     global _root
     _ext.clear(), _out.clear(), _count.clear()
     _root = root
     if backdrop:
-        node("Backdrop", "Node2D", backdrop)
+        node("Backdrop", "Node2D", backdrop, **({"mood": mood} if mood else {}))
     node("Ground", "Node2D", None, z_index=-10)
 
 

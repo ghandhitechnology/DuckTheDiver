@@ -1,55 +1,270 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
-[ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/flat_rooms.gd" id="flat_rooms"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/flat_things.gd" id="flat_things"]
+[ext_resource type="Script" path="res://scripts/flat_ball.gd" id="flat_ball"]
+[ext_resource type="Script" path="res://scripts/furniture.gd" id="furniture"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Texture2D" path="res://art/flat_drawing_rain.png" id="flat_drawing_rain"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Texture2D" path="res://art/flat_drawing_pond.png" id="flat_drawing_pond"]
+[ext_resource type="Script" path="res://scripts/curtain.gd" id="curtain"]
+[ext_resource type="Script" path="res://scripts/flat_man.gd" id="flat_man"]
+[ext_resource type="Script" path="res://scripts/flat_radio.gd" id="flat_radio"]
+[ext_resource type="Script" path="res://scripts/flat_home.gd" id="flat_home"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/song.gd" id="song"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
+[ext_resource type="Script" path="res://scripts/flat_room.gd" id="flat_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="RadioFlat" type="Node2D"]
-script = ExtResource("city_room")
+script = ExtResource("flat_room")
 place = "EMPTY WINDOWS"
 look_up = 58.0
-bounds = Rect2(0, -660, 720, 1030)
-
-[node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("city_backdrop")
+bounds = Rect2(0, -16, 1200, 360)
 
 [node name="Ground" type="Node2D" parent="."]
 z_index = -10
 
-[node name="Street" type="StaticBody2D" parent="Ground"]
-script = ExtResource("solid")
-position = Vector2(-80, 300)
-size = Vector2(920, 180)
-look = "road"
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("city_backdrop")
+lit = Vector2(-1, -1)
 
-[node name="LeftEnd" type="StaticBody2D" parent="Ground"]
-script = ExtResource("solid")
-position = Vector2(-80, -1500)
-size = Vector2(80, 1800)
-look = "concrete"
-visible = false
+[node name="Rooms" type="Node2D" parent="."]
+script = ExtResource("flat_rooms")
+position = Vector2(0, 300)
+width = 1200.0
+parts = PackedFloat32Array(270.0, 610.0, 836.0)
+views = PackedVector3Array(500, 84, 72, 640, 58, 86, 922, 62, 62)
+door_x = 52.0
+lamp = Vector2(1116, -134)
 
-[node name="RightEnd" type="StaticBody2D" parent="Ground"]
-script = ExtResource("solid")
-position = Vector2(720, -1500)
-size = Vector2(120, 1800)
-look = "concrete"
-visible = false
+[node name="Drapes" type="Node2D" parent="."]
+z_index = -15
 
 [node name="Stairs" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(60, 300)
+position = Vector2(52, 300)
 scene = "res://scenes/stairwell.tscn"
 leads_to = "Flat"
 text = "{up}  BACK TO THE STAIRS"
+
+[node name="Coats" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(146, 226)
+kind = "coats"
+
+[node name="Shoes" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(112, 300)
+kind = "shoes"
+
+[node name="Basket" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(206, 300)
+kind = "basket"
+
+[node name="Ball" type="Node2D" parent="."]
+script = ExtResource("flat_ball")
+position = Vector2(146, 300)
+
+[node name="Picture" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(228, 184)
+kind = "picture"
+
+[node name="Bed" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(384, 300)
+kind = "bed"
+
+[node name="Plush" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(322, 258)
+kind = "plush"
+
+[node name="Drawing" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(318, 176)
+kind = "drawing"
+which = 0
+tilt = 0.0
+
+[node name="Drawing2" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(360, 148)
+kind = "drawing"
+which = 1
+tilt = 0.05
+
+[node name="Drawing3" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(404, 180)
+kind = "drawing"
+which = 2
+tilt = 0.0
+
+[node name="Drawing4" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(446, 142)
+kind = "drawing"
+which = 3
+tilt = -0.04
+
+[node name="Drawing5" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(468, 194)
+kind = "drawing"
+which = 4
+tilt = 0.0
+
+[node name="Stand" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(489, 300)
+kind = "stand"
+
+[node name="Desk" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(551, 300)
+kind = "desk"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(549, 300)
+lamp_on = false
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(440, 300)
+text = "Me, him and Dad. All dry."
+signed_by = ""
+picture = ExtResource("flat_drawing_rain")
+
+[node name="Note2" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(530, 256)
+text = "The ducks came back! All of them."
+signed_by = ""
+picture = ExtResource("flat_drawing_pond")
+
+[node name="Curtain" type="Node2D" parent="Drapes"]
+script = ExtResource("curtain")
+position = Vector2(496, 136)
+width = 26.0
+length = 92.0
+color = "rose"
+torn = 0.2
+
+[node name="Stove" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(664, 300)
+kind = "stove"
+
+[node name="Fridge" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(738, 300)
+kind = "fridge"
+
+[node name="Calendar" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(797, 208)
+kind = "calendar"
+
+[node name="Bowls" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(800, 300)
+kind = "bowls"
+
+[node name="Curtain2" type="Node2D" parent="Drapes"]
+script = ExtResource("curtain")
+position = Vector2(636, 122)
+width = 18.0
+length = 84.0
+color = "green"
+torn = 0.3
+
+[node name="Man" type="Node2D" parent="."]
+script = ExtResource("flat_man")
+position = Vector2(912, 300)
+
+[node name="Radio" type="Node2D" parent="."]
+script = ExtResource("flat_radio")
+position = Vector2(1040, 300)
+
+[node name="Lamp" type="Node2D" parent="."]
+script = ExtResource("flat_things")
+position = Vector2(1116, 300)
+kind = "lamp"
+
+[node name="Curtain3" type="Node2D" parent="Drapes"]
+script = ExtResource("curtain")
+position = Vector2(918, 146)
+width = 22.0
+length = 96.0
+color = "ochre"
+torn = 0.1
+
+[node name="Picture2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1052, 154)
+kind = "picture"
+
+[node name="Home" type="Node2D" parent="."]
+script = ExtResource("flat_home")
+position = Vector2(1038, 300)
+window = Rect2(922, 150, 62, 88)
+
+[node name="Note3" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(1160, 300)
+text = "She won't sleep without him, so I came back.
+He isn't here.
+I'll leave the radio on.
+He always comes home for this song."
+signed_by = "M., night shift"
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1096, 146)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1132, 138)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1118, 176)
+kind = "moth"
+roam = 16.0
+regrow = 22.0
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1078, 162)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Song" type="Node2D" parent="."]
+script = ExtResource("song")
+position = Vector2(1040, 226)
+howl_from = Vector2(1900, 380)
+radio_db = 2.0
+howl_db = -3.0
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
 position = Vector2(60, 298)

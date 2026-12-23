@@ -34,7 +34,7 @@ func _run() -> void:
 		var n: String = m.name
 		if not n.begins_with("test_"):
 			continue
-		if not only.is_empty() and not only.any(func(o): return o in n):
+		if not only.is_empty() and not only.any(func(o): return _fits(o, n)):
 			continue
 		seed(7)
 		await _fresh()
@@ -47,7 +47,7 @@ func _run() -> void:
 		part.t = self
 		for m in part.get_method_list():
 			var n: String = m.name
-			if not n.begins_with("test_") or (not only.is_empty() and not only.any(func(o): return o in n)):
+			if not n.begins_with("test_") or (not only.is_empty() and not only.any(func(o): return _fits(o, n))):
 				continue
 			seed(7)
 			for a in ACTIONS:
@@ -59,6 +59,11 @@ func _run() -> void:
 		Input.action_release(a)
 	print("%d tests, %d failed checks" % [ran, failed])
 	quit(1 if failed else 0)
+
+
+## A name that ends in $ has to match to the end: test_glide$ leaves test_glide_far out.
+func _fits(wanted: String, name: String) -> bool:
+	return name.ends_with(wanted.trim_suffix("$")) if wanted.ends_with("$") else wanted in name
 
 
 func check(what: String, ok: bool, value: Variant = "") -> void:

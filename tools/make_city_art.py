@@ -116,20 +116,8 @@ def edge_light(img, color, amount):
     return Image.fromarray(a.astype(np.uint8))
 
 
-# --------------------------------------------------------------------------- far away
-def sky():
-    ys, xs = np.mgrid[0:360, 0:640] / np.array([360.0, 640.0])[:, None, None]
-    n = noise(640, 360, 210, 34, 3, 5)
-    v = ys * 1.12 + (n - 0.5) * 0.2 + (0.5 - np.abs(xs - 0.62)) * 0.1 * ys
-    img = Image.fromarray(ramp(v, ["#2b3557", "#3a4569", "#515a7e", "#6f7191", "#9187a0", "#b59fa6", "#d6b6a5", "#ecc9a4", "#f4d6a8"], 1.0)).convert("RGB")
-    d = ImageDraw.Draw(img)
-    r = random.Random(4)
-    for _ in range(46):
-        x, y = r.randrange(640), int(r.random() ** 1.7 * 130)
-        d.point([(x, y)], fill=rgb(r.choice(["#8b93b4", "#b9bdd0", "#6f789d"])))
-    save(img, "city_sky")
-
-
+# --------------------------------------------------------------------------- shapes in the distance
+# The sky, the plant and the city behind everything are in make_sky_art.py.
 def tower_block(d, x, top, w, base, color, dark, lit, r, step=(9, 11), win=(3, 4)):
     d.rectangle([x, top, x + w, base], fill=rgb(color) + (255,))
     d.rectangle([x + w - 3, top, x + w, base], fill=rgb(lit) + (255,))
@@ -145,114 +133,11 @@ def tower_block(d, x, top, w, base, color, dark, lit, r, step=(9, 11), win=(3, 4
         d.line([(q, top), (q, top - r.randint(8, 20))], fill=rgb(color) + (255,))
 
 
-def far():
-    img = layer()
-    d = ImageDraw.Draw(img)
-    c, dark, lit = "#6f7492", "#5f6585", "#8d8aa0"
-
-    def cooling(x, top, waist, broken):
-        for y in range(top, 300):
-            t = (y - top) / (300 - top)
-            half = waist * math.sqrt(1 + ((t - 0.28) / 0.55) ** 2)
-            for px in range(int(x - half), int(x + half) + 1):
-                k = (px - x) / half
-                if broken and y < top + 34 + 20 * math.sin(k * 5) + 16 * k + (px * 7 % 5) and k > -0.45:
-                    continue
-                img.putpixel((px % 1280, y), rgb(lit if k > 0.6 else (c if k > -0.3 else dark)) + (255,))
-        if broken:  # Bent ribs where the wall was.
-            for k in range(-2, 6):
-                a = x + k * waist * 0.16
-                d.line([(a, top + 60), (a + k * 1.6, top + 14 + abs(k) * 5), (a + k * 3 + 3, top + 4 + abs(k) * 7)], fill=rgb(dark) + (255,))
-    cooling(300, 128, 30, False)
-    cooling(388, 118, 34, True)
-    for x, top in ((462, 86), (474, 104)):
-        d.rectangle([x, top, x + 6, 300], fill=rgb(c) + (255,))
-    r = random.Random(8)
-    x = -10
-    while x < 1280:
-        w = r.randint(30, 74)
-        if not 240 < x < 470:
-            tower_block(d, x, r.randint(150, 224), w, 330, c, dark, lit, r, (7, 9), (2, 3))
-        x += w + r.randint(2, 26)
-    x = 0
-    while x < 1280:
-        w, h = r.randint(18, 50), r.randint(20, 56)
-        d.rectangle([x, 292 - h, x + w, 330], fill=rgb(dark) + (255,))
-        x += w + r.randint(-4, 6)
-    img = edge_light(img, "#d9b7a6", 0.35)
-    save(haze(img, 170, 312, "#dfbfae", 0.9), "city_far")
-
-
 def leaves(d, x, y, rad, r, colors, count, size=(1, 3)):
     for _ in range(count):
         a, q = r.uniform(0, math.tau), rad * math.sqrt(r.random())
         px, py, s = x + math.cos(a) * q, y + math.sin(a) * q * 0.75, r.randint(*size)
         d.ellipse([px, py, px + s, py + s * 0.8], fill=rgb(r.choice(colors)) + (255,))
-
-
-def mid():
-    img = layer(1280, 520)
-    d = ImageDraw.Draw(img)
-    r = random.Random(17)
-    c, dark, lit = "#464f70", "#333b5b", "#6c6f8b"
-    x = -30
-    while x < 1270:
-        w = r.randint(96, 190)
-        top = r.randint(150, 300)
-        tower_block(d, x, top, w, 520, c, dark, lit, r, (17, 21), (8, 10))
-        for wy in range(top + 26, 470, 42):  # Balconies.
-            if r.random() < 0.55:
-                q = x + 5 + 17 * r.randint(0, max(1, w // 17 - 3))
-                d.rectangle([q - 3, wy + 2, q + 28, wy + 9], fill=rgb(lit if r.random() < 0.3 else dark) + (255,))
-        if r.random() < 0.55:
-            tx = x + r.randint(20, w - 20)
-            branch(d, tx, top + 2, -math.pi / 2 + r.uniform(-0.2, 0.2), r.randint(16, 26), 4, dark, r, 6)
-            leaves(d, tx, top - 34, 26, r, ["#4d5a5c", "#5d6860", "#3c4a58"], 150)
-        x += w + r.choice([-10, 8, 26, 60])
-    for y0 in (258, 330):  # Tram wires.
-        for px in range(1280):
-            y = y0 + 16 * math.sin(math.pi * ((px % 320) / 320))
-            img.putpixel((px, int(y)), rgb(dark) + (255,))
-    img = edge_light(img, "#a99aa8", 0.4)
-    save(haze(img, 250, 470, "#b9a3a8", 0.72), "city_mid")
-
-
-def near():
-    img = layer(1280, 520)
-    d = ImageDraw.Draw(img)
-    r = random.Random(29)
-    c, dark, lit = "#2a3350", "#1f2740", "#4a5270"
-    for x, w, top in ((40, 210, 300), (330, 150, 350), (660, 240, 280), (980, 170, 330)):
-        d.rectangle([x, top, x + w, 520], fill=rgb(c) + (255,))
-        d.polygon([(x - 8, top), (x + 16, top - 30), (x + w - 16, top - 30), (x + w + 8, top)], fill=rgb(dark) + (255,))
-        for wy in range(top + 14, 480, 50):
-            for wx in range(x + 14, x + w - 26, 38):
-                d.rectangle([wx, wy, wx + 19, wy + 27], fill=rgb(dark) + (255,))
-                d.rectangle([wx - 2, wy + 28, wx + 21, wy + 30], fill=rgb(lit) + (255,))
-                d.line([(wx + 9, wy), (wx + 9, wy + 27)], fill=rgb(c) + (255,))
-    for x, s in ((290, 48), (580, 54), (930, 44), (1200, 56)):
-        branch(d, x, 520, -math.pi / 2 + r.uniform(-0.1, 0.1), s, 13, dark, r, 8)
-        for _ in range(7):
-            leaves(d, x + r.randint(-70, 70), 520 - s * r.uniform(2.6, 4.4), 26, r, ["#3b4a4e", "#4a5650", "#64603f", "#2f3e4a"], 90, (2, 4))
-    for x in (150, 520, 860, 1130):  # Street lamps that will never be lit again.
-        d.rectangle([x, 300, x + 3, 520], fill=rgb(dark) + (255,))
-        d.line([(x + 1, 300), (x + 26, 292)], fill=rgb(dark) + (255,), width=3)
-        d.rectangle([x + 22, 291, x + 38, 296], fill=rgb(lit) + (255,))
-    img = edge_light(img, "#7f7c96", 0.45)
-    save(haze(img, 330, 520, "#7f7c96", 0.55), "city_near")
-
-
-def fore():
-    img = layer(1280, 190)
-    d = ImageDraw.Draw(img)
-    r = random.Random(41)
-    ink = "#0b101c"
-    for x, y, a in ((-10, 40, 0.15), (520, -6, 1.2), (900, -8, 1.9), (1290, 56, math.pi - 0.2)):
-        branch(d, x, y, a, 60, 9, ink, r, 7)
-        for _ in range(9):
-            q = r.uniform(30, 170)
-            leaves(d, x + math.cos(a) * q + r.randint(-26, 26), y + math.sin(a) * q + r.randint(-24, 24), 15, r, [ink, "#131a28"], 34, (3, 7))
-    save(img, "city_fore")
 
 
 # --------------------------------------------------------------------------- walls and floors
@@ -847,6 +732,6 @@ def trees():
 
 
 if __name__ == "__main__":
-    for step in (sky, far, mid, near, fore, fills, wallpapers, facades, furniture, straw, street, trees):
+    for step in (fills, wallpapers, facades, furniture, straw, street, trees):
         step()
     print("Wrote the city art to", os.path.normpath(OUT))
