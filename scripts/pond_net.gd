@@ -1,7 +1,7 @@
 class_name PondNet
 extends Node2D
 ## A fishing net, hung up to dry thirty years ago. A real net of knots and strings: wind, wings and umbrellas move it.
-## Its position is the top of the left pole. The pole tops carry a thin bar that wasps like to sit on.
+## Its position is the top of the left pole.
 
 const MESH := 9.0
 const NET := Color("#9aa183")
@@ -35,7 +35,6 @@ func _ready() -> void:
 			if y > 0 and r.randf() < torn * y / _rows * 2.0:
 				_gone[y * _cols + x] = true
 	_was = _p.duplicate()
-	add_child(YardThing.ledge(Rect2(0, -1, size.x, 4)))
 
 
 ## Where column x is tied to the bar. It hangs in three loose bays.

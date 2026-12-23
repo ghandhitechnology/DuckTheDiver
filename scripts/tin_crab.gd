@@ -67,7 +67,7 @@ func _act(dt: float) -> void:
 				elif walking and floor_now and not ground_ahead(facing):
 					facing = -facing
 				velocity.x = move_toward(velocity.x, facing * 24.0 * vigour() if walking else 0.0, 500.0 * dt)
-				if _wait <= 0.0 and floor_now and sees(26.0) and my_turn():
+				if _wait <= 0.0 and floor_now and sees(_looks_up) and my_turn():
 					look()
 					go(M.RAISE)
 			M.RAISE:

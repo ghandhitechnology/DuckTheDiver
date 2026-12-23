@@ -177,6 +177,7 @@ func test_living_all_of_them_eat_small_things() -> void:
 		c.position = Vector2(k[4], k[5])
 		t.room.add_child(c)
 		who.hunger = 0.9
+		who.sight = 10.0
 		var ate := await until(func(): return not c.there(), 20.0)
 		t.check("%s: finds and eats a %s" % [who.kin, k[3]], ate and who.hunger < 0.8, who.hunger)
 		who.free()
@@ -282,12 +283,12 @@ func test_living_siren_sends_them_into_hiding() -> void:
 	t.game.done["saw_spitfish"] = true
 	await t.enter("fish_ponds", 2400, 180, true)
 	await t.wait(1.0)
-	t.game.siren = true
-	t.get_nodes_in_group("mobs").map(func(m): m.siren(true))
-	for i in 840:
+	t.room.start_siren()
+	for i in 1000:  # The first drops fall after eight seconds.
 		await t.physics_frame
 		t.duck.hp = 5
 		t.duck.invuln = 1.0
+	t.check("it is raining", t.room.event == SwampRoom.RAIN, t.room.event)
 	var out := []
 	for m: Mob in t.get_nodes_in_group("mobs"):
 		if m is TinCrab and m._tuck < 0.9 or m is Spitfish and not m.is_under() or m is Wasp and (not m._sitting or not m.is_dry()):
@@ -297,36 +298,53 @@ func test_living_siren_sends_them_into_hiding() -> void:
 	t.check("all of them where the rain doesn't reach", all_dry)
 	var hidden: bool = t.get_nodes_in_group("small").filter(func(c): return absf(c.global_position.x - 2400.0) < 300.0).all(func(c): return not c.there() or c._hidden > 0.9)
 	t.check("beetles and moths too", hidden)
-	t.game.siren = false
-	t.get_nodes_in_group("mobs").map(func(m): m.siren(false))
-	t.check("afterwards they are hungry", t.get_nodes_in_group("mobs").all(func(m): return m.hunger == 1.0))
+	for i in 3600:
+		await t.physics_frame
+		t.duck.hp = 5
+		t.duck.invuln = 1.0
+		if t.room.event == SwampRoom.OVER:
+			break
+	await t.wait(0.1)
+	t.check("nobody got weak", t.get_nodes_in_group("mobs").all(func(m): return m.weak < 0.1), t.get_nodes_in_group("mobs").map(func(m): return snappedf(m.weak, 0.1)))
+	t.check("afterwards they are hungry", t.get_nodes_in_group("mobs").all(func(m): return m.hunger > 0.9))
 	await t.wait(6.0)
 	t.check("and come out again", t.get_nodes_in_group("mobs").all(func(m): return not m.alarm and (not m is Wasp or not m._hangs)))
+	SirenClock.rest()
 
 
 func test_living_black_rain_weakens_whoever_is_out() -> void:
 	t.game.done["saw_spitfish"] = true
 	await t.enter("fish_ponds", 2400, 298)
-	var crab := add("tin_crab", 2560, 298)
-	var wasp := add("wasp", 2400, 240)
+	var crab := add("tin_crab", 2636, 298)
+	var wasp := add("wasp", 2440, 200)
 	var fish := add("spitfish", 2800, 314)
-	crab.go(TinCrab.M.ON_BACK)
-	t.game.siren = true
-	t.get_nodes_in_group("mobs").map(func(m): m.siren(true))
-	var was: Variant = t.room.event
-	for i in 1400:
+	t.room.start_siren()
+	for i in 1900:
 		t.duck.hp = 5
 		t.duck.invuln = 1.0
-		if i > 300:
-			t.room.event = SwampRoom.RAIN
-			crab.go(TinCrab.M.ON_BACK)  # It can't get up.
+		crab.go(TinCrab.M.ON_BACK)  # It can't get up.
 		await t.physics_frame
 	t.check("caught in the open it gets weak", crab.weak > 0.9 and crab.hp < crab.max_hp * 0.6, [crab.weak, crab.hp])
 	t.check("but it doesn't die", not crab.dead and crab.hp > 0.0, crab.hp)
-	t.check("under a roof and under water nothing happens", wasp.weak == 0.0 and fish.weak == 0.0 and wasp.hp == wasp.max_hp, [wasp.weak, fish.weak])
-	t.room.event = was
-	t.game.siren = false
-	t.get_nodes_in_group("mobs").map(func(m): m.siren(false))
+	t.check("under a roof and under water nothing happens", wasp.weak == 0.0 and fish.weak == 0.0 and wasp.hp == wasp.max_hp, [wasp.weak, fish.weak, wasp.global_position])
+	SirenClock.rest()
+
+
+func test_living_one_can_be_lured_to_another() -> void:
+	await pond(600)
+	var crab := add("tin_crab", 640, 298)
+	var wasp := add("wasp", 580, 240)
+	wasp.hunger = 0.9
+	crab.hunger = 0.0
+	crab.set_physics_process(false)
+	var went := false
+	for i in 900:
+		t.duck.hp = 5
+		t.duck.invuln = 1.0
+		t.place(690, 298)
+		await t.physics_frame
+		went = went or wasp.quarry == crab
+	t.check("a wasp that is after you takes the crab instead, if one is closer", went, wasp.whim)
 
 
 func test_living_reeds_hide_the_duck() -> void:

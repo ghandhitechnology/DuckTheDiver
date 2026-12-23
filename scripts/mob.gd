@@ -39,6 +39,7 @@ enum W { NONE, REST, LOOK, HUNT, GUARD, EAT, FLEE }
 
 const HUNGRY_AFTER := 52.0  ## Seconds until a full animal is as hungry as it gets.
 const HUNTS_AT := 0.5  ## This hungry, it goes looking for something.
+const TEMPTED := 120.0  ## Prey this close is more interesting than the duck.
 const PATIENCE := 17.0  ## Seconds until it gives up on what it hunts.
 const TIRED_FOR := 13.0  ## How long it is slow and full after it has won.
 const HEALS := 0.03  ## Part of its health that comes back every second while nobody hits it.
@@ -63,6 +64,7 @@ var food: PondLeftover  ## What it is eating.
 
 ## Its life has dice of its own, so that everything else in the room still rolls the same.
 var dice := RandomNumberGenerator.new()
+var _looks_up := 26.0  ## How far above and below itself it notices the duck.
 var _attention := 1.0  ## How far it looks for the duck. Less while it is busy with something else.
 var _known := 0.0  ## Seconds that it has been near the screen.
 var _starts_at := 3.0  ## So many seconds after you arrive, life goes on.
@@ -408,9 +410,17 @@ func _make_up_mind() -> void:
 	if whim in [W.HUNT, W.GUARD, W.EAT, W.FLEE]:
 		if whim == W.HUNT and whim_t > PATIENCE:
 			_lost_it()
+		elif whim in [W.HUNT, W.EAT] and _part < 2 and whim_t > 1.0 and sees(_looks_up):  # You came too close after all.
+			_whim(W.NONE)
+			_sulk = 3.0
 		return
+	var duck_near := sees(_looks_up)
 	if hunger > HUNTS_AT and full <= 0.0 and _sulk <= 0.0:
 		var found := _find_prey()
+		if found and duck_near:  # Busy with you, it still can't resist when somebody it likes to eat is closer.
+			var far := found.global_position.distance_to(global_position)
+			if not found is Mob or far > TEMPTED or far > Game.player.global_position.distance_to(global_position):
+				found = null
 		if found:
 			_whim(W.HUNT)
 			quarry = found
@@ -418,6 +428,10 @@ func _make_up_mind() -> void:
 				found.hunter = self
 				found.doomed = dice.randf() < 0.3 and _may_die()
 			return
+	if duck_near:
+		if whim != W.NONE:
+			_whim(W.NONE)
+		return
 	if whim_t > _spell:
 		var next := W.NONE
 		if whim == W.NONE:
@@ -668,12 +682,10 @@ func _cower(dt: float) -> void:
 	_stand(dt)
 
 
-## True where the rain doesn't fall.
+## True where the rain doesn't fall. The same places keep the duck dry.
 func is_dry() -> bool:
-	for s in get_tree().get_nodes_in_group("shelter"):
-		if s.covers(center()):
-			return true
-	return false
+	var room := get_tree().current_scene as SwampRoom
+	return room == null or room.under_roof(center())
 
 
 static func black_rain(tree: SceneTree) -> bool:

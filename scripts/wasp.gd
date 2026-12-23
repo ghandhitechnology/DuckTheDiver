@@ -26,6 +26,7 @@ var _side := 1.0
 func _ready() -> void:
 	kin = "wasp"
 	prey = ["crab", "small"]
+	_looks_up = 100.0
 	fears = ["spitfish"]
 	max_hp = 8.0
 	meals = 1
@@ -51,7 +52,7 @@ func _act(dt: float) -> void:
 	match mood:
 		M.HOVER:
 			var goal := _home + Vector2(sin(_time * 0.8) * roam * 0.6, sin(_time * 1.9) * 7.0)
-			if sees(100.0):
+			if sees(_looks_up):
 				look()
 				var side := signf(global_position.x - duck.global_position.x)
 				goal = duck.center() + Vector2((side if side != 0.0 else 1.0) * 58.0, -42.0 + sin(_time * 3.0) * 6.0)

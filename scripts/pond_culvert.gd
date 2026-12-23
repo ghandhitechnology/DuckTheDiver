@@ -6,7 +6,7 @@ extends Node2D
 const FILL := preload("res://art/fill_concrete.png")
 const ROOM := preload("res://art/pond_room.png")
 
-@export var size := Vector2(200, 50)
+@export var size := Vector2(200, 40)
 @export var mouth := 28.0  ## How high the two openings are, measured from its floor.
 @export var side := 46.0  ## How long the passage is on each side of the room.
 
@@ -68,13 +68,13 @@ func _draw() -> void:
 
 ## The wall as it looks from outside: one block, like all the others. Once the water is low, there are two holes in it.
 func _draw_cover() -> void:
-	var tall := size.y + 74.0
+	var tall := size.y + 84.0
 	_cover.draw_texture_rect_region(FILL, Rect2(0, -5, size.x, tall), Rect2(global_position - Vector2(0, 5), Vector2(size.x, tall)))
-	var y := 0.0  # As dark as Solid makes it.
+	var y := -10.0  # As dark as Solid makes a block that begins 28 above this.
 	var dark := 0.0
 	while y < tall - 5.0:
 		dark = minf(0.72, dark + 0.12)
-		_cover.draw_rect(Rect2(0, y, size.x, 14), Color(0.02, 0.07, 0.1, dark))
+		_cover.draw_rect(Rect2(0, maxf(y, -5.0), size.x, minf(14.0, y + 19.0)), Color(0.02, 0.07, 0.1, dark))
 		y += 14.0
 	_cover.draw_rect(Rect2(0, -5, 1, tall), Color("#6f8b7e", 0.55))
 	_cover.draw_rect(Rect2(size.x - 2, -5, 2, tall), Color("#e0b87a", 0.4))

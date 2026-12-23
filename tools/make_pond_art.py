@@ -436,7 +436,7 @@ def bits():
 
 def room():
     """Dry for the first time in thirty years. Somebody kept the things in here that nobody was supposed to weigh."""
-    w, h = 200, 50
+    w, h = 200, 40
 
     def make(s):
         s.box(0, 0, w, h, 0, "gloom", 0.05, 0.4)
@@ -444,23 +444,23 @@ def room():
             s.box(0, y, w, y + 1, -1, "gloom", -0.2)
         ring = 0.5 + 0.5 * np.sin(s.xs * 0.05)
         s.s -= (np.abs(s.xs - w / 2) > 52) * 0.12 + ring * 0.03
-        tide = (s.ys > 33 + noise(w, h, 24, 9, 3, 3) * 6)
+        tide = (s.ys > 24 + noise(w, h, 24, 9, 3, 3) * 6)
         s.put(tide, 0.6, "moss", -0.16)
-        s.box(56, 19, 98, 22, 5, "plank", -0.02)  # A shelf with dried fish on a line above it.
-        for x, y, ww, mat in ((59, 10, 7, "tin"), (68, 12, 6, "brick"), (76, 8, 8, "tin"), (87, 13, 9, "lime")):
-            s.box(x, y, x + ww, 19, 5, mat, -0.12)
-        tube(s, 104, 4, 148, 5, 0.6, "net", 0.1, 4)
+        s.box(56, 15, 98, 18, 5, "plank", -0.02)  # A shelf with dried fish on a line above it.
+        for x, y, ww, mat in ((59, 6, 7, "tin"), (68, 8, 6, "brick"), (76, 4, 8, "tin"), (87, 9, 9, "lime")):
+            s.box(x, y, x + ww, 15, 5, mat, -0.12)
+        tube(s, 104, 1, 148, 2, 0.6, "net", 0.1, 4)
         for k, x in enumerate((109, 117, 126, 134, 142)):
-            s.put((np.hypot((s.xs - x) / 2.6, (s.ys - 12) / 6.0) < 1), 5, "net", 0.02 - 0.04 * (k % 2))
-            s.put((np.abs(s.xs - x) < (s.ys - 16) * 0.8) & (s.ys > 15) & (s.ys < 20), 5, "net", -0.05)
-        s.box(112, 34, 146, 38, 6, "plank", 0.05)  # A crate for a table, a stool, a lamp.
-        s.box(115, 38, 143, h, 4, "plank", -0.1)
-        s.box(76, 38, 92, 41, 6, "plank", 0.0)
-        s.box(78, 41, 80, h, 4, "plank", -0.1)
-        s.box(88, 41, 90, h, 4, "plank", -0.1)
-        s.box(132, 24, 139, 34, 5, "tin", 0.0)
-        s.box(133, 26, 138, 32, 3, "ochre", 0.3)
-        s.box(134, 21, 137, 24, 5, "tin", 0.1)
+            s.put((np.hypot((s.xs - x) / 2.6, (s.ys - 9) / 6.0) < 1), 5, "net", 0.02 - 0.04 * (k % 2))
+            s.put((np.abs(s.xs - x) < (s.ys - 13) * 0.8) & (s.ys > 12) & (s.ys < 17), 5, "net", -0.05)
+        s.box(112, 26, 146, 30, 6, "plank", 0.05)  # A crate for a table, a stool, a lamp.
+        s.box(115, 30, 143, h, 4, "plank", -0.1)
+        s.box(76, 29, 92, 32, 6, "plank", 0.0)
+        s.box(78, 32, 80, h, 4, "plank", -0.1)
+        s.box(88, 32, 90, h, 4, "plank", -0.1)
+        s.box(132, 16, 139, 26, 5, "tin", 0.0)
+        s.box(133, 18, 138, 24, 3, "ochre", 0.3)
+        s.box(134, 13, 137, 16, 5, "tin", 0.1)
     thing("pond_room", w, h, make, 71, 0.0, 16)
 
 

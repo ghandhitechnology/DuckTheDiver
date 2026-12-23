@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/pond_pour.gd" id="pond_pour"]
 [ext_resource type="Script" path="res://scripts/pond_sluice.gd" id="pond_sluice"]
 [ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/siren_horn.gd" id="siren_horn"]
 [ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
 [ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
 [ext_resource type="Script" path="res://scripts/pond_net.gd" id="pond_net"]
@@ -324,7 +325,7 @@ regrow = 22.0
 [node name="Slab" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(980, 300)
-size = Vector2(200, 18)
+size = Vector2(200, 28)
 look = "concrete"
 
 [node name="Under" type="StaticBody2D" parent="Ground"]
@@ -335,28 +336,28 @@ look = "concrete"
 
 [node name="Culvert" type="Node2D" parent="."]
 script = ExtResource("pond_culvert")
-position = Vector2(980, 318)
-size = Vector2(200, 50)
+position = Vector2(980, 328)
+size = Vector2(200, 40)
 mouth = 28.0
 side = 50.0
 
 [node name="Moth3" type="Node2D" parent="."]
 script = ExtResource("critter")
-position = Vector2(1052, 344)
+position = Vector2(1052, 348)
 kind = "moth"
 roam = 10.0
 regrow = 22.0
 
 [node name="Moth4" type="Node2D" parent="."]
 script = ExtResource("critter")
-position = Vector2(1082, 340)
+position = Vector2(1082, 346)
 kind = "moth"
 roam = 14.0
 regrow = 22.0
 
 [node name="Moth5" type="Node2D" parent="."]
 script = ExtResource("critter")
-position = Vector2(1110, 346)
+position = Vector2(1110, 350)
 kind = "moth"
 roam = 9.0
 regrow = 22.0
@@ -604,6 +605,11 @@ look = "concrete"
 script = ExtResource("pond_thing")
 position = Vector2(1936, 300)
 kind = "pump"
+
+[node name="Horn" type="Node2D" parent="."]
+script = ExtResource("siren_horn")
+position = Vector2(1936, 160)
+post = 12.0
 
 [node name="Shelter4" type="Node2D" parent="."]
 script = ExtResource("shelter")

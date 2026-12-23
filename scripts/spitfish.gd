@@ -66,6 +66,7 @@ func _init() -> void:
 func _ready() -> void:
 	kin = "spitfish"
 	prey = ["wasp", "small"]
+	_looks_up = 170.0
 	fears = ["crab"]
 	max_hp = 14.0
 	meals = 2
@@ -323,7 +324,7 @@ func _swim(dt: float, want: float) -> void:
 ## Minding the duck, or nothing in particular. Returns how deep it wants to be.
 func _alone_or_not(dt: float) -> float:
 	var duck := Game.player
-	var seen := sees(170.0)
+	var seen := sees(_looks_up)
 	var d := duck.center() - Vector2(global_position.x, surface()) if duck else Vector2.INF
 	match mood:
 		M.LURK:
@@ -797,7 +798,7 @@ func _move_eyes(dt: float) -> void:
 	elif mood == M.BELLY:
 		shut = 0.3
 	_lid = move_toward(_lid, 1.0 if _blink < 0.0 and mood != M.AIM else shut, dt * 14.0)
-	var busy := mood == M.AIM or whim in [W.HUNT, W.GUARD] or (mood == M.LURK and whim == W.NONE and sees(170.0))
+	var busy := mood == M.AIM or whim in [W.HUNT, W.GUARD] or (mood == M.LURK and whim == W.NONE and sees(_looks_up))
 	for i in 2:
 		_eye_wait[i] -= dt
 		if not wet:  # All over the place.

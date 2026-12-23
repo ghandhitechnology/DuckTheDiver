@@ -20,6 +20,7 @@ var _full := 0.0
 var _steam := 0.0
 var _far := Node2D.new()
 var _reeds := {}
+var _dark := 0.0
 
 
 func _ready() -> void:
@@ -71,6 +72,7 @@ func _process(dt: float) -> void:
 	super(dt)
 	if not visible:
 		return
+	_darken()
 	if absf(flow) > 30.0 and randf() < dt * absf(flow) * 0.12:
 		var x := global_position.x + randf() * width
 		poke(x, randf_range(-14, 14))
@@ -84,6 +86,20 @@ func _process(dt: float) -> void:
 				Game.fx.smoke(Vector2(x, surface_at(x) - 4.0), 1, 5.0, Color("#a9b39c"), 34.0)
 			if randf() < 0.3:
 				Game.fx.bubble(Vector2(x, surface_at(x)), Color("#cfe0b4"))
+
+
+## When the siren sounds, the ponds go dark with the sky.
+func _darken() -> void:
+	var room := get_tree().current_scene as SwampRoom
+	if room == null:
+		return
+	var dark := room.dark_now() * (1.0 - room.clearing_now())
+	if dark == _dark and dark == 0.0:
+		return
+	_dark = dark
+	_rough = 0.25 * room.rain_now()
+	_mesh_mat.set_shader_parameter("deep", tint.lerp(Color("#070f16"), 0.8 * dark))
+	_mesh_mat.set_shader_parameter("shine", shine_color.lerp(Color("#93a49a"), 0.85 * dark))
 
 
 func _draw() -> void:
