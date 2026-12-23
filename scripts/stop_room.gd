@@ -3,7 +3,8 @@ extends CityRoom
 ## The Last Stop. A street like the others, until it starts to rain on him. When he is gone it is
 ## only a bus stop.
 
-const GLOW := preload("res://art/glow.png")
+## A simple storm of its own. Turn it off once CityRoom brings the storm for every room.
+const OWN_RAIN := true
 
 var _far_wall := CollisionShape2D.new()  ## Closes the other side of the arena.
 var _rain := AudioStreamPlayer.new()
@@ -41,24 +42,28 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	super(dt)
-	if wall_shape and _far_wall.disabled != wall_shape.disabled:
-		_far_wall.set_deferred("disabled", wall_shape.disabled)
+	if wall_shape:
+		if boss is GoodBoy and boss.awake() and not boss.active():  # The way out stays shut until he has got up.
+			if wall_shape.disabled == boss.holds_you():
+				wall_shape.set_deferred("disabled", not boss.holds_you())
+		if _far_wall.disabled != wall_shape.disabled:
+			_far_wall.set_deferred("disabled", wall_shape.disabled)
 	_mix_song(dt)
+	_patter_on_cloth(dt)
 
 
 ## If you die just as he gives in, you wake up beside him. There is nothing left to fight.
 func _back_to_nest() -> void:
 	super()
-	if boss and not boss.active() and not Game.done.has(boss.id):
+	if boss is GoodBoy and not boss.active() and boss.holds_you():
 		duck.global_position = Vector2(clampf(boss.global_position.x - 130.0, arena.position.x + 30.0, arena.end.x - 30.0), boss.global_position.y - 2.0)
-		duck.respawn_at = duck.global_position
 
 
 ## The song stops while he fights. Afterwards only the radio is left, and now he listens to it.
 func _mix_song(dt: float) -> void:
-	if _song == null or _song._voices.is_empty() or (boss == null and Game.done.has("good_boy")):
+	if _song == null or _song._voices.is_empty() or boss == null:
 		return
-	var fighting: bool = boss != null and boss.awake()
+	var fighting: bool = boss.awake()
 	_song_part = move_toward(_song_part, 0.0 if fighting else 1.0, dt * (1.5 if fighting else 0.4))
 	_home_part = move_toward(_home_part, 1.0 if fighting and boss.hears() else 0.0, dt * 0.3)
 	_song._voices[0].volume_db = _song_was[0] + maxf(linear_to_db(maxf(_song_part, 0.0001)), linear_to_db(maxf(_home_part, 0.0001)) + 7.0)
@@ -67,34 +72,30 @@ func _mix_song(dt: float) -> void:
 
 # --------------------------------------------------------------------------- the rain
 
+## The rain on the umbrella, right above your head, and on his back.
+func _patter_on_cloth(dt: float) -> void:
+	var under: float = _storm * smoothstep(0.3, 0.9, duck.umbrella.open) * (0.0 if duck.umbrella.flipped else 1.0)
+	_play(_patter, under, -4.0)
+	if under > 0.1 and randf() < dt * 60.0:
+		Game.fx.drops(duck.canopy_center() + Vector2(randf_range(-14, 14), -10), 1, 0.45)
+	if boss is GoodBoy and boss.visible and randf() < dt * 30.0 * _storm:
+		Game.fx.drops(boss.body.hip().lerp(boss.body.chest(), randf()) + Vector2(0, -19), 1, 0.35)
+	if randf() < dt * 30.0 * _storm:
+		for b: StopBus in get_tree().get_nodes_in_group("stop_bus"):
+			Game.fx.drops(b.global_position + Vector2(randf_range(-86, 100), -116), 1, 0.4)
+
+
 func _weather(dt: float) -> void:
-	if _storm < 0.2:
-		super(dt)
+	super(dt)
+	_clear = move_toward(_clear, 1.0 if boss is GoodBoy and boss.hears() else 0.0, dt * 0.25)
+	if not OWN_RAIN:
+		return
 	var goal: float = boss.storm() if boss else 0.0
 	_storm = move_toward(_storm, goal, dt * (0.9 if goal > _storm else 0.5))
-	music.volume_db = lerpf(-15.0, -11.0, _storm)
 	_play(_rain, _storm, -9.0)
-	var under: float = _storm * smoothstep(0.3, 0.9, duck.umbrella.open) * (1.0 if not duck.umbrella.flipped else 0.0)
-	_play(_patter, under, -4.0)
-	_clear = move_toward(_clear, 1.0 if boss and boss.hears() else 0.0, dt * 0.25)
-	if _storm > 0.15:
-		var corner := camera.position - Vector2(320, 180)
-		for i in 3:  # It splashes on the road, on the roofs, on the umbrella and on his back.
-			if randf() < dt * 55.0 * _storm:
-				Game.fx.drops(Vector2(corner.x + randf() * 640.0, 300.0), 1, 0.35)
-		if randf() < dt * 34.0 * _storm:
-			for b: StopBus in get_tree().get_nodes_in_group("stop_bus"):
-				Game.fx.drops(b.global_position + Vector2(randf_range(-86, 100), -116), 1, 0.4)
-		if under > 0.1 and randf() < dt * 60.0:
-			Game.fx.drops(duck.canopy_center() + Vector2(randf_range(-14, 14), -10), 1, 0.45)
-		if boss is GoodBoy and boss.visible and randf() < dt * 30.0 * _storm:
-			Game.fx.drops(boss.body.hip().lerp(boss.body.chest(), randf()) + Vector2(0, -19), 1, 0.35)
-		if randf() < dt * 1.4:
-			Game.fx.gale(camera.position + Vector2(randf_range(60, 320), randf_range(-150, 70)), -1.0, randf_range(120, 240), Color("#c9d6e6", 0.4))
-	if _golden > 0.0:  # What falls when he goes home isn't rain.
-		_golden -= dt
-		if randf() < dt * 9.0:
-			Game.fx.feathers(camera.position + Vector2(randf_range(-320, 320), -186), Vector2(-20, 30), 1, Color("#ffd97a"))
+	for i in 3:
+		if randf() < dt * 55.0 * _storm:
+			Game.fx.drops(Vector2(camera.position.x + randf_range(-320, 320), 300.0), 1, 0.35)
 
 
 func _play(p: AudioStreamPlayer, much: float, loud: float) -> void:
@@ -105,19 +106,10 @@ func _play(p: AudioStreamPlayer, much: float, loud: float) -> void:
 		p.stop()
 
 
-func _draw_rain(corner: Vector2) -> void:
-	for i in int(120 * _storm):
-		var near := 0.6 + fposmod(i * 0.618, 1.0) * 0.8
-		var x := fposmod(i * 97.3 - corner.x * near - _shake_t * 210.0 * near, 720.0) - 40.0
-		var y := fposmod(i * 53.9 - corner.y * near + _shake_t * 640.0 * near, 400.0) - 20.0
-		var p := (corner + Vector2(x, y)).round()
-		front.draw_line(p, p + Vector2(-5, 15) * near, Color(0.74, 0.83, 0.96, 0.15 + 0.2 * (near - 0.6)), 1.0)
-
-
 func _draw_front() -> void:
 	super()
 	var corner := camera.position - Vector2(320, 180)
-	if _storm > 0.02:
+	if OWN_RAIN and _storm > 0.02:
 		_draw_rain(corner)
 	if _clear > 0.01:  # The clouds open on the side where home is.
 		for i in 5:

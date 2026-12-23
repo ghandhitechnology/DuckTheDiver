@@ -30,6 +30,7 @@ const GLOW := preload("res://art/glow.png")
 ##   head          the back of his skull, seen from his chest
 ##   look          which way his nose points. 0 is ahead, below 0 is up
 ##   tail          0 hangs straight back, above 0 hangs down
+##   curl          how much his tail curls round. Curled, it lies in front of him
 ##   up            how high his front paws are, if they lean on something
 const POSES := {
 	"stand": {"hip": Vector2(-38, -77), "chest": Vector2(34, -79), "rump": Vector2(-19, 2), "brisket": Vector2(23, 5),
@@ -49,9 +50,11 @@ const POSES := {
 	"howl": {"hip": Vector2(-34, -29), "chest": Vector2(10, -79), "rump": Vector2(-15, 14), "brisket": Vector2(14, -14),
 		"front": 24.0, "hind": -4.0, "hock": Vector2(-24, -5), "head": Vector2(10, -38), "look": -1.05, "tail": 0.5},
 	"rear": {"hip": Vector2(-30, -58), "chest": Vector2(22, -106), "rump": Vector2(-14, 12), "brisket": Vector2(15, -14),
-		"front": 60.0, "hind": -38.0, "hock": Vector2(-13, -19), "head": Vector2(20, -25), "look": 0.12, "tail": -0.6, "up": 84.0},
+		"front": 66.0, "hind": -38.0, "hock": Vector2(-13, -19), "head": Vector2(20, -25), "look": 0.12, "tail": -0.6, "up": 113.0},
 	"down": {"hip": Vector2(-42, -23), "chest": Vector2(30, -27), "rump": Vector2(-19, 5), "brisket": Vector2(22, 5),
 		"front": 72.0, "hind": -14.0, "hock": Vector2(-24, -5), "head": Vector2(37, 6), "look": 0.18, "tail": 0.25},
+	"asleep": {"hip": Vector2(-38, -23), "chest": Vector2(30, -25), "rump": Vector2(-19, 5), "brisket": Vector2(20, 6),
+		"front": 62.0, "hind": -8.0, "hock": Vector2(-24, -5), "head": Vector2(33, -3), "look": 0.1, "tail": 0.5, "curl": 0.62},
 	"lie": {"hip": Vector2(-42, -24), "chest": Vector2(30, -31), "rump": Vector2(-19, 5), "brisket": Vector2(22, 6),
 		"front": 70.0, "hind": -14.0, "hock": Vector2(-24, -5), "head": Vector2(30, -20), "look": 0.1, "tail": 0.22},
 }
@@ -128,6 +131,8 @@ var _tell := 0.0
 var _tell_color := Color("#fff6c8")
 var _was_vx := 0.0
 var _here_at := Vector2.INF  ## Set while drawing an afterimage.
+var _breath: Array[Dictionary] = []  ## You can see it when it is cold.
+var _breath_wait := 0.0
 var _ghosts: Array[Dictionary] = []
 var _ghost_wait := 0.0
 
@@ -165,7 +170,7 @@ func settle(name: String) -> void:
 	_look = _goal.look
 	_turned = turned
 	for i in _tail.size():
-		_tail[i] = _goal.tail
+		_tail[i] = _goal.tail + _goal.get("curl", 0.0) * i
 	for i in 4:
 		_feet[i] = Vector2(_foot_home(i), _here().y)
 		_to[i] = _feet[i]
@@ -326,9 +331,27 @@ func step(dt: float) -> void:
 	var base: float = _goal.tail + sin(_time * 1.3) * 0.05 - clampf(absf(vx) * 0.0016, 0.0, 0.6)
 	base += sin(_time * (15.0 + 5.0 * wag)) * 0.62 * wag + sin(_wave_t * 0.7) * 0.5 * _wave
 	for i in _tail.size():
-		var lead := base if i == 0 else _tail[i - 1] - 0.05 * (1.0 - wag)
+		var lead: float = base if i == 0 else _tail[i - 1] + _goal.get("curl", -0.05 * (1.0 - wag))
 		_tail[i] = lerpf(_tail[i], lead, 1.0 - pow(0.001, dt * (6.0 if i == 0 else 4.2 - i * 0.3) * stiff))
 	_step_feet(dt)
+	_breathe(dt)
+
+
+## His breath hangs in the cold, once for every time he breathes out. Running and calling make it more.
+func _breathe(dt: float) -> void:
+	for b in _breath:
+		b.t -= dt
+		b.v = b.v.lerp(Vector2(-7, -9), 1.0 - pow(0.05, dt))
+		b.p += b.v * dt
+	_breath = _breath.filter(func(b: Dictionary) -> bool: return b.t > 0.0)
+	_breath_wait -= dt * (3.0 if gallop or jaw > 0.45 else 1.0)
+	if _breath_wait > 0.0 or (wet < 0.2 and jaw < 0.45) or shut > 0.9 and jaw < 0.3:
+		return
+	_breath_wait = 1.5 if fmod(_time, 3.0) < 2.4 else 0.12
+	for i in 4:
+		if _breath.size() < 26:
+			_breath.append({"p": muzzle() + Vector2(ahead() * 5.0, 3.0), "v": Vector2.from_angle(_look * ahead() + randf_range(-0.3, 0.3)) * Vector2(ahead(), 1) * randf_range(18, 46) + Vector2(vx * 0.3, 0),
+				"t": randf_range(0.7, 1.3), "r": randf_range(2.0, 4.0)})
 
 
 func _step_feet(dt: float) -> void:
@@ -395,7 +418,9 @@ func _landed(i: int, hard: float) -> void:
 		_chest_vel.y += 38.0 * limp
 	if _here_at == Vector2.INF and Game.player and absf(global_position.x - Game.player.global_position.x) < 460.0:
 		Game.sfx_at("dog_step", _feet[i], -9.0 + 6.0 * hard, 0.12)
-		if hard > 0.6:
+		if wet > 0.4:
+			Game.fx.drops(Vector2(_feet[i].x, _here().y - 2.0), int(2 + 5 * hard), 0.45 + 0.6 * hard)
+		elif hard > 0.6:
 			Game.fx.dust(_to[i], 3, Vector2(-vx * 0.1, -16))
 
 
@@ -538,7 +563,8 @@ func _draw_dog() -> void:
 	art.draw_set_transform(Vector2.ZERO)
 	var s := _side()
 	var along := (_chest - _hip).normalized()
-	_draw_tail()
+	if not _goal.has("curl"):
+		_draw_tail()
 	_draw_hind(2, FAR)
 	_draw_fore(0, FAR)
 	# His body.
@@ -554,6 +580,8 @@ func _draw_dog() -> void:
 	_strip(TORSO, pts, body[1], false, 30.0, 1.0, _lag)
 	_draw_neck()
 	_draw_hind(3, 1.0)
+	if _goal.has("curl"):
+		_draw_tail()
 	_draw_fore(1, 1.0)
 	_draw_collar()
 	_draw_head(s)
@@ -737,6 +765,15 @@ func _draw_eye(p: Vector2, side_on: bool) -> void:
 
 
 func _draw_over() -> void:
+	over.draw_set_transform(-global_position)
+	for b in _breath:
+		var f: float = b.t / 1.3
+		var r: float = roundf(b.r * (2.0 - f))
+		var at: Vector2 = b.p.round()
+		var c := Color(0.86, 0.92, 1.0, 0.2 * minf(1.0, f * 1.6))
+		over.draw_rect(Rect2(at - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), c)
+		over.draw_rect(Rect2(at - Vector2(r * 0.6, r), Vector2(r * 1.2, r * 2.0)), c)
+	over.draw_set_transform(Vector2.ZERO)
 	if _tell <= 0.0:
 		return
 	var p := eye() - global_position

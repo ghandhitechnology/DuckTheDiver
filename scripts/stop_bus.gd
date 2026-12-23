@@ -13,7 +13,7 @@ const GLOW := preload("res://art/glow.png")
 const SIZE := Vector2(214, 122)
 const TOP := 118.0  ## Height of the roof.
 ## From, to and height of everything you can stand on.
-const LEDGES := [[22, 208, 115], [0, 26, 78], [0, 26, 38]]
+const LEDGES := [[8, 208, 115], [0, 26, 78], [0, 26, 38]]
 const DOOR := 158.0
 const LAMP := Vector2(206, 86)
 const WARM := Color("#ffd061")
@@ -99,6 +99,12 @@ func rock(push: float) -> void:
 	Game.sfx_at("groan", global_position, -4.0, 0.1, 1.7)
 
 
+## Its windows shake, because of a loud voice.
+func rattle(push: float) -> void:
+	_rock_vel += push * (1.0 if randf() < 0.5 else -1.0)
+	Game.fx.dust(global_position + Vector2(randf_range(-80, 80), -TOP), 4)
+
+
 func _process(dt: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -142,6 +148,12 @@ func _draw_light() -> void:
 		var far := 210.0 - i * 40.0
 		_over.draw_colored_polygon(PackedVector2Array([at + Vector2(way * 3.0, -2), at + Vector2(way * far, -26.0 + i * 9.0), at + Vector2(way * far, 34.0 - at.y - 34.0), at + Vector2(way * 3.0, 3)]),
 				Color(WARM, 0.05 * f))
+	for i in 26:  # Rain, or only dust, crosses the beam and lights up for a moment.
+		var x := 14.0 + fposmod(i * 61.7, 190.0)
+		var y := fposmod(i * 37.9 + _time * (170.0 + 13.0 * (i % 5)), 60.0) - 24.0
+		if absf(y) < 5.0 + x * 0.13:
+			var p := (at + Vector2(way * x, y)).round()
+			_over.draw_line(p, p + Vector2(-1, 5), Color(1.0, 0.93, 0.72, 0.5 * f * (1.0 - x / 215.0)), 1.0)
 	_over.draw_texture_rect(GLOW, Rect2(at - Vector2(30, 30), Vector2(60, 60)), false, Color(WARM, 0.9 * f))
 	_over.draw_texture_rect(GLOW, Rect2(Vector2(_x(DOOR) - 70, -112), Vector2(140, 140)), false, Color(1.0, 0.7, 0.3, 0.42 * f))
 	_over.draw_texture_rect(GLOW, Rect2(Vector2(_x(80) - 90, -140), Vector2(180, 130)), false, Color(1.0, 0.7, 0.3, 0.3 * f))

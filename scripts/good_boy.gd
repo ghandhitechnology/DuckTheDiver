@@ -79,6 +79,7 @@ var _cover := 0.0  ## How long he has been out of the rain, from 0 to 1.
 var _next_sound := 0.0
 var _thumps := 0.0
 var _took_ball := false
+var _owed := false  ## The duck has learned something and hasn't been told.
 var _rings: Array[Dictionary] = []
 var _waves: Array[Dictionary] = []
 var _rubble: Array[Dictionary] = []
@@ -127,8 +128,24 @@ func hears() -> bool:
 	return state >= S.HEAR
 
 
+## The duck can do it from the moment the collar comes off. Nobody says so until he is on his way home.
 func reward(duck: Duckling) -> void:
-	duck.learn_tug()
+	duck.knows_tug = true
+	_owed = true
+	if state >= S.HOME:
+		_teach()
+
+
+func _teach() -> void:
+	if _owed:
+		_owed = false
+		Game.player.learn_tug()
+		Game.save_game()
+
+
+## The arena stays shut until he gets up. Nobody should walk away from him in the rain.
+func holds_you() -> bool:
+	return awake() and state < S.HOME
 
 
 func light() -> Color:
@@ -821,6 +838,8 @@ func _shake_off(dt: float) -> void:
 			body.shaking = 1.0
 			body.shut = 1.0
 			body.ears = 0.8 * sin(_time * 40.0)
+			if randf() < dt * (70.0 if hope else 30.0):  # And it keeps coming out of him.
+				Game.fx.drops(body.hip().lerp(body.head(), randf()) + Vector2(0, -14), 2, randf_range(0.6, 1.5))
 			var nth := _waves.size()
 			if (nth == 0 and t < 0.05) or (hope and nth == 1 and t > 0.5 and t < 0.55):
 				_waves.append({"r": 26.0, "done": false})
@@ -1031,7 +1050,7 @@ func _hope(dt: float) -> void:
 			Game.sfx("boom", -6.0, 0.02, 0.6)
 			Game.shake(0.25)
 			Game.fx.shock(_bus.lamp(), 380.0, 6.0, 0.8)
-			Game.fx.rays(_bus.lamp(), 14, 170.0, LAMP, 0.6)
+			Game.fx.rays(_bus.lamp(), 7, 90.0, LAMP, 0.4)
 			Game.slow(0.8, 0.5)
 	else:
 		_face(_bus.door().x)
@@ -1241,7 +1260,10 @@ func _rise(dt: float) -> void:
 			_next_sound = 1.0
 			Game.sfx("dog_bark", 1.0, 0.02, 0.92)
 			Game.fx.shock(body.head(), 260.0, 5.0, 0.6)
-			Game.burst(body.chest(), 180.0, 1.2)
+			Game.burst(body.chest(), 260.0, 1.6)
+			Game.shake(0.3)
+			Game.fx.dust(global_position + Vector2(dir * 40, 0), 12)
+			get_tree().call_group("stop_bus", "rattle", 34.0)
 			body.jolt(Vector2(dir * 60, -40))
 		body.jaw = 0.8 if t > 1.15 and t < 1.4 else 0.1
 		if t > 1.7:
@@ -1350,6 +1372,7 @@ func tug_end(gave_way: bool) -> void:
 	Game.player.velocity += Vector2(way * 90.0, -120.0)
 	_next_sound = 0.0
 	_go(S.BARE)
+	beaten.emit()
 
 
 ## Nothing hurts. It takes him a moment to notice. Then only the rain is left, and she always had an umbrella.
@@ -1422,7 +1445,6 @@ func _hear(_dt: float) -> void:
 		body.look_add = 0.0
 	if t > 7.4:
 		_next_sound = 0.0
-		beaten.emit()
 		_go(S.HOME)
 
 
@@ -1464,6 +1486,8 @@ func _home(dt: float) -> void:
 		2:
 			dir = -1
 			var away := t
+			if t > 3.0:
+				_teach()
 			var ball: StopTyre = get_tree().get_first_node_in_group("stop_ball")
 			body.pose("walk" if away < 3.0 else "stand")
 			body.wag = clampf(0.4 + away * 0.1, 0.0, 1.0)
@@ -1481,6 +1505,7 @@ func _home(dt: float) -> void:
 			vx = move_toward(vx, -speed, 160.0 * dt)
 			var room := get_parent()
 			if global_position.x < (room.bounds.position.x if room is Room else 0.0) - 160.0:
+				_teach()
 				state = S.GONE
 				visible = false
 				if ball and _took_ball:
@@ -1503,6 +1528,11 @@ func _draw() -> void:
 		var f := clampf(t / 1.05, 0.0, 1.0)
 		a = 0.34 + 0.34 * f
 		draw_rect(Rect2(-74, -1, 148, 1), Color("#ffd34d", 0.25 + 0.6 * f * float(fmod(t, 0.16) < 0.1)))
+	if absf(body.lamp) > 0.08 and state != S.GONE:  # A lit bus throws his shadow the whole way down the road.
+		var side := -signf(body.lamp)
+		for i in 6:
+			var far := (70.0 + i * 34.0) * absf(body.lamp)
+			draw_rect(Rect2(minf(0.0, side * far), 1 + i, far, 2), Color(0.02, 0.03, 0.08, 0.13))
 	draw_rect(Rect2(-w, 0, w * 2.0, 2), Color(0.02, 0.04, 0.08, a))
 	draw_rect(Rect2(-w * 0.8, -1, w * 1.6, 4), Color(0.02, 0.04, 0.08, a * 0.7))
 
@@ -1553,28 +1583,34 @@ func _draw_ring(r: Dictionary) -> void:
 			_over.draw_rect(Rect2(roundf(r.x), foot + 6.0 + i * 9.0, 1, 3), Color(c, 0.3 * a))
 
 
-## The ring of dirty water: a torn sheet of it, and thick drops, each on its own way out.
+## The ring of dirty water: a torn edge that catches the light, and drops flying ahead of it and behind.
 func _draw_wave(w: Dictionary) -> void:
-	var a := (1.0 - smoothstep(130.0, 185.0, w.r)) * (0.5 if w.done else 1.0)
+	var a := (1.0 - smoothstep(135.0, 185.0, w.r)) * (0.45 if w.done else 1.0)
 	var c := body.belly()
 	var floor_y := global_position.y - 1.0
+	var tint := CALM  # Rain is rain, whatever lamp shines on it.
 	var last := Vector2.INF
-	for i in 60:
-		var ang := PI * 0.93 + (PI * 1.14) * i / 59.0
+	for i in 72:
+		var ang := PI * 0.95 + (PI * 1.1) * i / 71.0
 		var way := Vector2.from_angle(ang)
-		var far: float = w.r + 5.0 * sin(i * 1.9 + w.r * 0.05) + 3.0 * sin(i * 4.7)
-		var p := (c + way * far).round()
-		var low := p.y > floor_y
-		p.y = minf(p.y, floor_y)
-		if last != Vector2.INF and i % 7 != 3 and not low:
-			_over.draw_line(last - way * 5.0, p - way * 5.0, Color("#6f6a58", a * 0.75), 5.0)
-			_over.draw_line(last, p, Color("#b9b397", a), 3.0)
-			_over.draw_line(last + way * 1.5, p + way * 1.5, Color("#f3efdc", a), 1.0)
+		var wild := sin(i * 12.9898) * 43758.5453
+		wild -= floorf(wild)
+		var p: Vector2 = (c + way * (w.r + 3.5 * sin(i * 0.9 + w.r * 0.08) + 2.0 * sin(i * 2.3 - w.r * 0.13))).round()
+		if p.y > floor_y:
+			last = Vector2.INF
+			continue
+		if last != Vector2.INF and fmod(i + w.r * 0.06, 9.0) > 1.6:
+			_over.draw_line(last - way * 4.0, p - way * 4.0, Color(tint.darkened(0.55), a * 0.6), 6.0)
+			_over.draw_line(last, p, Color(tint.darkened(0.2), a * 0.9), 3.0)
+			_over.draw_line(last + way, p + way, Color(1, 1, 1, a), 1.0)
 		last = p
-		if i % 2 == 0:
-			var out := way * (5.0 + 7.0 * absf(sin(i * 2.3)))
-			_over.draw_line(p + out * 0.4, p + out, Color("#e2dcc0", a), 2.0)
-			_over.draw_line(p - out * 1.6, p - out * 0.9, Color("#8d8468", a * 0.8), 2.0)
+		var drop: Vector2 = p + way * (4.0 + 26.0 * wild * wild) + Vector2(0, 7.0 * wild)
+		var size := 1.0 + float(wild > 0.4) + float(wild > 0.86)
+		if drop.y < floor_y:
+			_over.draw_rect(Rect2(drop.round(), Vector2(size, size + 1.0)), Color(tint.lightened(0.35), a))
+		var late: Vector2 = p - way * (8.0 + 30.0 * wild)
+		if wild > 0.5 and late.y < floor_y:
+			_over.draw_rect(Rect2(late.round(), Vector2(size, size)), Color(tint.darkened(0.25), a * 0.7))
 
 
 func _draw_stone(s: Dictionary) -> void:

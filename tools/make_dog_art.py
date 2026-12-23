@@ -618,6 +618,18 @@ def stop():
         s.a[(np.hypot(s.xs - 11, s.ys - 3) < 2.6)] = 0
     thing("stop_ball", 13, 13, ball, 76)
 
+    def boots(s):  # His master's. They still smell of the night shift.
+        def boot(x, y, m):
+            s.box(x, y, x + 11, y + 14, 5, m, -0.04)
+            s.put((np.hypot((s.xs - x - 14) / 9, (s.ys - y - 12) / 5.6) < 1) & (s.ys < y + 15), 5 - np.abs(s.xs - x - 14) * 0.1, m, 0.02)
+            s.box(x, y, x + 11, y + 2, 6, m, 0.1)
+            s.box(x - 1, y + 14, x + 23, y + 17, 4, "metal", -0.14)
+            for q in (5, 8, 11):
+                s.box(x + 7, y + q, x + 12, y + q + 1, 7, "china", -0.1)
+        boot(14, 3, "wood")
+        boot(3, 5, "rust")
+    thing("dog_boots", 40, 23, boots, 79, 0.0, 6)
+
     def gate(s):  # The way in from the playground: a park gate that nobody closed.
         for x in (4, 62):
             s.box(x, 18, x + 10, 116, 6, "rose", -0.04)
