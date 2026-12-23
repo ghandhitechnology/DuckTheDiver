@@ -108,7 +108,7 @@ func _draw_layer(i: int, n: Node2D) -> void:
 	while x < 640.0:
 		n.draw_texture(tex, Vector2(x, y).round())
 		if i == 1:
-			n.draw_texture(LAMPS, Vector2(x, y).round())
+			n.draw_texture(LAMPS, Vector2(x, y).round(), Color(1, 1, 1, _lamps_now()))
 		x += wide
 	n.draw_rect(Rect2(0, y + tex.get_height() - 1, 640, 400), Color("#24424b") if tex == VILLAGE[0] else [Color.BLACK, Color("#c9a274"), Color("#8f8468"), Color("#4d6157")][i])
 	if i == 1:
@@ -152,35 +152,49 @@ var _crows: Array[Dictionary] = []
 var _gnats: Array[Vector3] = []
 var _power := 1.0  ## The plant's lamps. Once in a while its power trips, and one after the other they come back.
 var _trip := 40.0
+var _alarm := false
+var _luck := RandomNumberGenerator.new()  ## Its own dice, so nothing in the room rolls differently because of a crow.
 
 
 func _settle_life() -> void:
+	_luck.randomize()
 	for i in PERCHES.size():
-		_crows.append({"at": PERCHES[i], "home": PERCHES[i], "to": PERCHES[i], "f": 1.0, "wait": randf_range(6.0, 40.0), "w": randf() * 9.0})
+		_crows.append({"at": PERCHES[i], "home": PERCHES[i], "to": PERCHES[i], "f": 1.0, "wait": _luck.randf_range(6.0, 40.0), "w": _luck.randf() * 9.0})
 	for i in 26:
-		_gnats.append(Vector3(randf() * 9.0, randf_range(0.6, 1.5), randf_range(3.0, 11.0)))
-	_trip = randf_range(20.0, 70.0)
+		_gnats.append(Vector3(_luck.randf() * 9.0, _luck.randf_range(0.6, 1.5), _luck.randf_range(3.0, 11.0)))
+	_trip = _luck.randf_range(20.0, 70.0)
 
 
 ## Every crow takes off at once, as they do when the siren sounds.
 func startle() -> void:
 	for c in _crows:
-		_fly(c, randf_range(0.0, 0.7), true)
+		_fly(c, _luck.randf_range(0.0, 0.7), true)
 
 
 func _fly(c: Dictionary, after: float, far := false) -> void:
 	c.home = c.at
-	c.to = PERCHES.pick_random() if not far else PERCHES.pick_random() + Vector2(randf_range(-30, 30), -160)
+	c.to = PERCHES[_luck.randi() % PERCHES.size()] if not far else PERCHES[_luck.randi() % PERCHES.size()] + Vector2(_luck.randf_range(-30, 30), -160)
 	c.f = -after
-	c.wait = randf_range(14.0, 60.0)
+	c.wait = _luck.randf_range(14.0, 60.0)
+
+
+## How bright the plant's windows are. They stutter before they stay on again.
+func _lamps_now() -> float:
+	if _power >= 1.0:
+		return 1.0
+	return 0.0 if _power < 0.4 else float(fmod(_time * 6.0 + sin(_time * 17.0), 1.0) < _power)
 
 
 func _live(dt: float) -> void:
+	if Game.siren != _alarm:
+		_alarm = Game.siren
+		if _alarm:
+			startle()
 	_trip -= dt
 	if _trip < 0.0:
 		_power = 0.0
-		_trip = randf_range(50.0, 130.0)
-	_power = minf(1.0, _power + dt * 0.16)
+		_trip = _luck.randf_range(50.0, 130.0)
+	_power = minf(1.0, _power + dt * 0.4)
 	for c in _crows:
 		if c.f < 1.0:
 			var before: float = c.f
@@ -209,7 +223,7 @@ func _draw_crows(n: Node2D, from: Vector2) -> void:
 			n.draw_rect(Rect2(p + Vector2(0 if fmod(_time * 0.3 + c.w, 2.0) < 1.0 else -1, -4), Vector2(1, 1)), CROW)
 
 
-## Steam creeps out of the cooling towers, gnats dance over the reeds, and the plant has trouble with its power.
+## Steam creeps out of the cooling towers, and gnats dance over the reeds.
 func _draw_far_life(n: Node2D, from: Vector2) -> void:
 	for t: Vector3 in [Vector3(760, 143, 21), Vector3(832, 159, 17)]:
 		for i in 7:
@@ -217,9 +231,6 @@ func _draw_far_life(n: Node2D, from: Vector2) -> void:
 			var p := Vector2(fposmod(t.x + from.x, 1280.0), t.y + from.y) + Vector2(sin(i * 2.4 + _time * 0.2) * t.z * 0.5 - f * 26.0, -f * 24.0)
 			var r := (7.0 + f * 9.0) * minf(1.0, f * 5.0)
 			n.draw_texture_rect(GLOW, Rect2(p - Vector2(r * 1.5, r), Vector2(r * 3.0, r * 2.0)), false, Color(0.8, 0.86, 0.78, 0.3 * (1.0 - f)))
-	if _power < 1.0:  # Something hums, then gives up.
-		var a := (1.0 - _power) * (0.55 + 0.45 * float(fmod(_time * 7.0, 1.0) < 0.5 and _power > 0.5))
-		n.draw_rect(Rect2(fposmod(640.0 + from.x, 1280.0), 226.0 + from.y, 350, 52), Color(0.66, 0.6, 0.47, 0.5 * a))
 	for i in _gnats.size():
 		var g := _gnats[i]
 		var c := Vector2(fposmod((330.0 if i % 2 else 1100.0) + from.x, 1280.0), 252.0 + from.y)
