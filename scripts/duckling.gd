@@ -97,6 +97,7 @@ var sharp := 0.0  ## Seconds left in which a perfect dodge makes the next hit co
 var coil := 0.0
 var last_wind := Vector2.ZERO
 var prey: Node2D
+var _tugged: Node2D  ## What the umbrella's handle is hooked on.
 
 var _hit_ids := {}
 var _tick := 0.0
@@ -321,6 +322,8 @@ func _free(dt: float) -> void:
 	var open := umbrella.open > 0.35 and not umbrella.flipped
 	if ix != 0.0 and (boating or not (on_floor and open)):
 		face(int(ix))
+	if _tugged:
+		_tug(dt)
 	_walk_control(dt, SHIELD_WALK if (open and on_floor) else 1.0)
 	_umbrella_control()
 	_aim_free()
@@ -1434,6 +1437,27 @@ func feed(amount: int) -> void:
 func learn_long_thrust() -> void:
 	knows_long_thrust = true
 	learned.emit("LONG THRUST", "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER")
+
+
+## Hooks the umbrella's handle on something, to pull it. The thing needs:
+##   tug_point()          where the handle hooks on
+##   tug_step(dt, pull)   pull from 0 to 1 is how hard the duck strains. True once it gives way
+##   tug_end(gave_way)    let go of, or pulled loose
+func start_tug(thing: Node2D) -> void:
+	if state == S.FREE and _tugged == null:
+		_tugged = thing
+
+
+## Stand-in: hold a direction to pull, jump to let go.
+func _tug(dt: float) -> void:
+	if not is_instance_valid(_tugged):
+		_tugged = null
+	elif _tugged.tug_step(dt, 1.0 if ix != 0.0 else 0.0):
+		_tugged.tug_end(true)
+		_tugged = null
+	elif jump_buf > 0.0 or hand().distance_to(_tugged.tug_point()) > 90.0:
+		_tugged.tug_end(false)
+		_tugged = null
 
 
 func learn_tug() -> void:
