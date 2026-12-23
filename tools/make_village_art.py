@@ -351,6 +351,7 @@ def rafters(s, h):
         s.box(x, s.floor + 6, x + 9, s.floor + 17, 3.6, "wood", -0.08)
     s.box(s.x0, s.floor, s.x0 + 12, s.sea + BELOW, 3, "log", -0.06)
     s.box(s.x1 - 12, s.floor, s.x1, s.sea + BELOW, 3, "log", -0.02)
+    s.a = np.where((s.ys < s.line_ + 3) & (s.ys < s.floor), 0, s.a)
     for y in np.arange(s.floor + 6, s.sea + BELOW, 14):  # Ends of logs.
         for cx in (s.x0 + 6, s.x1 - 6):
             s.oval(cx, y + 7, 6, 6.5, 4, "log", 0.02, 1.5)
@@ -398,15 +399,15 @@ def stove(s, x, top):
 
 def green_rooms(s, h):
     f = s.floor
-    s.box(s.x0 + 30, f - 24, s.x0 + 74, f, 4, "wood", 0.02)  # A trunk, and nets that were to be mended.
+    s.box(s.x0 + 70, f - 24, s.x0 + 112, f, 4, "wood", 0.02)  # A trunk, and nets that were to be mended.
     for y in (f - 24, f - 15, f - 3):
-        s.box(s.x0 + 30, y, s.x0 + 74, y + 2, 5, "iron", 0.02)
-    s.box(s.x0 + 49, f - 18, s.x0 + 55, f - 12, 6, "iron", 0.15)
+        s.box(s.x0 + 70, y, s.x0 + 112, y + 2, 5, "iron", 0.02)
+    s.box(s.x0 + 88, f - 18, s.x0 + 94, f - 12, 6, "iron", 0.15)
     for k in range(9):
-        x = s.x0 + 214 + k * 5
-        s.line(x, f - 66 + abs(k - 4) * 3, x + math.sin(k) * 5, f - 6, 0.7, 4, "straw", -0.1)
+        x = s.x0 + 212 + k * 5
+        s.line(x, f - 58 + k * 1.6 + abs(k - 4) * 2, x + math.sin(k) * 5, f - 6, 0.7, 4, "straw", -0.1)
     for y in range(0, 52, 6):
-        s.line(s.x0 + 213, f - 56 + y, s.x0 + 256, f - 54 + y + (y % 4), 0.7, 4, "straw", -0.12)
+        s.line(s.x0 + 211, f - 50 + y, s.x0 + 254, f - 42 + y * 0.9 + (y % 4), 0.7, 4, "straw", -0.12)
     for x, y in ((220, 26), (236, 14), (250, 30)):
         s.oval(s.x0 + x, f - y, 3.5, 4, 5, "rust", 0.05)
     for k in range(6):  # Fish that have been drying for thirty years.
@@ -474,7 +475,7 @@ def last_rooms(s, h):
         x = s.x0 + 158 + k * 12
         s.put((s.ys > f - 4) & (s.ys < f) & (np.abs(s.xs - x) < 2 + (f - s.ys)), 6, "bone", 0.05)
         s.put((np.abs(s.xs - x) < (s.ys - f + 9) * 0.6) & (s.ys >= f - 9) & (s.ys < f - 4), 6, "bone", 0.12)
-    view(s, s.x0 + 82, s.x0 + 114, 62, 34)
+    view(s, s.x0 + 80, s.x0 + 108, 45, 19)
     door_inside(s, s.x0 + 90, False)
 
 
@@ -900,19 +901,19 @@ def her():
     for x in (18, 27):
         s.line(x + 6, 94, x, 96, 3.6, 9, "cloth", -0.12, 3.4)
         s.oval(x - 1, 96, 5, 3.6, 10, "cloth", -0.08)
-    # Her body, her apron and the shawl she made herself.
-    s.line(62, 54, 60, 36, 11, 9, "cloth", -0.06, 8.4)
+    # Her body, her apron and the shawl she made herself. She was always cold up here.
+    s.line(62, 54, 59, 38, 11, 9, "cloth", -0.1, 9)
     s.put((s.xs > 28) & (s.xs < 54) & (s.ys > 52 + (54 - s.xs) * 0.12) & (s.ys < 74 + (s.xs - 28) * 0.1) & (s.xs + s.ys * 0.1 < 60), 13, "white", -0.08)
-    s.line(56, 31, 66, 56, 10, 11, "ochre", 0.02, 9.4)
-    s.line(56, 32, 50, 46, 7, 12, "ochre", 0.05, 5)
-    for k in range(7):
-        x = 57 + k * 2.6
-        s.line(x, 62 - k * 0.3, x + 0.6, 68 - k * 0.2, 0.7, 13, "ochre", 0.12)
-    for k in range(4):
-        s.s -= (np.abs((s.xs - 50) * 0.5 + (s.ys - 34) - k * 8) < 0.8) * (s.m == ID["ochre"]) * 0.12
+    s.line(58, 37, 64, 56, 12, 11, "ochre", 0.0, 11)
+    s.line(56, 36, 48, 48, 9.5, 12, "ochre", 0.03, 7)
+    for k in range(10):
+        x = 43 + k * 3.2
+        y = 52 + min(k, 4) * 3.2 - max(0, k - 6) * 0.6
+        s.line(x, y, x - 0.6, y + 6, 0.7, 13, "ochre", 0.12)
+    for k in range(6):
+        s.s -= (np.abs((s.xs - 50) * 0.5 + (s.ys - 34) - k * 6) < 0.8) * (s.m == ID["ochre"]) * 0.13
     # An arm, small bones, and the knitting.
-    s.line(53, 38, 52, 52, 5, 14, "cloth", 0.02, 4.4)
-    s.line(52, 52, 41, 54, 4.2, 15, "cloth", 0.05, 3.4)
+    s.line(49, 51, 41, 54, 4.4, 15, "cloth", 0.04, 3.2)
     for k in range(4):
         s.line(38.5, 53 + k * 1.2, 33 - k * 0.3, 53.6 + k * 1.7, 0.8, 18, "bone", 0.06)
     s.put((s.xs > 24) & (s.xs < 37) & (s.ys > 56 + np.sin(s.xs * 0.5)) & (s.ys < 76 + np.sin(s.xs * 0.8) * 1.6), 16, "white", 0.02)
@@ -921,17 +922,22 @@ def her():
     s.s -= ((s.xs > 24) & (s.xs < 37) & (s.ys > 57) & (s.ys < 77) & ((s.xs + s.ys) % 3 < 1)) * 0.1
     s.line(22, 52, 42, 58, 0.8, 19, "iron", 0.3)
     s.line(24, 60, 42, 51, 0.8, 19, "iron", 0.3)
-    # Her head has sunk forward a little. The scarf is tied under the chin.
-    s.oval(50, 21, 7.4, 8.4, 12, "bone", -0.16)
-    s.oval(47.6, 24.6, 4.6, 4.6, 13, "bone", -0.12)
-    s.oval(46.2, 20.6, 1.9, 1.7, 9, "dark", 0.1, 0.4)
-    scarf = (((s.xs - 54) / 10.4) ** 2 + ((s.ys - 19.4) / 11.4) ** 2 < 1) & ((s.xs > 50.6 - (s.ys - 12) * 0.12) | (s.ys < 14.6 + (s.xs - 46) * 0.3))
-    s.put(scarf, 16 + np.sqrt(np.clip(1 - ((s.xs - 54) / 10.4) ** 2 - ((s.ys - 19.4) / 11.4) ** 2, 0, 1)) * 4, "white", 0.04)
-    for x, y in ((56, 12), (60, 18), (55, 20), (59, 25), (51, 11)):
-        s.m = np.where(np.hypot(s.xs - x, s.ys - y) < 1.5, ID["blue"], s.m)
-    s.line(49, 29, 58, 31, 2.2, 18, "white", 0.02, 3)
-    s.line(49, 30, 45, 35, 1.6, 18, "white", 0.06, 0.8)
-    s.line(50, 30, 49, 37, 1.6, 18, "white", 0.0, 0.8)
+    # Her head has sunk forward a little, as if she had dropped a stitch. The scarf is tied under the chin.
+    s.oval(47, 24, 6.4, 7.6, 12, "bone", -0.2)
+    s.oval(44.6, 28.4, 3.6, 3.4, 12, "bone", -0.2)
+    s.put(np.hypot((s.xs - 43.4) / 1.7, (s.ys - 23.6) / 1.3) < 1, 11, "bone", -0.42)
+    q = ((s.xs - 52) / 10.6) ** 2 + ((s.ys - 20.5) / 11.5) ** 2
+    hair = (q < 1) & (s.xs > 46.4 - (s.ys - 17) * 0.34 + np.clip(s.ys - 24, 0, 20) * 0.7)
+    s.put(hair, 16 + np.sqrt(np.clip(1 - q, 0, 1)) * 5, "white", 0.0)
+    fold = (s.xs > 50 + (s.ys - 26) * 0.5) & (s.xs < 63 + np.clip(s.ys - 24, 0, 9) * 0.35 - np.clip(s.ys - 33, 0, 9) * 1.6) & (s.ys >= 22) & (s.ys < 41)
+    s.put(fold, 17 - (s.ys - 24) * 0.12, "white", -0.04)  # Its corner lies on her back.
+    s.s -= (np.abs(s.ys - 30 - (s.xs - 56) * 0.5) < 0.8) * fold * 0.14
+    s.s -= (np.abs(s.ys - 25 - (s.xs - 54) * 0.7) < 0.8) * fold * 0.12
+    for x, y in ((50, 13), (56, 16), (52, 21), (59, 22), (56, 28), (60, 33), (46, 16)):
+        s.m = np.where(np.hypot(s.xs - x, s.ys - y) < 1.2, ID["blue"], s.m)
+    s.line(52, 31, 46, 34, 1.7, 18, "white", 0.0, 1.4)
+    s.line(46, 34, 42, 38, 1.5, 18, "white", 0.06, 0.8)
+    s.line(46.5, 34, 47, 40, 1.5, 18, "white", 0.0, 0.8)
     s.a = np.where(s.ys > fl, 0, s.a)
     pack(s.image(0.42, 0.15, rim=0.7, rim_right=0.4), "vl_her")
     s = Paint(40, 14, 102)

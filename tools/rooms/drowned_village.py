@@ -37,4 +37,4 @@ node("Deep", "Node2D", "village_water", position=(130, W), width=3140.0, depth=1
 for name in plan.HOUSES:
     village_house(name)
 
-finish("drowned_village", start=(60, h(16)), bounds=(0, -400, 3400, 780), room="village_room", place="THE QUIET MUD", track="quiet_mud", flood=float(h(60)))
+finish("drowned_village", start=(60, h(16)), bounds=(0, -400, 3400, 780), room="village_room", place="THE QUIET MUD", track="drowned", flood=float(h(60)))
