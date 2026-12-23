@@ -9,6 +9,7 @@ var dog: Node2D
 
 
 func _fight(x: float, dog_x := 1660.0) -> void:
+	t.game._seen["met good_boy"] = true  # Not the first time, so his entrance is short.
 	await t.enter("last_stop", x, 298)
 	dog = t.room.boss
 	dog.wake()
@@ -252,6 +253,7 @@ func test_good_boy_touch_is_gentle() -> void:
 
 
 func test_good_boy_rests_when_you_die() -> void:
+	t.game._seen["met good_boy"] = true
 	await t.enter("last_stop", 1430, 298)
 	t.duck.respawn_at = Vector2(768, 298)
 	dog = t.room.boss
