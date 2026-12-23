@@ -4,13 +4,15 @@ extends SwampRoom
 ## and wires that sag from one mast to the next. Grass that nobody can see stands still, because there is a
 ## lot of it here.
 
-## Where the camera looks a little further: from x, to x, above this height, and how far it moves.
+## Where there is nothing to see below the ground, the camera looks a little higher: from x, to x, how far.
+const HIGHER := [[-100.0, 1130.0, -42.0], [1690.0, 1840.0, -10.0], [1840.0, 2470.0, -42.0], [2470.0, 2690.0, -14.0], [2690.0, 3400.0, -42.0]]
+## And where it looks a little further: from x, to x, above this height, and how far it moves.
 const VIEWS := [
-	[1226.0, 1372.0, 214.0, Vector2(104, 84)],  # The wide water.
-	[1960.0, 2136.0, 190.0, Vector2(46, -14)],  # The top of the pumping block.
+	[1166.0, 1312.0, 214.0, Vector2(104, 84)],  # The wide water.
+	[1900.0, 2076.0, 190.0, Vector2(46, -14)],  # The top of the pumping block.
 ]
 ## The masts: where the wires hang on each, for the left and for the right arm.
-const MASTS: Array[Vector2] = [Vector2(430, -72), Vector2(1500, -76), Vector2(2890, -146)]
+const MASTS: Array[Vector2] = [Vector2(449, -46), Vector2(1449, 12), Vector2(3121, -94)]
 
 var fluff := ReedsFluff.new()
 var _view := Vector2.ZERO
@@ -25,6 +27,8 @@ func _ready() -> void:
 	_wires.draw.connect(_draw_wires)
 	add_child(_wires)
 	super()
+	_view = _wants_to_see()
+	_cam = _wanted()
 	for g in get_tree().get_nodes_in_group("airy"):
 		if g is Grass:
 			_sleepy.append(g)
@@ -38,18 +42,24 @@ func _wanted() -> Vector2:
 
 
 func _process(dt: float) -> void:
-	var goal := Vector2.ZERO
-	var at := duck.global_position
-	for v: Array in VIEWS:
-		if at.x > v[0] and at.x < v[1] and at.y < v[2] and (duck.on_floor or _view != Vector2.ZERO):
-			goal = v[3]
-	_view = _view.lerp(goal, 1.0 - exp(-dt * (0.9 if goal != Vector2.ZERO else 2.2)))
+	_view = _view.lerp(_wants_to_see(), 1.0 - exp(-dt * 1.3))
 	super(dt)
 	_nap -= dt
 	if _nap < 0.0:
 		_nap = 0.15
 		_rest_grass()
 	_wires.queue_redraw()
+
+
+func _wants_to_see() -> Vector2:
+	var at := duck.global_position
+	for v: Array in VIEWS:
+		if at.x > v[0] and at.x < v[1] and at.y < v[2]:
+			return v[3]
+	for h: Array in HIGHER:
+		if at.x > h[0] and at.x < h[1]:
+			return Vector2(0, h[2])
+	return Vector2.ZERO
 
 
 func _rest_grass() -> void:
@@ -66,7 +76,7 @@ func _draw_wires() -> void:
 	var left := camera.position.x - 330.0
 	for i in MASTS.size() + 1:
 		var a := MASTS[i - 1] if i > 0 else Vector2(-700, -90)
-		var b := MASTS[i] if i < MASTS.size() else Vector2(3900, -60)
+		var b := MASTS[i] if i < MASTS.size() else Vector2(4100, -60)
 		if b.x < left or a.x > left + 660.0:
 			continue
 		for k in 3:
