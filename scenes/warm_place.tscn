@@ -1,24 +1,25 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
 [ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/warm_hatch.gd" id="warm_hatch"]
 [ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/swamp_room.gd" id="swamp_room"]
+[ext_resource type="Script" path="res://scripts/warm_room.gd" id="warm_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="WarmPlace" type="Node2D"]
-script = ExtResource("swamp_room")
-place = "THE QUIET MUD"
+script = ExtResource("warm_room")
+place = "THE WARM PLACE"
 look_up = 46.0
-bounds = Rect2(0, -660, 900, 1030)
+bounds = Rect2(0, -660, 1180, 1030)
 track = "quiet_mud"
 siren = false
 
@@ -37,7 +38,7 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(900, -1500)
+position = Vector2(1180, -1500)
 size = Vector2(80, 2100)
 look = "concrete"
 visible = false
@@ -45,29 +46,34 @@ visible = false
 [node name="Floor" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(-80, 300)
-size = Vector2(1060, 200)
+size = Vector2(1340, 200)
 look = "mud"
 
 [node name="Nest" type="Node2D" parent="."]
 script = ExtResource("nest")
-position = Vector2(120, 300)
+position = Vector2(122, 300)
 lamp_on = true
+lamp_x = -22.0
+
+[node name="Hatch" type="Node2D" parent="."]
+script = ExtResource("warm_hatch")
+position = Vector2(122, 300)
 
 [node name="Shelter" type="Node2D" parent="."]
 script = ExtResource("shelter")
-position = Vector2(20, 120)
-size = Vector2(200, 180)
+position = Vector2(20, 40)
+size = Vector2(760, 262)
 
 [node name="Reeds" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(888, 300)
+position = Vector2(1168, 300)
 scene = "res://scenes/reeds.tscn"
 leads_to = "Nest"
 text = ""
 edge = 1
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(122, 298)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")
