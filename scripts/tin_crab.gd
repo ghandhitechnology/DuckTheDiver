@@ -255,7 +255,14 @@ func _chase(dt: float) -> void:
 
 ## Where the claw hangs into the water. A spitfish finds this very interesting.
 func lure() -> Vector2:
-	return Vector2(global_position.x + facing * REACH, global_position.y + 10.0)
+	return Vector2(global_position.x + facing * REACH, global_position.y + _dangle() + 2.0)
+
+
+## How far below its feet the water is that it fishes in.
+func _dangle() -> float:
+	if quarry is Spitfish and is_instance_valid(quarry) and quarry.water:
+		return clampf(quarry.surface() - global_position.y, 2.0, 24.0)
+	return 8.0
 
 
 ## Fishing: wait, wait, wait, snap.
@@ -467,9 +474,9 @@ func _pose(dt: float) -> void:
 				if quarry is Spitfish and _part in [1, 2]:
 					tall = 1.7
 					a = Vector2(4, -23) + Vector2(sin(_time * 1.7), sin(_time * 2.3))  # High up, ready.
-					b = Vector2(REACH, 7.0 + sin(_time * 9.0) * 1.2) + Vector2(sin(_time * 13.0) * 1.5, 0)
+					b = Vector2(REACH, _dangle() + sin(_time * 9.0) * 1.2) + Vector2(sin(_time * 13.0) * 1.5, 0)
 					if _part == 2:
-						a = Vector2(16, 8)
+						a = Vector2(16, _dangle())
 				elif quarry is Spitfish and _part == 3:
 					a = Vector2(-6, -24)
 				elif _part == 1:

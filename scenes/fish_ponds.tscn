@@ -1,8 +1,31 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/pond_rows.gd" id="pond_rows"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/pond_water.gd" id="pond_water"]
+[ext_resource type="Script" path="res://scripts/pond_bridge.gd" id="pond_bridge"]
+[ext_resource type="Script" path="res://scripts/pond_first_shot.gd" id="pond_first_shot"]
+[ext_resource type="Script" path="res://scripts/spitfish.gd" id="spitfish"]
+[ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
+[ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
+[ext_resource type="Script" path="res://scripts/pond_thing.gd" id="pond_thing"]
+[ext_resource type="Script" path="res://scripts/pond_cart.gd" id="pond_cart"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/pond_float.gd" id="pond_float"]
+[ext_resource type="Script" path="res://scripts/pond_culvert.gd" id="pond_culvert"]
+[ext_resource type="Texture2D" path="res://art/note_catch.png" id="note_catch"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://scripts/pond_pour.gd" id="pond_pour"]
+[ext_resource type="Script" path="res://scripts/pond_sluice.gd" id="pond_sluice"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
+[ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
+[ext_resource type="Script" path="res://scripts/pond_net.gd" id="pond_net"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
@@ -15,9 +38,10 @@ shader = ExtResource("post")
 [node name="FishPonds" type="Node2D"]
 script = ExtResource("swamp_room")
 place = "THE QUIET MUD"
-look_up = 46.0
-bounds = Rect2(0, -660, 1400, 1030)
+look_up = 58.0
+bounds = Rect2(0, -420, 3120, 840)
 track = "quiet_mud"
+flood = 276.0
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")
@@ -34,15 +58,25 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1400, -1500)
+position = Vector2(3120, -1500)
 size = Vector2(80, 2100)
 look = "concrete"
 visible = false
 
-[node name="Floor" type="StaticBody2D" parent="Ground"]
+[node name="Rows" type="Node2D" parent="."]
+script = ExtResource("pond_rows")
+position = Vector2(0, 316)
+
+[node name="Bottom" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, 434)
+size = Vector2(3320, 100)
+look = "concrete"
+
+[node name="Shore" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(-80, 300)
-size = Vector2(1560, 200)
+size = Vector2(380, 200)
 look = "mud"
 
 [node name="Reeds" type="Node2D" parent="."]
@@ -53,23 +87,772 @@ leads_to = "Ponds"
 text = ""
 edge = -1
 
+[node name="Reeds2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(20, 300)
+width = 130.0
+tall = 15.0
+per_pixel = 0.2
+random_seed = 21
+z_index = 2
+
+[node name="Reeds3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(150, 300)
+width = 146.0
+tall = 30.0
+per_pixel = 0.24
+random_seed = 62
+z_index = 2
+
+[node name="Reeds4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(150, 302)
+width = 142.0
+tall = 17.0
+per_pixel = 0.3
+random_seed = 62
+z_index = 12
+
+[node name="Beetle" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(110, 300)
+kind = "beetle"
+roam = 40.0
+
+[node name="Step" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(270, 281)
+size = Vector2(24, 19)
+look = "concrete"
+
+[node name="Basin1" type="Node2D" parent="."]
+script = ExtResource("pond_water")
+position = Vector2(300, 316)
+width = 260.0
+depth = 118.0
+falls = 44.0
+
+[node name="Reeds5" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(306, 319)
+width = 110.0
+tall = 40.0
+per_pixel = 0.26
+random_seed = 40
+z_index = 2
+
+[node name="Reeds6" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(440, 319)
+width = 112.0
+tall = 46.0
+per_pixel = 0.24
+random_seed = 5
+z_index = 2
+
+[node name="Reeds7" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(330, 321)
+width = 60.0
+tall = 22.0
+per_pixel = 0.2
+random_seed = 64
+z_index = 12
+
+[node name="Step2" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(300, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Step3" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(538, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Bridge" type="Node2D" parent="."]
+script = ExtResource("pond_bridge")
+position = Vector2(294, 262)
+to = Vector2(266, 0)
+lost = PackedInt32Array()
+
+[node name="FirstShot" type="Node2D" parent="."]
+script = ExtResource("pond_first_shot")
+position = Vector2(430, 270)
+
+[node name="Spitfish" type="CharacterBody2D" parent="."]
+script = ExtResource("spitfish")
+position = Vector2(430, 316)
+sight = 190.0
+
+[node name="Wasp" type="CharacterBody2D" parent="."]
+script = ExtResource("wasp")
+position = Vector2(424, 226)
+roam = 44.0
+sight = 105.0
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(356, 236)
+kind = "moth"
+roam = 22.0
+regrow = 22.0
+
+[node name="Wall1" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(560, 300)
+size = Vector2(140, 200)
+look = "concrete"
+
+[node name="Step4" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(566, 281)
+size = Vector2(24, 19)
+look = "concrete"
+
+[node name="TinCrab" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(640, 300)
+roam = 44.0
+sight = 120.0
+
+[node name="Beetle2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(620, 300)
+kind = "beetle"
+roam = 40.0
+
+[node name="Reeds8" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(690, 300)
+width = 12.0
+tall = 14.0
+per_pixel = 0.2
+random_seed = 68
+z_index = 2
+
+[node name="PondPost" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(652, 300)
+kind = "post"
+
+[node name="PondPost2" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(1030, 300)
+kind = "post"
+
+[node name="Cart" type="Node2D" parent="."]
+script = ExtResource("pond_cart")
+position = Vector2(684, 258)
+from_x = 644.0
+to_x = 1038.0
+
+[node name="Hint" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(690, 224)
+text = "{open}  PUSH OFF"
+reach = 44.0
+
+[node name="Basin2" type="Node2D" parent="."]
+script = ExtResource("pond_water")
+position = Vector2(700, 318)
+width = 280.0
+depth = 116.0
+falls = 48.0
+
+[node name="Step5" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(700, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Step6" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(958, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Hint2" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(790, 270)
+text = "{down} + {open}  FLOAT IN IT"
+reach = 70.0
+
+[node name="Floating" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(760, 318)
+kind = "buoy"
+
+[node name="Floating2" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(905, 318)
+kind = "buoy"
+
+[node name="Floating3" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(930, 318)
+kind = "basket"
+
+[node name="Spitfish2" type="CharacterBody2D" parent="."]
+script = ExtResource("spitfish")
+position = Vector2(850, 318)
+sight = 190.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(880, 230)
+kind = "moth"
+roam = 40.0
+regrow = 22.0
+
+[node name="Slab" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(980, 300)
+size = Vector2(200, 18)
+look = "concrete"
+
+[node name="Under" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(980, 368)
+size = Vector2(200, 130)
+look = "concrete"
+
+[node name="Culvert" type="Node2D" parent="."]
+script = ExtResource("pond_culvert")
+position = Vector2(980, 318)
+size = Vector2(200, 50)
+mouth = 28.0
+side = 50.0
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1052, 344)
+kind = "moth"
+roam = 10.0
+regrow = 22.0
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1082, 340)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1110, 346)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Beetle3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1070, 368)
+kind = "beetle"
+roam = 22.0
+
+[node name="Beetle4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1106, 368)
+kind = "beetle"
+roam = 14.0
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(1090, 368)
+text = "The first catch after the new dam."
+signed_by = ""
+picture = ExtResource("note_catch")
+
+[node name="PondTower" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(1080, 300)
+kind = "tower"
+storeys = 11
+
+[node name="PondTank" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(1150, 300)
+kind = "tank"
+
+[node name="Shelter" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(1032, 244)
+size = Vector2(98, 56)
+
 [node name="Tower" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(500, 300)
+position = Vector2(1080, 300)
 scene = "res://scenes/watchtower.tscn"
 leads_to = "Down"
 text = "{up}  CLIMB THE TOWER"
 
+[node name="Reeds9" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(984, 300)
+width = 26.0
+tall = 13.0
+per_pixel = 0.2
+random_seed = 6
+z_index = 2
+
+[node name="Reeds10" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1120, 300)
+width = 58.0
+tall = 16.0
+per_pixel = 0.24
+random_seed = 53
+z_index = 2
+
+[node name="Basin3" type="Node2D" parent="."]
+script = ExtResource("pond_water")
+position = Vector2(1180, 308)
+width = 314.0
+depth = 126.0
+falls = 58.0
+
+[node name="Pour" type="Node2D" parent="."]
+script = ExtResource("pond_pour")
+position = Vector2(1202, 268)
+
+[node name="Step7" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1180, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Pillar" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1316, 284)
+size = Vector2(30, 200)
+look = "concrete"
+
+[node name="Floating4" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(1236, 308)
+kind = "crate"
+
+[node name="Floating5" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(1420, 308)
+kind = "buoy"
+
+[node name="Reeds11" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1356, 311)
+width = 90.0
+tall = 30.0
+per_pixel = 0.16
+random_seed = 22
+z_index = 2
+
+[node name="Reeds12" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1372, 313)
+width = 50.0
+tall = 18.0
+per_pixel = 0.16
+random_seed = 38
+z_index = 12
+
+[node name="Spitfish3" type="CharacterBody2D" parent="."]
+script = ExtResource("spitfish")
+position = Vector2(1420, 308)
+sight = 190.0
+
+[node name="Wasp2" type="CharacterBody2D" parent="."]
+script = ExtResource("wasp")
+position = Vector2(1300, 214)
+roam = 44.0
+sight = 105.0
+
+[node name="Sill" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1480, 380)
+size = Vector2(28, 120)
+look = "concrete"
+
+[node name="Sluice" type="Node2D" parent="."]
+script = ExtResource("pond_sluice")
+position = Vector2(1494, 300)
+
+[node name="Basin4" type="Node2D" parent="."]
+script = ExtResource("pond_water")
+position = Vector2(1494, 340)
+width = 306.0
+depth = 94.0
+falls = 26.0
+
+[node name="PondHut" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(1640, 386)
+kind = "hut"
+
+[node name="Step8" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1512, 278)
+size = Vector2(26, 7)
+look = "iron"
+one_way = true
+
+[node name="Step9" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1754, 278)
+size = Vector2(26, 7)
+look = "iron"
+one_way = true
+
+[node name="Step10" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1778, 326)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Shelter2" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(1567, 188)
+size = Vector2(146, 70)
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(1622, 256)
+lamp_on = false
+
+[node name="Moth6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1690, 158)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1500, 238)
+kind = "moth"
+roam = 18.0
+regrow = 22.0
+
+[node name="Floating6" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(1700, 340)
+kind = "crate"
+
+[node name="Floating7" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(1600, 340)
+kind = "basket"
+
+[node name="Beetle5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1716, 256)
+kind = "beetle"
+roam = 12.0
+
+[node name="Wall2" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1800, 300)
+size = Vector2(260, 200)
+look = "concrete"
+
+[node name="PondPump" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(1936, 300)
+kind = "pump"
+
+[node name="Shelter3" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(1900, 216)
+size = Vector2(72, 84)
+
 [node name="Pumps" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(900, 300)
+position = Vector2(1936, 300)
 scene = "res://scenes/pump_house.tscn"
 leads_to = "Out"
 text = "{up}  GO INSIDE"
 
+[node name="TinCrab2" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(1842, 300)
+roam = 26.0
+sight = 76.0
+
+[node name="Wasp3" type="CharacterBody2D" parent="."]
+script = ExtResource("wasp")
+position = Vector2(1806, 212)
+roam = 44.0
+sight = 105.0
+
+[node name="Beetle6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1880, 300)
+kind = "beetle"
+roam = 34.0
+
+[node name="Beetle7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2020, 300)
+kind = "beetle"
+roam = 26.0
+
+[node name="Reeds13" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1804, 300)
+width = 40.0
+tall = 15.0
+per_pixel = 0.2
+random_seed = 25
+z_index = 2
+
+[node name="Reeds14" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2006, 300)
+width = 50.0
+tall = 26.0
+per_pixel = 0.26
+random_seed = 49
+z_index = 2
+
+[node name="Reeds15" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2000, 302)
+width = 56.0
+tall = 16.0
+per_pixel = 0.24
+random_seed = 43
+z_index = 12
+
+[node name="Basin5" type="Node2D" parent="."]
+script = ExtResource("pond_water")
+position = Vector2(2060, 322)
+width = 240.0
+depth = 112.0
+falls = 0.0
+steams = true
+
+[node name="PondDrums" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(2262, 352)
+kind = "drums"
+
+[node name="HotSpot" type="Node2D" parent="."]
+script = ExtResource("hot_spot")
+position = Vector2(2262, 330)
+radius = 190.0
+power = 1.0
+
+[node name="Updraft" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(2124, 92)
+size = Vector2(104, 230)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Wall3" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2300, 300)
+size = Vector2(380, 200)
+look = "concrete"
+
+[node name="PondShed" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(2392, 300)
+kind = "shed"
+
+[node name="Shelter4" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(2310, 216)
+size = Vector2(166, 84)
+
+[node name="PondTable" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(2532, 300)
+kind = "table"
+
+[node name="Note2" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(2550, 267)
+text = "Weighed today: 412 carp, all sound. The man from the works bought every one of them and told us not to put them back in the water. He wore gloves."
+signed_by = "Ada, at the ponds"
+
+[node name="Net" type="Node2D" parent="."]
+script = ExtResource("pond_net")
+position = Vector2(2584, 232)
+size = Vector2(82, 46)
+foot = 68.0
+random_seed = 4
+
+[node name="Moth8" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2430, 196)
+kind = "moth"
+roam = 26.0
+regrow = 22.0
+
+[node name="Beetle8" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2500, 300)
+kind = "beetle"
+roam = 44.0
+
+[node name="TinCrab3" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(2636, 300)
+roam = 40.0
+sight = 120.0
+
+[node name="Reeds16" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2478, 300)
+width = 14.0
+tall = 13.0
+per_pixel = 0.2
+random_seed = 76
+z_index = 2
+
+[node name="Reeds17" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2660, 300)
+width = 18.0
+tall = 15.0
+per_pixel = 0.2
+random_seed = 80
+z_index = 2
+
+[node name="Basin6" type="Node2D" parent="."]
+script = ExtResource("pond_water")
+position = Vector2(2680, 314)
+width = 250.0
+depth = 120.0
+falls = 46.0
+
+[node name="Step11" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2680, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Step12" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2908, 338)
+size = Vector2(22, 7)
+look = "iron"
+one_way = true
+
+[node name="Bridge2" type="Node2D" parent="."]
+script = ExtResource("pond_bridge")
+position = Vector2(2672, 262)
+to = Vector2(266, 0)
+lost = PackedInt32Array(9, 10)
+
+[node name="Reeds18" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2690, 317)
+width = 70.0
+tall = 34.0
+per_pixel = 0.22
+random_seed = 21
+z_index = 2
+
+[node name="Reeds19" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2836, 317)
+width = 88.0
+tall = 44.0
+per_pixel = 0.26
+random_seed = 78
+z_index = 2
+
+[node name="Reeds20" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2850, 319)
+width = 60.0
+tall = 20.0
+per_pixel = 0.2
+random_seed = 3
+z_index = 12
+
+[node name="Spitfish4" type="CharacterBody2D" parent="."]
+script = ExtResource("spitfish")
+position = Vector2(2800, 314)
+sight = 190.0
+
+[node name="Wasp4" type="CharacterBody2D" parent="."]
+script = ExtResource("wasp")
+position = Vector2(2812, 214)
+roam = 44.0
+sight = 105.0
+
+[node name="Floating8" type="Node2D" parent="."]
+script = ExtResource("pond_float")
+position = Vector2(2742, 314)
+kind = "basket"
+
+[node name="Moth9" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2880, 236)
+kind = "moth"
+roam = 22.0
+regrow = 22.0
+
+[node name="Shore2" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2930, 300)
+size = Vector2(300, 200)
+look = "mud"
+
+[node name="Step13" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2942, 281)
+size = Vector2(24, 19)
+look = "concrete"
+
+[node name="Reeds21" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2968, 300)
+width = 80.0
+tall = 28.0
+per_pixel = 0.24
+random_seed = 32
+z_index = 2
+
+[node name="Reeds22" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2966, 302)
+width = 90.0
+tall = 17.0
+per_pixel = 0.3
+random_seed = 30
+z_index = 12
+
+[node name="Reeds23" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(3050, 300)
+width = 66.0
+tall = 15.0
+per_pixel = 0.2
+random_seed = 25
+z_index = 2
+
+[node name="Beetle9" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3040, 300)
+kind = "beetle"
+roam = 30.0
+
 [node name="Village" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(1388, 300)
+position = Vector2(3108, 300)
 scene = "res://scenes/drowned_village.tscn"
 leads_to = "Ponds"
 text = ""
