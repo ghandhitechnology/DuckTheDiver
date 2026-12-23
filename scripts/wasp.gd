@@ -414,7 +414,7 @@ func _run_for_cover() -> void:
 		var far := Vector2(x, r.position.y).distance_to(global_position)
 		if far < least:
 			least = far
-			_seat = Vector2(x, r.position.y + 7.0)
+			_seat = Vector2(x, r.position.y + 11.0)
 			_hangs = true
 	if _seat == Vector2.INF:  # No roof far and wide. Down into the grass.
 		_seat = _find_seat()
@@ -471,7 +471,7 @@ func _draw_mob() -> void:
 		art.draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, -1) * _squash)
 	elif swims_in:
 		art.draw_set_transform(Vector2(0, sin(_time * 21.0)), sin(_time * 13.0) * 0.3 + PI * float(int(_time * 2.0) % 2), Vector2(facing, 1))
-	elif whim == W.HUNT and _part >= 2 and not quarry is Critter:
+	elif whim == W.HUNT and _part >= 2 and is_instance_valid(quarry) and not quarry is Critter:
 		var a := wrapf(_to.angle() - (0.0 if facing > 0 else PI), -PI, PI)
 		art.draw_set_transform(Vector2.ZERO, snappedf(a + PI * 0.75 * facing if _part == 3 else -0.7 * facing, PI / 8.0), Vector2(facing, 1) * _squash)
 	# Wings, a blur.

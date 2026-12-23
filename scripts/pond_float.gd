@@ -28,7 +28,7 @@ var _home := Vector2.ZERO
 func _ready() -> void:
 	add_to_group("airy")
 	add_to_group("pond_floats")
-	z_index = 7
+	z_index = 4
 	_home = global_position
 	_y = global_position.y
 	if KINDS[kind][3]:

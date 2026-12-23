@@ -366,7 +366,7 @@ func _live(dt: float) -> bool:
 
 ## Changes what it is busy with. The old quarry can breathe again.
 func _whim(next: int) -> void:
-	if quarry is Mob and is_instance_valid(quarry) and quarry.hunter == self and next != W.HUNT:
+	if is_instance_valid(quarry) and quarry is Mob and quarry.hunter == self and next != W.HUNT:
 		quarry.hunter = null
 	if next != W.HUNT:
 		quarry = null
@@ -468,7 +468,7 @@ func can_be_hunted() -> bool:
 	return not dead and not alarm and near_screen()
 
 
-func _still_there(what: Node2D) -> bool:
+func _still_there(what: Variant) -> bool:  # Anything may have been freed in the meantime.
 	if not is_instance_valid(what) or not near_screen(120.0):
 		return false
 	return what.there() if what is Critter else not what.dead

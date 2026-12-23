@@ -8,8 +8,8 @@ extends Node2D
 
 const GAP := 14.0
 const TIGHT := 3000.0
-const HEAVY := 520.0  ## The planks themselves.
-const DUCK := 5200.0  ## Whoever stands on it.
+const HEAVY := 400.0  ## The planks themselves.
+const DUCK := 3300.0  ## Whoever stands on it.
 const DULL := 7.0
 const PLANKS := preload("res://art/pond_planks.png")
 const POST := preload("res://art/pond_bridge_post.png")
@@ -95,7 +95,7 @@ func _physics_process(dt: float) -> void:
 		var i := clampi(roundi(at.x / GAP), 1, _n - 1)
 		for k in range(-2, 3):
 			if i + k > 0 and i + k < _n:
-				_v[i + k] += hard * 0.42 * (1.0 - absf(k) * 0.28)
+				_v[i + k] += hard * 0.34 * (1.0 - absf(k) * 0.28)
 	_on = on
 	var wind := sin(_time * 0.9) * 26.0
 	for i in range(1, _n):

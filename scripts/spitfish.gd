@@ -23,8 +23,8 @@ const SKIN_LIT := Color("#93c096")
 const SKIN_DARK := Color("#234a4b")
 const BELLY := Color("#e3cc92")
 const SPOT := Color("#2e605b")
-const LEG := Color("#d29a58")
-const LEG_BACK := Color("#8f6240")
+const LEG := Color("#ecb25e")
+const LEG_BACK := Color("#a8743f")
 const CHEEK := Color("#e08a5e")
 const FAT: Array[float] = [6.6, 7.0, 5.6, 3.8, 2.2]  ## Thickness of the body from head to tail.
 const GAP := 4.4
@@ -79,7 +79,7 @@ func _ready() -> void:
 		_spine.append(global_position + Vector2(-i * GAP * facing, 0))
 	_spine_was = _spine.duplicate()
 	for i in 2:
-		_toes.append(Rope.new(global_position, 9.0, 4))
+		_toes.append(Rope.new(global_position, 15.0, 4))
 	_over.z_as_relative = false
 	_over.z_index = 16  # On top of the water.
 	add_child(_over)
@@ -126,7 +126,7 @@ func right_side() -> float:
 
 ## Nobody can see or touch it.
 func is_under() -> bool:
-	return wet and global_position.y > surface() + 16.0
+	return wet and _depth > 15.0
 
 
 func center() -> Vector2:
@@ -766,14 +766,22 @@ func _move_body(dt: float) -> void:
 				_spine[i].y = minf(_spine[i].y, maxf(global_position.y, head.y) - FAT[i] * 0.7)
 	for i in 2:
 		var r := _toes[i]
-		var hip := _spine[1 + i] + Vector2(0, FAT[1 + i] * 0.7)
+		var ahead := float(facing) if i == 1 else -float(facing)  # One in front, one behind.
+		var hip := _spine[2 - i] + Vector2(ahead * 2.0, FAT[2 - i] * 0.55)
 		if (r.points[0] - hip).length() > 30.0:
 			for k in r.points.size():
 				r.points[k] = hip + Vector2(0, k * r.gap)
 			r._was = r.points.duplicate()
-		var kick := sin(_time * (19.0 if not wet else 7.0) + i * PI) * (30.0 if not wet else 6.0)
-		r.push(3, Vector2(kick, -absf(kick) * 0.4) * dt)
-		r.tick(dt, hip, 60.0 if wet else 420.0, 5.0 if wet else 2.4)
+		var kick := sin(_time * (17.0 if not wet else 7.0) + i * PI)
+		if wet:
+			r.push(3, Vector2(kick * 6.0, -2.0) * dt)
+			r.tick(dt, hip, 60.0, 5.0)
+		else:  # They stick out to both sides, and they kick, and it does no good.
+			var high := -5.0 if _flying <= 0.0 else 6.0
+			var foot := hip + Vector2(ahead * (12.0 + kick * 2.0), high + kick * 5.0)
+			r.push(3, (foot - r.points[3]) * minf(1.0, dt * 5.0))
+			r.push(1, Vector2(ahead * 7.0, -16.0) * dt)
+			r.tick(dt, hip, 160.0, 7.0)
 		if not wet and _flying <= 0.0 and is_on_floor():
 			for k in range(1, 4):
 				r.points[k].y = minf(r.points[k].y, global_position.y - 0.5)
@@ -892,12 +900,13 @@ func _draw_mob() -> void:
 
 func _draw_leg(i: int, color: Color) -> void:
 	var r := _toes[i].points
-	art.draw_line(r[0], r[1], color, 2.0)
+	art.draw_line(r[0], r[1], color, 3.0)
 	art.draw_line(r[1], r[2], color, 2.0)
-	art.draw_line(r[2], r[3], color, 1.0)
-	var d := (r[3] - r[2]).normalized()
-	for a: float in [-0.7, 0.0, 0.7]:  # Webbed, and far too long.
-		art.draw_line(r[3], r[3] + d.rotated(a) * 3.5 + Vector2(facing * 1.5, 0), color, 1.0)
+	art.draw_line(r[2], r[3], color, 2.0)
+	art.draw_rect(Rect2((r[1] - Vector2(1, 1)).round(), Vector2(3, 3)), color.lightened(0.12))
+	var d := (r[3] - r[2]).normalized()  # Webbed, and far too big.
+	var web := PackedVector2Array([r[3] - d, r[3] + d.rotated(-0.75) * 6.0, r[3] + d * 4.5, r[3] + d.rotated(0.75) * 6.0])
+	art.draw_colored_polygon(web, color.lightened(0.1))
 
 
 func _draw_face(h: Vector2, flipped: bool) -> void:

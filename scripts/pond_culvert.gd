@@ -28,6 +28,13 @@ func _ready() -> void:
 		body.add_child(shape)
 		add_child(body)
 		_plugs.append(shape)
+	for side_: float in [-1.0, 1.0]:  # A slope of rubble under water, so that you can swim right in.
+		var edge := 0.0 if side_ < 0.0 else size.x
+		var body := StaticBody2D.new()
+		var slope := CollisionPolygon2D.new()
+		slope.polygon = PackedVector2Array([Vector2(edge, size.y), Vector2(edge + side_ * 16.0, size.y + 14.0), Vector2(edge, size.y + 14.0)])
+		body.add_child(slope)
+		add_child(body)
 	_cover.z_as_relative = false
 	_cover.z_index = 14
 	_cover.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED

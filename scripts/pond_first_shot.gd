@@ -41,6 +41,8 @@ func _physics_process(dt: float) -> void:
 	if absf(duck.global_position.x - global_position.x) > reach:
 		return
 	_t += dt
+	fish._starts_at = 0.0
+	fish.sight = 60.0  # And it has no eyes for anything else.
 	wasp.roam = 12.0
 	wasp._wait = 1.0
 	if _t > 0.9 and fish.wet and fish.mood == Spitfish.M.LURK and fish.whim != Mob.W.HUNT:
@@ -58,4 +60,5 @@ func _finish() -> void:
 	if wasp.dead:
 		Game.done["saw_spitfish"] = true
 	wasp.roam = 44.0
+	fish.sight = 190.0
 	queue_free()

@@ -260,7 +260,7 @@ func lure() -> Vector2:
 
 ## How far below its feet the water is that it fishes in.
 func _dangle() -> float:
-	if quarry is Spitfish and is_instance_valid(quarry) and quarry.water:
+	if is_instance_valid(quarry) and quarry is Spitfish and quarry.water:
 		return clampf(quarry.surface() - global_position.y, 2.0, 24.0)
 	return 8.0
 
@@ -454,6 +454,7 @@ func is_dry() -> bool:
 
 
 func _pose(dt: float) -> void:
+	var fishing := whim == W.HUNT and is_instance_valid(quarry) and quarry is Spitfish
 	var tuck := 0.0
 	var tall := 1.0
 	var a := Vector2(11, -7)
@@ -471,13 +472,13 @@ func _pose(dt: float) -> void:
 				tall = 2.0
 				a = Vector2(9, -4 + sin(_time * 2.0))
 			W.HUNT:
-				if quarry is Spitfish and _part in [1, 2]:
+				if fishing and _part in [1, 2]:
 					tall = 1.7
 					a = Vector2(4, -23) + Vector2(sin(_time * 1.7), sin(_time * 2.3))  # High up, ready.
 					b = Vector2(REACH, _dangle() + sin(_time * 9.0) * 1.2) + Vector2(sin(_time * 13.0) * 1.5, 0)
 					if _part == 2:
 						a = Vector2(16, _dangle())
-				elif quarry is Spitfish and _part == 3:
+				elif fishing and _part == 3:
 					a = Vector2(-6, -24)
 				elif _part == 1:
 					a = Vector2(10, -17)
