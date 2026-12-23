@@ -1,22 +1,40 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/school_house.gd" id="school_house"]
+[ext_resource type="Script" path="res://scripts/yard_thing.gd" id="yard_thing"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/school_coats.gd" id="school_coats"]
+[ext_resource type="Script" path="res://scripts/school_nest.gd" id="school_nest"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/school_bell.gd" id="school_bell"]
+[ext_resource type="Script" path="res://scripts/school_water.gd" id="school_water"]
+[ext_resource type="Script" path="res://scripts/school_stairs.gd" id="school_stairs"]
+[ext_resource type="Script" path="res://scripts/school_float.gd" id="school_float"]
+[ext_resource type="Script" path="res://scripts/drips.gd" id="drips"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/school_board.gd" id="school_board"]
+[ext_resource type="Script" path="res://scripts/school_globe.gd" id="school_globe"]
+[ext_resource type="Script" path="res://scripts/school_drawing.gd" id="school_drawing"]
+[ext_resource type="Texture2D" path="res://art/sc_drawing_dog.png" id="sc_drawing_dog"]
+[ext_resource type="Script" path="res://scripts/school_plane.gd" id="school_plane"]
+[ext_resource type="Script" path="res://scripts/school_view.gd" id="school_view"]
+[ext_resource type="Script" path="res://scripts/curtain.gd" id="curtain"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
+[ext_resource type="Script" path="res://scripts/school_room.gd" id="school_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="School" type="Node2D"]
-script = ExtResource("city_room")
+script = ExtResource("school_room")
 place = "EMPTY WINDOWS"
-look_up = 58.0
-bounds = Rect2(0, -660, 720, 1030)
+look_up = 40.0
+bounds = Rect2(-90, -116, 1328, 616)
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("city_backdrop")
@@ -24,35 +42,421 @@ script = ExtResource("city_backdrop")
 [node name="Ground" type="Node2D" parent="."]
 z_index = -10
 
-[node name="Street" type="StaticBody2D" parent="Ground"]
+[node name="Outside" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(-80, 300)
-size = Vector2(920, 180)
+position = Vector2(-300, 300)
+size = Vector2(300, 260)
 look = "road"
 
-[node name="LeftEnd" type="StaticBody2D" parent="Ground"]
+[node name="Under" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(-80, -1500)
-size = Vector2(80, 1800)
+position = Vector2(-300, 490)
+size = Vector2(1738, 90)
+look = "road"
+
+[node name="House" type="Node2D" parent="."]
+script = ExtResource("school_house")
+position = Vector2(0, 490)
+width = 1238.0
+look = 2
+rooms = PackedStringArray("hall", "hall", "living")
+left = PackedInt32Array(0, 0, 0)
+right = PackedInt32Array(0, 0, 0)
+holes = PackedVector3Array(1, 470, 1010, 2, 14, 60, 2, 1072, 1224)
+views = PackedVector2Array(1, 288, 1, 640, 1, 806, 2, 872)
+zones = PackedVector3Array(1, 1012, 2, 2, 0, 2, 2, 376, 1, 2, 856, 2)
+random_seed = 4
+
+[node name="LeftWall" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(456, 314)
+size = Vector2(14, 180)
 look = "concrete"
 visible = false
 
-[node name="RightEnd" type="StaticBody2D" parent="Ground"]
+[node name="RightWall" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(720, -1500)
-size = Vector2(120, 1800)
+position = Vector2(1010, 314)
+size = Vector2(14, 180)
 look = "concrete"
 visible = false
+
+[node name="SchoolDoors" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(88, 300)
+kind = "doors"
 
 [node name="Gate" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(60, 300)
+position = Vector2(88, 300)
 scene = "res://scenes/playground.tscn"
 leads_to = "School"
 text = "{up}  OUT TO PLAY"
+reach = Vector2(26, 26)
+
+[node name="SchoolHooks" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(214, 226)
+kind = "hooks"
+
+[node name="Coats" type="Node2D" parent="."]
+script = ExtResource("school_coats")
+position = Vector2(148, 224)
+coats = "o-tr-gb-"
+
+[node name="SchoolShoes" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(214, 300)
+kind = "shoes"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("school_nest")
+position = Vector2(402, 300)
+lamp_on = false
+
+[node name="Beetle" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(300, 299)
+kind = "beetle"
+roam = 70.0
+
+[node name="Bell" type="Node2D" parent="."]
+script = ExtResource("school_bell")
+position = Vector2(456, 178)
+
+[node name="Water" type="Node2D" parent="."]
+script = ExtResource("school_water")
+position = Vector2(14, 322)
+width = 1210.0
+depth = 168.0
+deep = true
+
+[node name="Stairs" type="Node2D" parent="."]
+script = ExtResource("school_stairs")
+position = Vector2(470, 300)
+to = Vector2(124, 88)
+rail = false
+
+[node name="Stairs2" type="Node2D" parent="."]
+script = ExtResource("school_stairs")
+position = Vector2(1010, 300)
+to = Vector2(-124, 88)
+rail = false
+
+[node name="Floating" type="Node2D" parent="."]
+script = ExtResource("school_float")
+position = Vector2(640, 322)
+kind = "table"
+from_x = 486.0
+to_x = 998.0
+
+[node name="Floating2" type="Node2D" parent="."]
+script = ExtResource("school_float")
+position = Vector2(868, 322)
+kind = "table"
+from_x = 486.0
+to_x = 998.0
+
+[node name="Floating3" type="Node2D" parent="."]
+script = ExtResource("school_float")
+position = Vector2(556, 322)
+kind = "chair"
+from_x = 486.0
+to_x = 998.0
+
+[node name="Floating4" type="Node2D" parent="."]
+script = ExtResource("school_float")
+position = Vector2(754, 322)
+kind = "chair"
+from_x = 486.0
+to_x = 998.0
+
+[node name="Floating5" type="Node2D" parent="."]
+script = ExtResource("school_float")
+position = Vector2(708, 322)
+kind = "boat"
+from_x = 486.0
+to_x = 998.0
+
+[node name="Floating6" type="Node2D" parent="."]
+script = ExtResource("school_float")
+position = Vector2(948, 322)
+kind = "chair"
+from_x = 486.0
+to_x = 998.0
+
+[node name="Drips" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(490, 230)
+width = 510.0
+count = 6
+random_seed = 4
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(752, 236)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Hint" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(600, 252)
+text = "{down} + {open}  FLOAT IN IT"
+reach = 60.0
+
+[node name="SchoolLockers" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(1170, 300)
+kind = "lockers"
+
+[node name="Stairs3" type="Node2D" parent="."]
+script = ExtResource("school_stairs")
+position = Vector2(1026, 300)
+to = Vector2(124, -88)
+
+[node name="Landing" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1150, 212)
+size = Vector2(74, 6)
+look = "iron"
+one_way = true
+z_index = 7
+
+[node name="Stairs4" type="Node2D" parent="."]
+script = ExtResource("school_stairs")
+position = Vector2(1166, 172)
+to = Vector2(-94, -62)
+
+[node name="SchoolLongShelf" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(976, 110)
+kind = "long_shelf"
+
+[node name="SchoolBrownDuck" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(962, 28)
+kind = "brown_duck"
+
+[node name="Lintel" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(850, -66)
+size = Vector2(12, 62)
+look = "concrete"
+
+[node name="Lintel2" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(370, -66)
+size = Vector2(12, 62)
+look = "concrete"
+
+[node name="Board" type="Node2D" parent="."]
+script = ExtResource("school_board")
+position = Vector2(604, 110)
+text = "For Monday: draw something
+you saw this week."
+
+[node name="SchoolTeacher" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(446, 110)
+kind = "teacher"
+
+[node name="Globe" type="Node2D" parent="."]
+script = ExtResource("school_globe")
+position = Vector2(474, 56)
+
+[node name="SchoolSmallChair" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(586, 110)
+kind = "small_chair"
+
+[node name="SchoolDesk" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(560, 110)
+kind = "desk"
+
+[node name="SchoolSmallChair2" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(666, 110)
+kind = "small_chair"
+
+[node name="SchoolDesk2" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(640, 110)
+kind = "desk"
+
+[node name="SchoolSmallChair3" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(746, 110)
+kind = "small_chair"
+
+[node name="SchoolDesk3" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(720, 110)
+kind = "desk"
+
+[node name="SchoolSmallChair4" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(826, 110)
+kind = "small_chair"
+
+[node name="SchoolDesk4" type="Node2D" parent="."]
+script = ExtResource("yard_thing")
+position = Vector2(800, 110)
+kind = "desk"
+
+[node name="Drawing" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(736, -38)
+which = 0
+floor_y = 110.0
+
+[node name="Drawing2" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(778, -42)
+which = 4
+floor_y = 110.0
+
+[node name="Drawing3" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(820, -36)
+which = 1
+floor_y = 110.0
+
+[node name="Drawing4" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(736, 2)
+which = 2
+floor_y = 110.0
+picture = ExtResource("sc_drawing_dog")
+
+[node name="Drawing5" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(778, 0)
+which = 7
+floor_y = 110.0
+
+[node name="Drawing6" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(820, 4)
+which = 5
+floor_y = 110.0
+
+[node name="Drawing7" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(402, -30)
+which = 6
+floor_y = 110.0
+
+[node name="Drawing8" type="Node2D" parent="."]
+script = ExtResource("school_drawing")
+position = Vector2(444, -34)
+which = 3
+floor_y = 110.0
+
+[node name="Plane" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(560, 73)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane2" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(638, 73)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane3" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(716, 73)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane4" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(806, 73)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane5" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(676, 108)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane6" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(760, 108)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane7" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(880, 108)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane8" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(520, 108)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Plane9" type="Node2D" parent="."]
+script = ExtResource("school_plane")
+position = Vector2(420, 55)
+from_x = 72.0
+to_x = 1060.0
+
+[node name="Beetle2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(700, 109)
+kind = "beetle"
+roam = 80.0
+
+[node name="View" type="Node2D" parent="."]
+script = ExtResource("school_view")
+position = Vector2(72, -54)
+
+[node name="Curtain" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(60, -62)
+width = 30.0
+length = 118.0
+color = "rose"
+torn = 0.3
+
+[node name="Curtain2" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(338, -62)
+width = 30.0
+length = 120.0
+color = "rose"
+torn = 0.5
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(330, 84)
+kind = "moth"
+roam = 6.0
+regrow = 22.0
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(120, 40)
+kind = "moth"
+roam = 10.0
+regrow = 22.0
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(270, 20)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(88, 298)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")
