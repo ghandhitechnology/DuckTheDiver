@@ -44,10 +44,14 @@ func _ready() -> void:
 	Game.settle_in(place)
 	_cam = _wanted()
 	camera.position = _cam
+	if wall_shape:
+		wall_shape.set_deferred("disabled", true)
+	if heron and Game.done.has("heron"):
+		heron.free()
+		heron = null
 	if heron:
 		heron.woke.connect(_on_woke)
 		heron.beaten.connect(_on_beaten)
-		wall_shape.set_deferred("disabled", true)
 	duck.learned.connect(func(what: String): hud.banner("YOU LEARNED: " + what, "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER"))
 	for i in 46:
 		_motes.append({"p": Vector2(randf() * 640, randf() * 360), "d": randf_range(0.5, 1.5), "w": randf() * 9.0})
@@ -62,6 +66,7 @@ func _on_woke() -> void:
 
 
 func _on_beaten() -> void:
+	Game.done["heron"] = true
 	_golden = 6.0
 	await get_tree().create_timer(4.0).timeout
 	if not is_inside_tree():
@@ -74,6 +79,7 @@ func _on_beaten() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		Game.reset()
+		Game.done.clear()
 		get_tree().paused = false
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("aim_up") and duck.state == Duckling.S.FREE and duck.on_floor and not duck.umbrella.wants_open:

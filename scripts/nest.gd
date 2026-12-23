@@ -4,9 +4,12 @@ extends Node2D
 
 const SLEEP_COST := 4
 
+@export var lamp_on := true  ## Only your first nest has a lamp.
+
 var hint := ""
 var _time := 0.0
 var _nest: Texture2D = preload("res://art/nest.png")
+var _straw: Texture2D = preload("res://art/nest_straw.png")
 var _lamp: Texture2D = preload("res://art/lamp.png")
 var _glow: Texture2D = preload("res://art/glow.png")
 
@@ -39,6 +42,10 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	if not lamp_on:
+		draw_texture_rect(_glow, Rect2(-60, -40, 120, 64), false, Color(0.75, 0.82, 1.0, 0.16))
+		draw_texture(_straw, Vector2(-27, -11))
+		return
 	var sway := sin(_time * 0.8) * 0.06
 	var hook := Vector2(0, -150)
 	var lamp := hook + Vector2(sin(sway), cos(sway)) * 78.0

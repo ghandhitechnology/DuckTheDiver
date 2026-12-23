@@ -27,6 +27,9 @@ const AIR_ON_RIBS := 0.0075  ## How hard air above that limit pushes them.
 # --- Air. CATCH sets the glide's falling speed, SLIP sets its top speed sideways.
 const CATCH := 0.30
 const SLIP := 0.011
+const LIFT := 1.8  ## Air rushing along the canopy holds it up, like a wing. Raise it for longer glides.
+const LIFT_LIMIT := 180.0  ## Faster than this adds no more lift.
+const SAFE_WIND := 340.0  ## Wind alone never pushes harder than this. Only your own speed breaks the ribs.
 const OUTER_SIDE := 0.1  ## The rounded outside lets most of the air slide past.
 
 const SHAFT := 21.0
@@ -224,10 +227,10 @@ func catch_air(velocity: Vector2, wind: Vector2, normal: Vector2, dt: float, eas
 	var into := rel.dot(normal)
 	var along := rel - normal * into
 	# Solved so that one step can never overshoot, however fast the air is.
-	var grip := CATCH * a * (1.0 if into > 0.0 else OUTER_SIDE)
+	var grip := CATCH * a * (1.0 + LIFT * minf(along.length(), LIFT_LIMIT) * 0.01 if into > 0.0 else OUTER_SIDE)
+	air_load = into * absf(into) if into < SAFE_WIND else pow(maxf(SAFE_WIND, minf(into, -velocity.dot(normal))), 2.0)
 	velocity += normal * (into - into / (1.0 + grip * absf(into) * dt))
 	velocity += along - along / (1.0 + SLIP * a * along.length() * dt)
-	air_load = into * absf(into)
 	return velocity
 
 

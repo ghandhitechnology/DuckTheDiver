@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duck"]
 [ext_resource type="PackedScene" path="res://scenes/heron.tscn" id="heron"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
 [ext_resource type="Texture2D" path="res://art/pipe_mouth.png" id="mouth"]
+[ext_resource type="Script" path="res://scripts/furniture.gd" id="furniture"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="AudioStream" path="res://audio/wind.wav" id="windsnd"]
 
@@ -142,6 +143,21 @@ position = Vector2(460, 336)
 scene = "res://scenes/long_throat.tscn"
 leads_to = "Mud"
 text = "{up}  CLIMB INTO THE DRAIN"
+
+[node name="CitySign" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1512, 300)
+kind = "town_sign"
+
+[node name="Road" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(1562, 300)
+scene = "res://scenes/long_street.tscn"
+leads_to = "Mud"
+text = "{up}  FOLLOW THE ROAD"
+after = "heron"
+shut_text = "NOT WHILE THE HERON WATCHES"
+reach = Vector2(26, 26)
 
 [node name="Greenhouse" type="Node2D" parent="."]
 script = ExtResource("prop")

@@ -14,6 +14,7 @@ var _arriving := ""
 var _travelling := false
 var time := 0.0  ## Seconds of game time. Slows down with everything else.
 var siren := false  ## The factory is about to flush its waste.
+var done := {}  ## Bosses you have beaten.
 var _seen := {}  ## Places whose names have been shown.
 
 ## Seconds left of an impact frame: the picture turns into two flat colours for an instant.

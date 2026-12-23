@@ -7,7 +7,7 @@ extends StaticBody2D
 	set(v):
 		size = v
 		_build()
-@export_enum("mud", "concrete", "pipe", "iron") var look := "mud":
+@export_enum("mud", "concrete", "pipe", "iron", "road") var look := "mud":
 	set(v):
 		look = v
 		queue_redraw()
@@ -23,9 +23,9 @@ extends StaticBody2D
 
 # Preloaded, because a texture that nothing holds on to disappears after it is drawn.
 const FILL := {"mud": preload("res://art/fill_mud.png"), "concrete": preload("res://art/fill_concrete.png"),
-	"pipe": preload("res://art/fill_pipe.png")}
+	"pipe": preload("res://art/fill_pipe.png"), "road": preload("res://art/fill_road.png")}
 const TOP := {"mud": preload("res://art/top_mud.png"), "concrete": preload("res://art/top_concrete.png"),
-	"pipe": preload("res://art/top_pipe.png")}
+	"pipe": preload("res://art/top_pipe.png"), "road": preload("res://art/top_road.png")}
 const UNDER := preload("res://art/under_pipe.png")
 const IRON := preload("res://art/walk_iron.png")
 

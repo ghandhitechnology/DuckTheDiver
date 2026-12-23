@@ -131,7 +131,7 @@ spring drives that number. The moves below come out of the same physics, so they
 | **Snapback** | Let go with tension stored | Slams shut with everything you blocked. |
 | **Pinwheel** | Attack while open | Spins the canopy. Hits many times and hovers in the air. |
 | **Coil shot** | Hold Attack, let go | Lunges, then opens inside the enemy. Costs food. |
-| **Glide** | Hold Umbrella in the air | Tilt to steer. Rising air carries you up. |
+| **Glide** | Hold Umbrella in the air | Tilt to steer. Speed gives it lift, so you go twice as far as you fall. Rising air carries you up. |
 | **Bloom jump** | Down + Umbrella in the air | Opens downwards and kicks you up. Once per jump. |
 | **Dive** | Down + Dash in the air | Drops point first. |
 | **Dive bloom** | Umbrella during a dive | The rushing air makes a much bigger bloom. Too fast and it flips. |
@@ -153,6 +153,7 @@ up for a finisher.
 | Mob | What it does | The trick |
 |---|---|---|
 | **Tin crab** | Lives in a food can, because there are no shells left. Lifts its claws, then charges. | Parry the charge or blow air at it, and it lands on its back. |
+| **Cap rat** | Has no fur, so it hides under a bottle cap. Taps it on the ground twice, then bashes you with it. | The cap stops everything from the front. Blow it off, parry it, or get behind. Coming down on it throws you high. |
 | **Marsh wasp** | Hovers out of reach, pulls back, then dives sting first. | It weighs nothing. Any bloom knocks it out of the air. |
 
 One full combo beats a mob. The food it drops flies to you, and all mobs return when you sleep.
@@ -267,6 +268,16 @@ every grate is a safe place to breathe. They are rare. Mostly you only hear them
 **Agreed:** the boss is a golden retriever, still waiting for his owner and in pain after all those years.
 The umbrella you carry belonged to that owner.
 
+**Built:** Long Street, in `scenes/long_street.tscn`. The road at the right end of The Quiet Mud leads
+there once the heron is gone.
+
+- **You are tiny here.** Tables are roofs, bookcases are cliffs, and a house is as tall as a mountain.
+- **Houses open up.** From the street you see the front. Fly in through a side window and it melts away.
+- **Warm air** rises from cellar grates. Some of it breathes: on for three seconds, off for two.
+- **A tree has grown through the middle house.** Its limbs are the stairs.
+- **One lit window** in the whole city. You see it from the first roof, and at the end you can stand on
+  its sill and look in.
+
 The rest is suggested. The full draft, room by room, is in Notion.
 
 - **His name is The Good Boy.** Entrance line: "He was told to stay." No animals were allowed on the
@@ -280,7 +291,7 @@ The rest is suggested. The full draft, room by room, is in Notion.
   them exactly.
 - **The end.** No final blow. You hold the umbrella over him in the rain, and he walks home. You sleep
   against his side and wake up half grown.
-- **Mobs.** Cap rat, pigeon gang and curtain bat.
+- **Mobs.** Cap rat (in the game), pigeon gang and curtain bat.
 - **M.'s trail.** A pass at the barrier, a promise to pay for dog food in the supermarket, a message to a
   neighbour in the stairwell, and his last note in the radio flat.
 

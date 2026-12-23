@@ -121,6 +121,7 @@ var _braking := false  ## Opened out of a dive: stay overhead until Down is let 
 
 # Water and poison
 var afloat := false
+var spring := 1.0  ## Set by whatever you bounce off, for the next bounce only.
 var boating := false  ## Sitting in the upside-down umbrella.
 var sick := 0.0  ## 0 to 1, for looks: how poisoned it is right now.
 var _toxin := 0.0  ## Every time this reaches 1 it costs a seed, or an egg if there are none.
@@ -459,14 +460,15 @@ func _aim_free() -> void:
 			a = 90.0 + sin(_drift * 1.7) * 4.0
 		elif on_floor:
 			a = -14.0
-			if iy < 0.0:
+			var warm := last_wind.y < -150.0 and absf(last_wind.x) < 40.0  # Standing on a grate, it reaches up.
+			if iy < 0.0 or (warm and ix == 0.0):
 				a = -90.0 if ix == 0.0 else -52.0
 		elif iy > 0.0 and not _braking:
 			a = 90.0
 		else:
 			a = -90.0
 			if ix != 0.0:
-				a = -62.0 if int(ix) == facing else -118.0
+				a = -74.0 if int(ix) == facing else -106.0
 	elif umbrella.flipped:
 		a = -70.0
 	elif not on_floor:
@@ -498,7 +500,7 @@ func _try_jump() -> void:
 func _on_one_way() -> bool:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i).get_collider()
-		if c is Solid and c.one_way:
+		if (c is Solid and c.one_way) or (c is Node and c.is_in_group("one_way")):
 			return true
 	return false
 
@@ -901,7 +903,8 @@ func _down_stab(dt: float) -> void:
 
 
 func _bounce(strength: float) -> void:
-	velocity.y = -290.0 * strength
+	velocity.y = -290.0 * strength * spring
+	spring = 1.0
 	_safe = 0.3
 	_jumping = false
 	_refresh_air()

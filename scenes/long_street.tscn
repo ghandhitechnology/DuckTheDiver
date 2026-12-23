@@ -1,0 +1,986 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
+[ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/house.gd" id="house"]
+[ext_resource type="Script" path="res://scripts/furniture.gd" id="furniture"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/cap_rat.gd" id="cap_rat"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/litter.gd" id="litter"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/curtain.gd" id="curtain"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/lit_window.gd" id="lit_window"]
+[ext_resource type="Script" path="res://scripts/song.gd" id="song"]
+[ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
+[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
+
+[sub_resource type="ShaderMaterial" id="postmat"]
+shader = ExtResource("post")
+
+[node name="LongStreet" type="Node2D"]
+script = ExtResource("city_room")
+place = "EMPTY WINDOWS"
+look_up = 58.0
+bounds = Rect2(0, -660, 3700, 1030)
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("city_backdrop")
+
+[node name="Ground" type="Node2D" parent="."]
+z_index = -10
+
+[node name="Street" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, 300)
+size = Vector2(3900, 180)
+look = "road"
+
+[node name="LeftEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, -900)
+size = Vector2(80, 1200)
+look = "concrete"
+visible = false
+
+[node name="RightEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(3700, -900)
+size = Vector2(120, 1200)
+look = "concrete"
+visible = false
+
+[node name="Behind1" type="Node2D" parent="."]
+script = ExtResource("house")
+position = Vector2(-60, 300)
+width = 560.0
+look = 2
+rooms = PackedStringArray("shut", "shut", "shut")
+left = PackedInt32Array(0, 0, 0)
+right = PackedInt32Array(0, 0, 0)
+only_front = true
+random_seed = 5
+
+[node name="Barrier" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(96, 300)
+kind = "barrier"
+
+[node name="TownSign" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(212, 300)
+kind = "town_sign"
+
+[node name="Mud" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(46, 300)
+scene = "res://scenes/test_room.tscn"
+leads_to = "Road"
+text = "{up}  BACK TO THE MUD"
+arrive = Vector2(8, -2)
+
+[node name="CarTree" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(372, 300)
+kind = "car_tree"
+
+[node name="Car" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(360, 300)
+kind = "car"
+
+[node name="CapRat" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(330, 300)
+cap_color = 0
+roam = 60.0
+sight = 130.0
+
+[node name="Hint" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(300, 176)
+text = "{open}  BLOWS THE CAP OFF"
+reach = 95.0
+
+[node name="Leaves" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(20, 300)
+width = 560.0
+count = 70
+random_seed = 20
+
+[node name="Grass" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(10, 300)
+width = 120.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 10
+
+[node name="Grass2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(440, 300)
+width = 110.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 84
+
+[node name="Grate" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(560, 300)
+kind = "grate"
+
+[node name="WarmAir" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(510, -60)
+size = Vector2(100, 360)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Hint2" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(556, 150)
+text = "{open}  RIDE THE WARM AIR"
+reach = 70.0
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(560, 170)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(556, 110)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(566, 56)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="HouseA" type="Node2D" parent="."]
+script = ExtResource("house")
+position = Vector2(640, 300)
+width = 468.0
+look = 0
+rooms = PackedStringArray("shut", "kitchen", "bedroom")
+left = PackedInt32Array(0, 1, 0)
+right = PackedInt32Array(0, 1, 1)
+holes = PackedVector3Array(2, 336, 420)
+views = PackedVector2Array(1, 150, 2, 60)
+random_seed = 3
+
+[node name="Table" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(770, 110)
+kind = "table"
+
+[node name="Chair" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(690, 110)
+kind = "chair"
+
+[node name="Chair2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(852, 110)
+kind = "chair"
+flip = true
+
+[node name="Stove" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(916, 110)
+kind = "stove"
+
+[node name="Shelf" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1038, 110)
+kind = "shelf"
+
+[node name="Cases" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(972, 110)
+kind = "cases"
+
+[node name="Lamp" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(770, 1820)
+kind = "lamp"
+
+[node name="Clock" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(880, 4480)
+kind = "clock"
+
+[node name="Curtain" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(656, -24)
+width = 34.0
+length = 100.0
+color = "ochre"
+torn = 0.4
+
+[node name="Curtain2" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1058, -24)
+width = 34.0
+length = 96.0
+color = "teal"
+torn = 0.7
+
+[node name="Curtain3" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(786, -34)
+width = 22.0
+length = 86.0
+color = "ochre"
+torn = 0.3
+
+[node name="Bed" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(770, -80)
+kind = "bed"
+
+[node name="Radiator" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(905, -80)
+kind = "radiator"
+
+[node name="Picture" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(850, 36400)
+kind = "picture"
+
+[node name="Cases2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(905, -80)
+kind = "cases"
+flip = true
+
+[node name="Curtain4" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1056, -214)
+width = 36.0
+length = 104.0
+color = "rose"
+torn = 0.3
+
+[node name="Curtain5" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(696, -224)
+width = 24.0
+length = 84.0
+color = "rose"
+torn = 0.5
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(700, 40)
+kind = "moth"
+roam = 16.0
+regrow = 22.0
+
+[node name="Moth5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(960, -130)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(800, -140)
+kind = "moth"
+roam = 16.0
+regrow = 22.0
+
+[node name="Grate2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1206, 300)
+kind = "grate"
+
+[node name="WarmAir2" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(1156, -90)
+size = Vector2(100, 390)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Moth7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1206, 30)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth8" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1206, -30)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth9" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1262, -60)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Leaves2" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1112, 300)
+width = 184.0
+count = 34
+random_seed = 45
+
+[node name="Grass3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1112, 300)
+width = 40.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 44
+
+[node name="Grass4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1256, 300)
+width = 40.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 10
+
+[node name="Bench" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1156, 300)
+kind = "bench"
+
+[node name="HouseB" type="Node2D" parent="."]
+script = ExtResource("house")
+position = Vector2(1300, 300)
+width = 468.0
+look = 1
+rooms = PackedStringArray("hall", "living", "bedroom")
+left = PackedInt32Array(2, 1, 1)
+right = PackedInt32Array(0, 0, 1)
+holes = PackedVector3Array(1, 150, 310, 2, 150, 310, 3, 130, 330)
+views = PackedVector2Array(1, 350, 2, 350)
+random_seed = 8
+
+[node name="HouseTree" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1530, 300)
+kind = "house_tree"
+
+[node name="Post" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1372, -46440)
+kind = "post"
+
+[node name="Boxes" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1700, 300)
+kind = "boxes"
+
+[node name="CapRat2" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(1640, 300)
+cap_color = 1
+roam = 34.0
+sight = 110.0
+
+[node name="Sofa" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1395, 110)
+kind = "sofa"
+
+[node name="Tv" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1700, 110)
+kind = "tv"
+
+[node name="Picture2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1386, 1060)
+kind = "picture"
+
+[node name="Wardrobe" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1384, -80)
+kind = "wardrobe"
+
+[node name="Chair3" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1742, -80)
+kind = "chair"
+flip = true
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(1684, -80)
+lamp_on = false
+
+[node name="Curtain6" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1316, -24)
+width = 32.0
+length = 98.0
+color = "green"
+torn = 0.5
+
+[node name="Curtain7" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1316, -214)
+width = 32.0
+length = 100.0
+color = "rose"
+torn = 0.4
+
+[node name="Curtain8" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1718, -214)
+width = 34.0
+length = 98.0
+color = "ochre"
+torn = 0.6
+
+[node name="Curtain9" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1652, -34)
+width = 24.0
+length = 86.0
+color = "green"
+torn = 0.3
+
+[node name="Curtain10" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1722, -224)
+width = 24.0
+length = 84.0
+color = "ochre"
+torn = 0.5
+
+[node name="Leaves3" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1330, 300)
+width = 400.0
+count = 30
+random_seed = 69
+
+[node name="Leaves4" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1330, 110)
+width = 110.0
+count = 10
+random_seed = 69
+
+[node name="Leaves5" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1640, -80)
+width = 90.0
+count = 10
+random_seed = 88
+
+[node name="Leaves6" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1310, -270)
+width = 110.0
+count = 16
+random_seed = 49
+
+[node name="Leaves7" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1636, -270)
+width = 110.0
+count = 14
+random_seed = 84
+
+[node name="Moth10" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1450, 70)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth11" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1610, -150)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth12" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1590, 170)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Hint3" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(1690, -370)
+text = "FALL FORWARD, THEN {open}"
+reach = 60.0
+
+[node name="Grate3" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1880, 300)
+kind = "grate"
+
+[node name="WarmAir3" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(1830, -250)
+size = Vector2(100, 550)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Bus" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2220, 300)
+kind = "bus"
+
+[node name="CapRat3" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(2200, 148)
+cap_color = 2
+roam = 110.0
+sight = 120.0
+
+[node name="Hint4" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(2050, 40)
+text = "{down} + {attack}  ON THE CAP"
+reach = 80.0
+
+[node name="StreetLamp" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2040, 300)
+kind = "street_lamp"
+
+[node name="StreetLamp2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2440, 300)
+kind = "street_lamp"
+flip = true
+
+[node name="Grate4" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2520, 300)
+kind = "grate"
+
+[node name="WarmAir4" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(2470, -240)
+size = Vector2(100, 540)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+breath = Vector2(3.0, 1.7)
+phase = 0.0
+
+[node name="Grate5" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2700, 300)
+kind = "grate"
+
+[node name="WarmAir5" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(2650, -330)
+size = Vector2(100, 630)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+breath = Vector2(3.0, 1.7)
+phase = 2.4
+
+[node name="Moth13" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1815, -250)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth14" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1880, -180)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth15" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1880, -110)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth16" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1990, -190)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth17" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2080, -150)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth18" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2180, -110)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth19" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2290, -70)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth20" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2400, -30)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth21" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2520, -60)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth22" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2520, -140)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth23" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2610, -170)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Moth24" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2700, -160)
+kind = "moth"
+roam = 7.0
+regrow = 22.0
+
+[node name="Leaves8" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1770, 300)
+width = 1020.0
+count = 110
+random_seed = 24
+
+[node name="Grass5" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1770, 300)
+width = 90.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 79
+
+[node name="Grass6" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2470, 300)
+width = 40.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 67
+
+[node name="Grass7" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2570, 300)
+width = 110.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 78
+
+[node name="Grass8" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2740, 300)
+width = 50.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 70
+
+[node name="CarTree2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2622, 300)
+kind = "car_tree"
+flip = true
+
+[node name="HouseC" type="Node2D" parent="."]
+script = ExtResource("house")
+position = Vector2(2800, 300)
+width = 468.0
+look = 2
+rooms = PackedStringArray("shut", "living", "kitchen")
+left = PackedInt32Array(0, 1, 1)
+right = PackedInt32Array(0, 1, 0)
+holes = PackedVector3Array(2, 250, 330)
+views = PackedVector2Array(1, 240, 2, 130)
+random_seed = 11
+
+[node name="Sofa2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2918, 110)
+kind = "sofa"
+
+[node name="Shelf2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3122, 110)
+kind = "shelf"
+
+[node name="Chair4" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3010, 110)
+kind = "chair"
+
+[node name="Cases3" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3040, 110)
+kind = "cases"
+
+[node name="CapRat4" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(2960, 110)
+cap_color = 1
+roam = 60.0
+sight = 120.0
+
+[node name="Table2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2990, -80)
+kind = "table"
+
+[node name="Stove2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2860, -80)
+kind = "stove"
+
+[node name="Fridge" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3214, -80)
+kind = "fridge"
+
+[node name="Chair5" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2920, -80)
+kind = "chair"
+
+[node name="Lamp2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2990, 37920)
+kind = "lamp"
+
+[node name="Curtain11" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(2816, -24)
+width = 34.0
+length = 100.0
+color = "teal"
+torn = 0.4
+
+[node name="Curtain12" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(2816, -214)
+width = 34.0
+length = 100.0
+color = "ochre"
+torn = 0.5
+
+[node name="Curtain13" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(3218, -24)
+width = 34.0
+length = 98.0
+color = "rose"
+torn = 0.4
+
+[node name="Curtain14" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(3036, -34)
+width = 24.0
+length = 86.0
+color = "teal"
+torn = 0.4
+
+[node name="Moth25" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3160, 40)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth26" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3060, -150)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Behind2" type="Node2D" parent="."]
+script = ExtResource("house")
+position = Vector2(3290, 300)
+width = 440.0
+look = 1
+rooms = PackedStringArray("shut", "shut", "shut", "shut")
+left = PackedInt32Array(0, 0, 0, 0)
+right = PackedInt32Array(0, 0, 0, 0)
+only_front = true
+random_seed = 8
+
+[node name="LitWindow" type="Node2D" parent="."]
+script = ExtResource("lit_window")
+position = Vector2(3424, -226)
+
+[node name="Sill" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(3410, -136)
+size = Vector2(90, 5)
+look = "iron"
+one_way = true
+visible = false
+
+[node name="Song" type="Node2D" parent="."]
+script = ExtResource("song")
+position = Vector2(3444, -178)
+
+[node name="Grate6" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3344, 300)
+kind = "grate"
+
+[node name="WarmAir6" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(3294, -250)
+size = Vector2(100, 550)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Moth27" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3344, 60)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth28" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3344, -20)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth29" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3344, -100)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Bench2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3530, 300)
+kind = "bench"
+
+[node name="BusSign" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3600, 300)
+kind = "bus_sign"
+
+[node name="Rubble" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(3650, 300)
+kind = "rubble"
+
+[node name="Leaves9" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(3276, 300)
+width = 400.0
+count = 54
+random_seed = 75
+
+[node name="Grass9" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(3400, 300)
+width = 50.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 18
+
+[node name="Grass10" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(3520, 300)
+width = 150.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 49
+
+[node name="StairwellDoor" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(3455, 300)
+text = "BOLTED FROM THE INSIDE"
+reach = Vector2(18, 26)
+
+[node name="Shop" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(3565, 300)
+text = "SHUT FOR NOW"
+reach = Vector2(30, 26)
+
+[node name="Duckling" parent="." instance=ExtResource("duckling")]
+position = Vector2(60, 298)
+
+[node name="Fx" type="Node2D" parent="."]
+script = ExtResource("fx")
+
+[node name="Foreground" type="Node2D" parent="."]
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+
+[node name="Post" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Rect" type="ColorRect" parent="Post"]
+material = SubResource("postmat")
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("hud")
+
+[node name="View" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+volume_db = -15.0

@@ -47,6 +47,7 @@ func check(what: String, ok: bool, value: Variant = "") -> void:
 
 
 func _fresh(scene := "res://scenes/test_room.tscn") -> void:
+	game.done.clear()
 	for a in ACTIONS:
 		Input.action_release(a)
 	if room:
@@ -330,7 +331,7 @@ func dummy(gap := 44.0) -> void:
 
 func test_swings_link_smoothly() -> void:
 	no_heron()
-	place(300, 280)
+	place(180, 280)
 	await wait(0.2)
 	var worst := 0.0
 	var turned := 0.0
@@ -399,7 +400,7 @@ func test_air_swings_hold_you_up() -> void:
 
 func test_perfect_dodge() -> void:
 	no_heron()
-	place(300, 280)
+	place(180, 280)
 	await wait(0.2)
 	await tap("dash", 0.03)
 	check("a dash slips through a strike", attack_from(Vector2.LEFT) == "dodge")
@@ -409,7 +410,7 @@ func test_perfect_dodge() -> void:
 
 func test_you_can_always_defend() -> void:
 	no_heron()
-	place(300, 280)
+	place(180, 280)
 	await wait(0.2)
 	await tap("attack", 0.03)
 	Input.action_press("umbrella")
@@ -483,6 +484,253 @@ func test_gust_carries_an_open_umbrella() -> void:
 		top = minf(top, duck.global_position.y)
 	check("the heron's own wind lifts you", top < 215.0, top)
 	check("without turning the umbrella inside out", not duck.umbrella.flipped)
+
+
+# --------------------------------------------------------------------------- Empty Windows
+
+func enter_street(x: float, y: float, keep_mobs := false) -> void:
+	await _fresh("res://scenes/long_street.tscn")
+	if not keep_mobs:
+		for m in get_nodes_in_group("mobs"):
+			m.free()
+	place(x, y)
+	duck.food = 6
+	await wait(0.1)
+
+
+func test_street_road_opens_after_the_heron() -> void:
+	no_heron()
+	place(1562, 298)
+	await wait(0.2)
+	press_event("aim_up")
+	await wait(1.2)
+	check("the road stays shut while the heron is there", current_scene.name == "TestRoom", current_scene.name)
+	game.done["heron"] = true
+	press_event("aim_up")
+	for i in 900:
+		await process_frame
+		if current_scene and current_scene.name == "LongStreet":
+			break
+	check("then it leads to the city", current_scene.name == "LongStreet", current_scene.name)
+	room = current_scene
+	duck = room.duck
+	await wait(0.5)
+	check("you arrive at the road block", duck.global_position.x < 90.0 and duck.on_floor, duck.global_position)
+	press_event("aim_up")
+	for i in 900:
+		await process_frame
+		if current_scene and current_scene.name == "TestRoom":
+			break
+	room = current_scene
+	duck = room.duck
+	await wait(0.4)
+	check("and the way back works, with the heron gone", absf(duck.global_position.x - 1562.0) < 12.0 and room.heron == null, duck.global_position)
+
+
+func test_glide_carries_you_far() -> void:
+	await enter_street(1790, -500)
+	for w in get_nodes_in_group("wind"):
+		w.free()
+	Input.action_press("umbrella")
+	Input.action_press("move_right")
+	await wait(0.7)
+	var from: Vector2 = duck.global_position
+	await wait(1.5)
+	var gone: Vector2 = duck.global_position - from
+	check("a glide goes at least twice as far as it falls", gone.x > gone.y * 1.9 and gone.y > 60.0, gone)
+	Input.action_release("move_right")
+	await wait(1.0)
+	check("letting go still hovers gently", duck.velocity.y > 40.0 and duck.velocity.y < 80.0, duck.velocity)
+
+
+func test_street_warm_air_reaches_every_window() -> void:
+	# From the pavement, straight up: where, and how high you have to get.
+	for c: Vector2 in [Vector2(560, 50), Vector2(1206, 40), Vector2(1880, -170), Vector2(3344, -170)]:
+		await enter_street(c.x, 298)
+		Input.action_press("umbrella")
+		var top := 400.0
+		for i in 840:
+			await physics_frame
+			top = minf(top, duck.global_position.y)
+			if top < c.y:
+				break
+		check("warm air at %d lifts you to %d" % [c.x, c.y], top < c.y, top)
+
+
+func test_street_warm_air_never_breaks_the_umbrella() -> void:
+	var flips := 0
+	for x: float in [560.0, 1206.0, 1880.0, 2520.0, 2700.0, 3344.0]:
+		for speed: Vector2 in [Vector2(0, 0), Vector2(0, 260), Vector2(150, 90)]:
+			await enter_street(x - speed.x * 0.3, 40)
+			duck.velocity = speed
+			Input.action_press("umbrella")
+			if speed.x > 0.0:
+				Input.action_press("move_right")
+			for i in 200:
+				await physics_frame
+				if duck.umbrella.flipped:
+					flips += 1
+					break
+	check("however you fall into warm air, the umbrella holds", flips == 0, flips)
+
+
+func test_street_air_that_breathes() -> void:
+	await enter_street(2520, 298)
+	var air: Node2D = null
+	for w in get_nodes_in_group("wind"):
+		if w.breath != Vector2.ZERO and absf(w.global_position.x + 50.0 - 2520.0) < 5.0:
+			air = w
+	var low := 1.0
+	var high := 0.0
+	for i in 720:
+		await physics_frame
+		low = minf(low, air.strength)
+		high = maxf(high, air.strength)
+	check("some warm air comes and goes", low < 0.05 and high > 0.95, [low, high])
+
+
+func test_street_house_opens_when_you_enter() -> void:
+	await enter_street(560, 298)
+	var house: Node2D = room.get_node("HouseA")
+	await wait(0.6)
+	check("from the street you see the front", house.shown == 1.0, house.shown)
+	place(760, 108)
+	await wait(0.8)
+	check("inside, the front is gone", house.shown == 0.0 and duck.on_floor, [house.shown, duck.global_position])
+	place(560, 298)
+	await wait(0.9)
+	check("and it comes back when you leave", house.shown == 1.0, house.shown)
+
+
+func test_street_walls_and_furniture() -> void:
+	await enter_street(1000, 298)
+	place(600, 298)
+	Input.action_press("move_right")
+	await wait(1.0)
+	Input.action_release("move_right")
+	check("you can't walk through a wall", duck.global_position.x < 640.0, duck.global_position.x)
+	place(780, 20)
+	await wait(0.8)
+	check("you can stand on the table", absf(duck.global_position.y - 54.0) < 2.0, duck.global_position.y)
+	Input.action_press("aim_down")
+	await tap("jump")
+	await wait(0.5)
+	check("and drop through it", absf(duck.global_position.y - 110.0) < 2.0, duck.global_position.y)
+
+
+func test_street_tree_is_a_staircase() -> void:
+	# Every limb must be a normal jump from the one before it, all the way to the roof.
+	var last := 0.0
+	var side := 0
+	var ok := true
+	for l: Array in Furniture.LIMBS:
+		if int(l[0]) / 190 != int(last) / 190:
+			last = int(l[0]) / 190 * 190.0
+		ok = ok and l[0] - last <= 42.0
+		last = l[0]
+		side = l[1]
+	check("no limb is higher than a jump", ok)
+	await enter_street(1500, 298)
+	for l: Array in Furniture.LIMBS:
+		var y: float = 300.0 - l[0]
+		place(1530 + l[1] * 50.0, y - 12.0)
+		await wait(0.3)
+		if absf(duck.global_position.y - y) > 2.0:
+			ok = false
+	check("you can stand on every one", ok, duck.global_position)
+
+
+func rat_and_duck(gap: float, face_it := true) -> Node2D:
+	await enter_street(300, 298, true)
+	for m in get_nodes_in_group("mobs"):
+		if m.name != "CapRat":
+			m.free()
+	var rat: Node2D = room.get_node("CapRat")
+	rat.global_position = Vector2(300 + gap, 299)
+	rat.facing = -1 if face_it else 1
+	rat._time = 1.5
+	duck.face(1)
+	return rat
+
+
+func test_rat_cap_stops_a_hit_from_the_front() -> void:
+	var rat := await rat_and_duck(28.0)
+	rat.go(rat.M.GUARD)
+	rat._wait = 9.0
+	await tap("attack", 0.03)
+	await wait(0.25)
+	check("the cap takes the blow", rat.hp == rat.max_hp and rat.cap_on, rat.hp)
+	rat = await rat_and_duck(28.0, false)
+	rat._wait = 9.0
+	await tap("attack", 0.03)
+	await wait(0.06)
+	check("from behind it hurts", rat.hp < rat.max_hp, rat.hp)
+
+
+func test_rat_loses_its_cap_to_a_bloom() -> void:
+	var rat := await rat_and_duck(30.0)
+	rat.go(rat.M.GUARD)
+	rat._wait = 9.0
+	await tap("umbrella", 0.2)
+	check("a bloom blows the cap off", not rat.cap_on and rat.mood == rat.M.BARE)
+	check("a naked rat can't hurt you", rat.touch_at(rat.center(), 5.0) == Vector2.INF)
+	place(120, 298)
+	for i in 900:
+		await physics_frame
+		if rat.cap_on:
+			break
+	check("and it runs back to get it", rat.cap_on, [rat.global_position, rat.cap_at])
+
+
+func test_rat_bash_can_be_parried() -> void:
+	var rat := await rat_and_duck(70.0)
+	rat.go(rat.M.TAP)
+	for i in 400:
+		await physics_frame
+		if rat.mood == rat.M.BASH and rat.global_position.x - duck.global_position.x < 34.0:
+			break
+	Input.action_press("umbrella")
+	await wait(0.25)
+	check("a parry costs the rat its cap and you nothing", not rat.cap_on and duck.hp == 5, [rat.cap_on, duck.hp])
+
+
+func test_rat_cap_throws_you_high() -> void:
+	var rat := await rat_and_duck(0.0)
+	rat._wait = 9.0
+	place(rat.global_position.x, 250)
+	Input.action_press("aim_down")
+	await tap("attack", 0.03)
+	var top := 0.0
+	for i in 60:
+		await physics_frame
+		top = minf(top, duck.velocity.y)
+	check("coming down on the cap throws you up", top < -360.0, top)
+	check("and never costs an egg", duck.hp == 5, duck.hp)
+
+
+func test_street_random_buttons_never_break_it() -> void:
+	var lost := 0
+	var broken := 0
+	for start: Vector2 in [Vector2(300, 298), Vector2(900, 108), Vector2(1500, 298), Vector2(2200, 140), Vector2(3000, 108), Vector2(3400, 298)]:
+		await enter_street(start.x, start.y, true)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(start.x)
+		for i in 1100:
+			if rng.randf() < 0.09:
+				var a: String = ACTIONS[rng.randi() % ACTIONS.size()]
+				if Input.is_action_pressed(a):
+					Input.action_release(a)
+				else:
+					Input.action_press(a)
+			await physics_frame
+			paused = false
+			var p: Vector2 = duck.global_position
+			if not p.is_finite() or not is_finite(duck.umbrella.angle):
+				broken += 1
+			if p.x < -2.0 or p.x > 3702.0 or p.y > 306.0 or p.y < -900.0:
+				lost += 1
+	check("the numbers stay sane in the street", broken == 0, broken)
+	check("the duck never falls out of the street", lost == 0, lost)
 
 
 # --------------------------------------------------------------------------- The Long Throat
