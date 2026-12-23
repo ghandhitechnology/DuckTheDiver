@@ -79,7 +79,7 @@ static func label(on: CanvasItem, at: Vector2, text: String, color: Color, font:
 func show_note(text: String, signed_by: String, picture: Texture2D = null) -> void:
 	_picture = picture
 	_note = text
-	_signed = signed_by
+	_signed = "- " + signed_by.trim_prefix("- ") if signed_by != "" else ""
 	_note_open = true
 	_note_t = 0.0
 	get_tree().paused = true
