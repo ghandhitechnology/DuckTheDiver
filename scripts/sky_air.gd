@@ -40,23 +40,24 @@ func settle(room: Node, mood: String) -> void:
 			var m := ShaderMaterial.new()
 			_overlay(r, m, LIGHT, -8 if n.only_front else 19)
 			r.size = Vector2(n.width, n.height())
-			m.set_shader_parameter("glow", 0.15)
+			m.set_shader_parameter("glow", 0.19)
 			_fronts.append([n, r, m])
 	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	_screen(_copy, 19)
 	_overlay(_wet, _wet_paint, preload("res://shaders/sky_wet.gdshader"), 19)
 	_overlay(_light, _light_paint, LIGHT, 19)
 	_light.size = Vector2(640, 360)
-	var low := mood in ["street", "yard", "stop"]
-	_swarm("dust", 70, Color("#ffe0c4"), 60)
-	_swarm("leaf", 34 if mood != "inside" else 10, Color(1, 1, 1, 0.85), 60)
-	_swarm("seed", 16 if mood != "inside" else 5, Color("#d8c8bc", 0.7), 60)
-	if low:
-		_swarm("firefly", 16 if mood != "yard" else 30, Color("#d3df86"), 17)
-	if mood != "inside":
+	var low := mood in ["street", "yard", "stop", "after"]
+	var out := mood != "inside"
+	_swarm("dust", 70 if out else 26, Color("#ffe0c4"), 60)
+	if out:
+		_swarm("leaf", 34, Color(1, 1, 1, 0.85), 60)
+		_swarm("seed", 16, Color("#d8c8bc", 0.7), 60)
 		_swarm("rain", 150, Color("#aebfd2", 0.42), 60, 1.15)
 		_swarms["rain_mid"] = SkySwarm.make("rain", 220, Color("#93a5bd", 0.34), 0.8)
 		_screen(_swarms["rain_mid"], -9)
+	if low:
+		_swarm("firefly", 16 if mood != "yard" else 30, Color("#d3df86"), 17)
 
 
 func _screen(n: CanvasItem, z: int) -> void:
@@ -88,15 +89,15 @@ func follow(corner: Vector2, dt: float) -> void:
 	indoors = move_toward(indoors, goal, dt * 2.5)
 	var out := 1.0 - indoors
 	_swarms["dust"].many((1.0 - storm) * (0.6 + 0.4 * _light_now()))
-	_swarms["leaf"].many((0.55 + 0.45 * storm) * (0.35 + 0.65 * out))
-	_swarms["seed"].many((1.0 - storm) * (0.4 + 0.6 * out))
+	if _swarms.has("leaf"):
+		_swarms["leaf"].many((0.55 + 0.45 * storm) * (0.35 + 0.65 * out))
+		_swarms["seed"].many((1.0 - storm) * (0.4 + 0.6 * out))
+		_swarms["rain"].many(storm * (0.12 + 0.88 * out))
+		_swarms["rain_mid"].many(storm)
 	if _swarms.has("firefly"):
 		_swarms["firefly"].many((1.0 - storm) * (0.3 + 0.7 * out))
 		if not _streets.is_empty():
 			_swarms["firefly"].paint.set_shader_parameter("ground", _streets[0].position.y)
-	if _swarms.has("rain"):
-		_swarms["rain"].many(storm * (0.12 + 0.88 * out))
-		_swarms["rain_mid"].many(storm)
 	for k: String in _swarms:
 		_swarms[k].follow(corner, _gone)
 	var sun := _light_now()

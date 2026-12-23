@@ -9,19 +9,21 @@ extends Node2D
 ## A room picks one of the moods, or leaves it on "auto" and gets the one that suits its name.
 
 ## The layers from back to front: painting, speed sideways and up, where the painting starts at the
-## street, colours, how much air is in front of it, and where its mist begins, ends, and how thick it is.
+## street, its first row that isn't empty, colours, how much air is in front of it, and where its mist
+## begins, ends, and how thick it is.
 const LAYERS := {
 	"plant": {"art": preload("res://art/sky_plant.png"), "speed": Vector2(0.03, 0.035), "at": Vector2(206, -8), "tones": "town", "air": 0.2, "mist": Vector3(170, 290, 0.9), "once": true},
 	"far": {"art": preload("res://art/city_far.png"), "speed": Vector2(0.05, 0.05), "at": Vector2(-40, 164), "tones": "town", "air": 0.3, "mist": Vector3(40, 150, 0.6)},
-	"sea": {"art": preload("res://art/city_sea.png"), "speed": Vector2(0.09, 0.09), "at": Vector2(-250, 104), "tones": "town", "air": 0.16, "mist": Vector3(70, 210, 0.62)},
-	"mid": {"art": preload("res://art/city_mid.png"), "speed": Vector2(0.16, 0.16), "at": Vector2(-300, -70), "tones": "town", "air": 0.0, "mist": Vector3(230, 470, 0.7)},
+	"sea": {"art": preload("res://art/city_sea.png"), "speed": Vector2(0.09, 0.09), "at": Vector2(-250, 104), "top": 47, "tones": "town", "air": 0.16, "mist": Vector3(70, 210, 0.62)},
+	"mid": {"art": preload("res://art/city_mid.png"), "speed": Vector2(0.16, 0.16), "at": Vector2(-300, -70), "top": 76, "tones": "town", "air": 0.0, "mist": Vector3(230, 470, 0.7)},
 	"stop": {"art": preload("res://art/city_stop.png"), "speed": Vector2(0.1, 0.1), "at": Vector2(-30, 108), "tones": "town", "air": 0.1, "mist": Vector3(90, 250, 0.4)},
-	"verge": {"art": preload("res://art/city_verge.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-60, 32), "tones": "near", "air": 0.0, "mist": Vector3(200, 300, 0.4)},
-	"yard": {"art": preload("res://art/city_yard.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-230, -44), "tones": "near", "air": 0.0, "mist": Vector3(260, 440, 0.45)},
-	"near": {"art": preload("res://art/city_near.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-120, -56), "tones": "near", "air": 0.0, "mist": Vector3(290, 440, 0.45)},
+	"verge": {"art": preload("res://art/city_verge.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-60, 32), "top": 58, "tones": "near", "air": 0.0, "mist": Vector3(200, 300, 0.4)},
+	"yard": {"art": preload("res://art/city_yard.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-230, -44), "top": 110, "tones": "near", "air": 0.0, "mist": Vector3(260, 440, 0.45)},
+	"near": {"art": preload("res://art/city_near.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-120, -56), "top": 150, "tones": "near", "air": 0.0, "mist": Vector3(290, 440, 0.45)},
 }
 ## What you see from where. lift: how high above the street the room is. wind: how hard it blows.
-## cover: how much of the sky is closed. banks: how many of the low clouds are left. cloud: how far the great cloud has moved out of the way.
+## cover: how much of the sky is closed. banks: how many of the low clouds are left. cloud: how far the
+## great cloud has moved out of the way.
 const MOODS := {
 	"street": {"layers": ["plant", "far", "sea", "mid", "near"], "lift": 0.0, "wind": 1.0},
 	"high": {"layers": ["plant", "far", "sea", "mid"], "lift": 260.0, "wind": 2.4, "cover": 0.3, "cloud": 190.0},
@@ -31,6 +33,8 @@ const MOODS := {
 }
 const ROOMS := {"washing_lines": "high", "playground": "yard", "last_stop": "stop", "stairwell": "inside",
 	"radio_flat": "inside", "supermarket": "inside", "school": "inside"}
+## Rooms in or right beside the house with the lit window. From there you can't see it far away as well.
+const AT_HOME := ["washing_lines", "stairwell", "radio_flat"]
 
 const AIR := preload("res://art/sky_air.png")
 const STARS := preload("res://art/sky_stars.png")
@@ -75,7 +79,6 @@ var _clouds: Array[ShaderMaterial] = []
 var _town := {}
 var _plume: ShaderMaterial
 var _rain: ColorRect
-var _tops := {}  ## The highest painted row of every layer.
 var _far_life: Node2D
 var _lives: Array[Node2D] = []
 var _real: Array[Node] = []  ## The lit window itself, if it is in this room.
@@ -103,8 +106,11 @@ var _haze: Vector3
 
 func _ready() -> void:
 	z_index = -100
+	var room := owner.scene_file_path.get_file().get_basename() if owner else ""
 	if mood == "auto":
-		mood = ROOMS.get(owner.scene_file_path.get_file().get_basename() if owner else "", "street")
+		mood = ROOMS.get(room, "street")
+	if room in AT_HOME:
+		lit = Vector2(-1, -1)
 	if mood == "after" or Game.done.has("good_boy"):
 		after = 1.0
 	_rule = MOODS.get(mood, MOODS["street"])
@@ -123,7 +129,7 @@ func _ready() -> void:
 	_cloud(TOWER, false, 0.9, 5.6)
 	_plume = _sheet(PLUME)
 	for l: String in _rule.layers:
-		if LAYERS[l].speed.x > 0.05 and _into == _far_view:  # From here on everything moves too much to be a still.
+		if LAYERS[l].speed.x > 0.05 and _into == _far_view:  # From here on it moves too much to be a still.
 			_into = self
 			_rain = _sheet(RAIN).get_meta("on")
 			add_child(_lone)
@@ -182,7 +188,6 @@ func _layer(l: String) -> void:
 	m.set_shader_parameter("mist_low", d.mist.y)
 	m.set_shader_parameter("wind", _rule.wind)
 	_town[l] = m
-	_tops[l] = float(d.top) if d.has("top") else 0.0
 
 
 ## Something small that is drawn anew all the time: windows, wheels, curtains.
@@ -222,7 +227,8 @@ func _paint() -> void:
 	for i in _clouds.size():
 		_clouds[i].set_shader_parameter("cloud", cloud)
 		_clouds[i].set_shader_parameter("lit", [4.4, 5.6, 5.4][i] * lerpf(1.0, 0.55, storm))
-		_clouds[i].set_shader_parameter("solid", lerpf(1.0, [0.75, 0.9, 0.55][i], after * (1.0 - storm)) * lerpf(_rule.get("banks", 1.0) if i != 1 else 1.0, 1.0, storm))
+		var left: float = 1.0 if i == 1 else _rule.get("banks", 1.0)
+		_clouds[i].set_shader_parameter("solid", lerpf(1.0, [0.75, 0.9, 0.55][i], after * (1.0 - storm)) * lerpf(left, 1.0, storm))
 	_plume.set_shader_parameter("color", wrong)
 	_plume.set_shader_parameter("strength", lerpf(1.0, 0.3, after))
 	for l: String in _town:
@@ -273,7 +279,8 @@ func follow(corner: Vector2, dt: float) -> void:
 	_sky.set_shader_parameter("moon", Vector2(536.0 - corner.x * 0.01, -70.0 + climb * 0.17).round())
 	_sky.set_shader_parameter("tear", Vector3(tear_x, 84.0, tear))
 	for i in _clouds.size():
-		var at: Vector2 = [Vector2(corner.x * 0.012 + _drift * 1500.0, -40.0 + climb * 0.012), Vector2(corner.x * 0.016 + 372.0 + _rule.get("cloud", 0.0) - 40.0 * sin(_drift * 2.0), 6.0 - climb * 0.026),
+		var at: Vector2 = [Vector2(corner.x * 0.012 + _drift * 1500.0, -40.0 + climb * 0.012),
+				Vector2(corner.x * 0.016 + 372.0 + _rule.get("cloud", 0.0) - 40.0 * sin(_drift * 2.0), 6.0 - climb * 0.026),
 				Vector2(corner.x * 0.034 + _drift * 3400.0 + 500.0, -132.0 - climb * 0.03)][i]
 		_clouds[i].set_shader_parameter("scroll", at.floor())
 		_clouds[i].set_shader_parameter("flash", flash)
@@ -290,7 +297,7 @@ func follow(corner: Vector2, dt: float) -> void:
 		m.set_shader_parameter("sun_x", sun.x)
 		if d.speed.x > 0.05:  # The empty air above the roofs costs nothing.
 			var r: ColorRect = m.get_meta("on")
-			var top := clampf(_tops[l] - _scroll(l, corner).y, 0.0, 360.0)
+			var top := clampf(d.get("top", 0.0) - _scroll(l, corner).y, 0.0, 360.0)
 			r.visible = top < 360.0
 			if r.position.y != top:
 				r.position.y = top
@@ -321,7 +328,7 @@ func _fly(corner: Vector2, climb: float, dt: float) -> void:
 		_flock_wait = randf_range(34.0, 70.0)
 		_flock_age = 0.0
 		_flock_from = corner.x * 0.16 + randf_range(360.0, 600.0)
-		birds_rose.emit(corner + Vector2(_flock_from - corner.x * 0.16, 60.0))
+		birds_rose.emit(Vector2(corner.x * 0.84 + _flock_from, corner.y + 60.0))
 	_flock.visible = _flock_age < 30.0
 	if _flock.visible:
 		_flock.paint.set_shader_parameter("age", _flock_age)
