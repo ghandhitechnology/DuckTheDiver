@@ -269,6 +269,11 @@ def hot(x, y, radius=150.0, power=1.0):
     node("HotSpot", "Node2D", "hot_spot", position=(x, y), radius=float(radius), power=power)
 
 
+def horn(x, y, post=30):
+    """The siren on its post. It turns while it sounds. For roofs and towers. y is the foot of the post."""
+    node("Horn", "Node2D", "siren_horn", position=(x, y), post=float(post))
+
+
 # --------------------------------------------------------------------------- the end
 
 def finish(file, start, bounds, room="city_room", place="EMPTY WINDOWS", look_up=58.0, arena=None, wall=None, **props):

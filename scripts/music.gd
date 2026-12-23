@@ -154,12 +154,14 @@ static func exists(piece: String) -> bool:
 	return piece != "" and ResourceLoader.exists(DIR + piece + ".ogg")
 
 
-## Every room calls this. "" is silence, which is a choice too.
-func enter(piece: String) -> void:
+## Every room calls this. "" is silence, which is a choice too. The siren of the swamp calls it as well, first
+## with "", then with its own loop, then with what the room had: whatever comes back while it still rings goes
+## on where it was, so walking into the next room in the middle of it can't be heard.
+func enter(piece: String, seconds := 3.0) -> void:
 	_asked = true
 	place = piece
 	_calm()
-	_room_music(3.0)
+	_room_music(seconds)
 
 
 func boss(id: String) -> void:
