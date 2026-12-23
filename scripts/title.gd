@@ -28,9 +28,8 @@ func _ready() -> void:
 	duck.face(-1)
 	_flock()
 	_main()
+	Music.enter("title")
 	if not Game.muted:
-		$Music.stream = Game.loop("title_theme")
-		$Music.play()
 		$Wind.stream = Game.loop("wind")
 		$Wind.play()
 
@@ -71,6 +70,7 @@ func _new_game() -> void:
 func _leave(then: Callable) -> void:
 	if _going == 0.0:
 		_going = 0.01
+		Music.enter("")
 		_then = then
 
 
@@ -84,7 +84,6 @@ func _process(dt: float) -> void:
 	if _going > 0.0:
 		_going += dt * 1.4
 		_menu.shown = maxf(0.0, 1.0 - _going * 2.0)
-		$Music.volume_db = lerpf(-9.0, -50.0, minf(1.0, _going))
 		if _going > 1.25:
 			_going = -99.0
 			_then.call()

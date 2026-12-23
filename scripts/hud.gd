@@ -25,6 +25,7 @@ var _boss_hp := 0.0
 var _boss_shake := 0.0
 var _place := ""
 var _place_t := 99.0
+var _place_sub := ""
 var _black := 0.0
 var _black_goal := 0.0
 var _title := ""
@@ -92,7 +93,14 @@ func title_card(boss: String, line: String) -> void:
 ## The duck's name for a place, letter by letter.
 func place_card(place: String) -> void:
 	_place = place
+	_place_sub = ""
 	_place_t = -0.9
+
+
+## The end of a chapter: like the name of a place, with a quiet line under it.
+func chapter_card(title: String, line: String) -> void:
+	place_card(title)
+	_place_sub = line
 
 
 ## Fades the whole screen to black (1) or back again (0).
@@ -141,14 +149,14 @@ func _draw_view() -> void:
 			label(view, hint.get_global_transform_with_canvas().origin, keys(hint.text), Color(1.0, 0.97, 0.86, hint.shown))
 	if _title_t < 2.9:
 		_draw_title()
-	for i in Duckling.MAX_HP:
+	for i in duck.max_hp():
 		_egg(Vector2(15 + i * 13, 16), i < duck.hp, _hp_pop if i == duck.hp else 0.0)
 	for i in Duckling.MAX_FOOD:
 		_seed(Vector2(12 + i * 7, 31), i < duck.food, _food_pop if i == duck.food - 1 else 0.0, duck.sick)
 	# Energy stored in the umbrella.
 	if duck.umbrella.tension > 0:
 		for i in 3:
-			var p := Vector2(86 + i * 7, 16)
+			var p := Vector2(21 + duck.max_hp() * 13 + i * 7, 16)
 			view.draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), Color("#0a1a22"))
 			view.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color("#ffcf4a") if i < duck.umbrella.tension else Color("#31525a"))
 	_draw_boss()
@@ -182,6 +190,8 @@ func _draw_place() -> void:
 		x += small.get_string_size(_place[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + GAP
 	var line := (wide * 0.5 + 24.0) * smoothstep(0.5, 1.9, _place_t)
 	view.draw_rect(Rect2(roundf(320.0 - line), 128, roundf(line * 2.0), 1), Color(0.95, 0.95, 0.88, 0.5 * out))
+	if _place_sub != "":
+		label(view, Vector2(320, 144), _place_sub, Color(1.0, 0.84, 0.56, smoothstep(1.4, 2.2, _place_t) * out))
 
 
 func _draw_title() -> void:
@@ -257,6 +267,10 @@ func _draw_use(duck: Duckling) -> void:
 		var held: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, 16))
 		label(view, held, keys("{dash}  TEAR FREE"), Color("#ffcf7a"))
 		return
+	if duck.state == Duckling.S.TUG and duck.pull < 0.1 and duck.state_t > 0.6 and duck.umbrella.hooking:
+		var hooked: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, -44))
+		label(view, hooked, "< PULL" if duck.facing > 0 else "PULL >", Color("#ffcf7a"))
+		return
 	if room == null or duck.state != Duckling.S.FREE:
 		return
 	if duck.umbrella.flipped:
@@ -284,13 +298,16 @@ func _draw_note() -> void:
 		return
 	var lines := _note.split("\n")
 	var h := 62.0 + lines.size() * 17.0
-	var r := Rect2(174, roundf(180 - h / 2 + (1.0 - f) * 24.0), 292, h)
+	var wide := 292.0
+	for l in lines:  # The paper is as wide as the longest line.
+		wide = maxf(wide, body.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40.0)
+	var r := Rect2(roundf(320 - wide / 2), roundf(180 - h / 2 + (1.0 - f) * 24.0), roundf(wide), h)
 	view.draw_rect(Rect2(r.position + Vector2(4, 5), r.size), Color(0, 0, 0, 0.4 * f))
 	view.draw_rect(r, Color("#e9dfc2", f))
 	view.draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), Color("#fbf5de", f))
 	view.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 3), Vector2(r.size.x, 3)), Color("#b9ac88", f))
-	view.draw_circle(r.position + Vector2(248, h - 26), 15.0, Color("#d2c197", f))
-	view.draw_circle(r.position + Vector2(248, h - 26), 12.0, Color("#e3d7b5", f))
+	view.draw_circle(r.position + Vector2(r.size.x - 44, h - 26), 15.0, Color("#d2c197", f))
+	view.draw_circle(r.position + Vector2(r.size.x - 44, h - 26), 12.0, Color("#e3d7b5", f))
 	for i in lines.size():
 		view.draw_string(body, r.position + Vector2(20, 30 + i * 17), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#2d3a40", f))
 	view.draw_string(body, r.position + Vector2(20, h - 16), _signed, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#8a4a3c", f))

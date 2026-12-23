@@ -61,6 +61,15 @@ var boat := false  ## Upside down on the water with the duck inside.
 var air_load := 0.0  ## Set by the duck: the air pushing into the canopy.
 
 var seized := false  ## Something is holding it shut.
+var lift := LIFT  ## A bigger bird gets a little more out of both of these.
+var slip := SLIP
+
+# --- The tug: the umbrella slides forwards through the wing until its handle hooks on something.
+const HOOK_TIME := 0.12
+var hooking := false
+var hook := 0.0  ## 0 is held as usual, 1 is hooked on.
+var hook_at := Vector2.ZERO  ## What the handle holds on to, in this node's own space.
+var strain := 0.0  ## 0 to 1: how hard it is being pulled. The shaft trembles.
 
 var _driven := false  ## A swing is moving it by hand this step.
 var _armed := false
@@ -108,6 +117,7 @@ func pop() -> void:
 func step(dt: float) -> void:
 	_time += dt
 	_since_block += dt
+	hook = move_toward(hook, 1.0 if hooking else 0.0, dt / HOOK_TIME)
 	var target := 1.0 if wants_open else -0.16 * coil
 	if _driven and not wants_open:  # Loose cloth billows when it is swung.
 		target = 0.17 * clampf(absf(angle_vel) / 24.0, 0.0, 1.0)
@@ -227,10 +237,10 @@ func catch_air(velocity: Vector2, wind: Vector2, normal: Vector2, dt: float, eas
 	var into := rel.dot(normal)
 	var along := rel - normal * into
 	# Solved so that one step can never overshoot, however fast the air is.
-	var grip := CATCH * a * (1.0 + LIFT * minf(along.length(), LIFT_LIMIT) * 0.01 if into > 0.0 else OUTER_SIDE)
+	var grip := CATCH * a * (1.0 + lift * minf(along.length(), LIFT_LIMIT) * 0.01 if into > 0.0 else OUTER_SIDE)
 	air_load = into * absf(into) if into < SAFE_WIND else pow(maxf(SAFE_WIND, minf(into, -velocity.dot(normal))), 2.0)
 	velocity += normal * (into - into / (1.0 + grip * absf(into) * dt))
-	velocity += along - along / (1.0 + SLIP * a * along.length() * dt)
+	velocity += along - along / (1.0 + slip * a * along.length() * dt)
 	return velocity
 
 
@@ -274,7 +284,7 @@ func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool, on: 
 	var torn := i == 6
 	# Light comes from above, a little to one side.
 	var facing_light := (n * 0.55 + side * cos(phi) * 0.75).dot(Vector2(0.35, -0.94))
-	var tone := clampi(int(1.6 + facing_light * 1.7), 0, 2)
+	var tone := clampi(int(1.6 + facing_light * 1.7 + hook), 0, 2)  # Hooked on, its bright side is up.
 	var parts: Array[float] = [0.0, 0.5, 0.78 if torn else 1.0]
 	for b in 2:
 		var a0 := _rib_point(i, parts[b], n, side, apex)
@@ -312,12 +322,22 @@ func _draw() -> void:
 	# The handle stays in the duck's wing. A long thrust stretches the shaft instead.
 	var base := n * minf(extend, 4.0)
 	var apex := n * (SHAFT + extend)
+	if hook > 0.0:
+		var f := smoothstep(0.0, 1.0, hook)
+		var far := base.lerp(hook_at, f)
+		n = Vector2.from_angle(lerp_angle(angle, (-hook_at).angle(), f))
+		side = n.orthogonal()
+		# However far away it is, it ends in the wing.
+		base = far
+		apex = (n * SHAFT).lerp(n * 3.5, f) + side * sin(_time * 71.0) * 0.7 * strain * f
 	for i in RIBS:
 		if not boat and sin(spin + (i + 0.5) * TAU / RIBS) < 0.0:
 			_panel(i, n, side, apex, not flipped)
 	# Handle: a hook, a grip, a thin shaft and a blunt metal point.
 	var grip := Color("#33434c")
-	if open > 0.3 or extend > 1.0:  # Tucked under the wing when it is just being carried.
+	if hook > 0.0:
+		_draw_hook(base, n, side)
+	elif open > 0.3 or extend > 1.0:  # Tucked under the wing when it is just being carried.
 		var hook := base - n * 4.0
 		draw_line(hook, hook - side * 3.0 - n * 1.5, grip, 2.0)
 		draw_line(hook - side * 4.0 - n * 0.5, hook - side * 4.0 + n * 2.0, grip, 2.0)
@@ -333,3 +353,17 @@ func _draw() -> void:
 			var hot := Color("#fff2b0") if (int(_time * 24.0) + i) % 3 else Color("#ffb52e")
 			if i % 3 < tension:
 				draw_rect(Rect2(p.round() - Vector2.ONE, Vector2(2, 2)), hot)
+
+
+## The curved handle, turned forwards. Its open end is what holds on to things.
+func _draw_hook(base: Vector2, n: Vector2, side: Vector2) -> void:
+	var up := side if side.y < 0.0 else -side
+	var wood := Color("#5d7079")
+	var bend := base + n * 3.0
+	draw_line(bend + n * 6.0, bend + up * 3.0 + n * 1.0, wood, 2.0)
+	var last := bend + up * 3.0 + n
+	for i in 5:  # Over the top and down on the far side.
+		var a := i / 4.0 * PI
+		var p := bend + up * (3.0 * cos(a)) - n * (4.6 * sin(a) - 1.0)
+		draw_line(last, p, wood if i < 3 else wood.lightened(0.2), 2.0)
+		last = p

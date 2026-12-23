@@ -1,11 +1,12 @@
 class_name Duckling
 extends CharacterBody2D
-## The hero, stage one: tiny, light and stubborn.
+## The hero: tiny, light and stubborn. `grown` turns on stage two, half grown: longer legs, a longer
+## neck and a longer reach, but the same body to squeeze through gaps with.
 
 signal learned(text: String, how: String)
 signal died
 
-enum S { FREE, SWING, THRUST, DOWN_STAB, COIL, LUNGE, SPIN, SNAP, FLIPBACK, DASH, DIVE, HURT, EAT, FINISH, REST, DEAD }
+enum S { FREE, SWING, THRUST, DOWN_STAB, COIL, LUNGE, SPIN, SNAP, FLIPBACK, DASH, DIVE, HURT, EAT, FINISH, REST, DEAD, TUG, GROW }
 
 # --- Movement
 const RUN := 122.0
@@ -32,6 +33,20 @@ const HEAL_COST := 3
 ## Everything that goes along from room to room and into a saved game.
 const CARRIED := ["hp", "food", "knows_long_thrust", "knows_tug", "grown"]
 const COIL_TIME := 0.34
+
+# --- Half grown. Everything else stays the way it was.
+const GROWN_JUMP := 343.0
+const GROWN_LIFT := 2.4  ## The umbrella finally has somebody the right size under it,
+const GROWN_SLIP := 0.0098  ## and longer glides are what comes of it.
+const GROWN_REACH := 2.0  ## Longer shaft in every swing and thrust. The wing adds a little more.
+const GROWN_TALL := 2.6  ## How much higher the body sits on its new legs.
+const GROW_TIME := 4.4
+
+# --- Tug
+const TUG_LENGTH := 25.0  ## From the wing to what the handle holds.
+const TUG_RISE := 3.6  ## How quickly a steady pull builds up.
+const TUG_YANK := 1.5  ## A jerk is worth this much more time than a steady pull.
+const TUG_LEASH := 90.0  ## Further away than this it slips off.
 
 ## Every swing starts from wherever the last move left the umbrella, so linked swings are one
 ## unbroken motion.
@@ -74,7 +89,11 @@ var hp := MAX_HP
 var food := 4
 var knows_long_thrust := false
 var knows_tug := false
-var grown := false  ## Stage two: half grown.
+var grown := false:  ## Stage two: half grown.
+	set(v):
+		grown = v
+		if is_node_ready():
+			_fit()
 var respawn_at := Vector2.ZERO
 
 var ix := 0.0
@@ -97,7 +116,20 @@ var sharp := 0.0  ## Seconds left in which a perfect dodge makes the next hit co
 var coil := 0.0
 var last_wind := Vector2.ZERO
 var prey: Node2D
+
+# The tug
 var _tugged: Node2D  ## What the umbrella's handle is hooked on.
+var _tug_way := 1  ## Which side the duck pulls to.
+var _tug_old_ix := 0  ## A direction that was already held when it hooked on.
+var _tug_for := 0.0  ## Seconds it really pulled. Things that held on for long let go harder.
+var _tug_air := 0.0
+var _tug_noise := 0.0
+var _was_ix := 0
+var pull := 0.0  ## 0 to 1: how hard it is pulling.
+var yank := 0.0  ## 1 right after a jerk, then it fades.
+
+var dreaming := false  ## Asleep until something else ends the dream.
+var waking := 0.0  ## 0 to 1 while it grows: legs that are suddenly too long.
 
 var _hit_ids := {}
 var _tick := 0.0
@@ -162,12 +194,33 @@ func _ready() -> void:
 	umbrella.bloomed.connect(_on_bloom)
 	umbrella.flipped_out.connect(_on_flipped_out)
 	rig.scale.x = facing
+	_fit()
+
+
+## Everything that depends on how grown it is.
+func _fit() -> void:
+	umbrella.lift = GROWN_LIFT if grown else Umbrella.LIFT
+	umbrella.slip = GROWN_SLIP if grown else Umbrella.SLIP
+	body.grow_to(1.0 if grown else 0.0, state != S.GROW)
+
+
+func max_hp() -> int:
+	return MAX_HP + (1 if grown else 0)
+
+
+func jump_speed() -> float:
+	return GROWN_JUMP if grown else JUMP
+
+
+## How much higher the body sits than a duckling's.
+func tall() -> float:
+	return GROWN_TALL if grown else 0.0
 
 
 # --------------------------------------------------------------------------- geometry
 
 func center() -> Vector2:
-	return global_position + Vector2(0, -10)
+	return global_position + Vector2(0, -10.0 - tall())
 
 
 ## Where the wing holds the umbrella, in facing space.
@@ -177,6 +230,19 @@ func hand_offset() -> Vector2:
 
 func hand() -> Vector2:
 	return global_position + Vector2(_hand.x * facing, _hand.y)
+
+
+## How far its head has to come down to fit under a low ceiling. The body that bumps into things
+## stayed as small as it was, so growing never closes a way.
+func headroom_missing() -> float:
+	if not grown or not on_floor:
+		return 0.0
+	var from := global_position + Vector2(facing * 2.0, -12.0)
+	var ray := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, -15.0), 1)
+	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or hit.collider.is_in_group("one_way") or (hit.collider is Solid and hit.collider.one_way):
+		return 0.0
+	return 15.0 - (from.y - hit.position.y)
 
 
 func to_world_dir(v: Vector2) -> Vector2:
@@ -204,7 +270,7 @@ func touched_by(a: Vector2, b: Vector2, r: float) -> String:
 			var p := c + side * (k * 0.5 - 1.0)
 			if Game.seg_dist(p, a, b) < r + 4.0:
 				return "canopy"
-	if Game.seg_dist(center(), a, b) < r + 6.5 or Game.seg_dist(center() + Vector2(2 * facing, -8), a, b) < r + 4.5:
+	if Game.seg_dist(center(), a, b) < r + 6.5 or Game.seg_dist(center() + Vector2(2 * facing, -8.0 - tall()), a, b) < r + 4.5:
 		return "body"
 	return ""
 
@@ -248,6 +314,8 @@ func _physics_process(dt: float) -> void:
 		S.FINISH: _finish(dt)
 		S.REST: _rest(dt)
 		S.DEAD: _dead(dt)
+		S.TUG: _tug(dt)
+		S.GROW: _grow(dt)
 
 	_air(dt)
 	_fall_speed = velocity.y
@@ -298,6 +366,8 @@ func gain_flow(amount: float) -> void:
 
 
 func go(s: S) -> void:
+	if state == S.TUG and s != S.TUG:
+		_unhook(false)  # Whatever ends it, it always lets go.
 	state = s
 	state_t = 0.0
 	_phase = 0
@@ -322,8 +392,6 @@ func _free(dt: float) -> void:
 	var open := umbrella.open > 0.35 and not umbrella.flipped
 	if ix != 0.0 and (boating or not (on_floor and open)):
 		face(int(ix))
-	if _tugged:
-		_tug(dt)
 	_walk_control(dt, SHIELD_WALK if (open and on_floor) else 1.0)
 	_umbrella_control()
 	_aim_free()
@@ -336,7 +404,7 @@ func _free(dt: float) -> void:
 	if attack_buf > 0.0:
 		_start_attack()
 		return
-	if on_floor and Input.is_action_pressed("eat") and food >= HEAL_COST and hp < MAX_HP and not open:
+	if on_floor and Input.is_action_pressed("eat") and food >= HEAL_COST and hp < max_hp() and not open:
 		go(S.EAT)
 
 
@@ -497,7 +565,7 @@ func _try_jump() -> void:
 			_wade_off = 0.25
 			_water.splash(global_position.x, 0.8)
 			afloat = false
-		velocity.y = -JUMP
+		velocity.y = -jump_speed()
 		_jumping = true
 		body.squash_vel += Vector2(-5.0, 8.0)
 		Game.sfx("jump", -7.0)
@@ -558,7 +626,7 @@ func _air(dt: float) -> void:
 		velocity.y = minf(velocity.y, lerpf(velocity.y, 24.0, 1.0 - pow(0.001, dt * 3.0)))
 	if afloat and state != S.DASH:
 		var under := global_position.y - _water.surface_at(global_position.x)
-		g = clampf((( BOAT_DEPTH if boating else FLOAT_DEPTH) - under) * 190.0 - velocity.y * 13.0, -1900.0, 1300.0)
+		g = clampf(((BOAT_DEPTH if boating else FLOAT_DEPTH + tall()) - under) * 190.0 - velocity.y * 13.0, -1900.0, 1300.0)
 	velocity.y += g * dt
 
 	last_wind = Game.wind_at(center())
@@ -615,7 +683,7 @@ func _on_bloom(strength: float) -> void:
 		Game.shake(0.12 * strength)
 	if in_air and dir.y > 0.6:
 		if bloom_jump or landed:
-			velocity.y = -JUMP * clampf(0.92 * strength, 0.8, 1.35)
+			velocity.y = -jump_speed() * clampf(0.92 * strength, 0.8, 1.35)
 			bloom_jump = false
 			_jumping = false
 			Game.fx.dust(at + Vector2(0, 8), 6)
@@ -735,7 +803,7 @@ func _swing(dt: float) -> void:
 		var start := deg_to_rad(_cut.from) if _whip > 0.0 else _turn_from
 		at = start + _turn * _ease(part, _cut.has("wheel"))
 	umbrella.drive(at, dt)
-	umbrella.extend = _cut.reach * sqrt(sin(clampf(part * 1.05, 0.0, 1.0) * PI)) if part > 0.0 else 0.0
+	umbrella.extend = (_cut.reach + (GROWN_REACH if grown else 0.0)) * sqrt(sin(clampf(part * 1.05, 0.0, 1.0) * PI)) if part > 0.0 else 0.0
 
 	if _cut.has("wheel") and part > 0.5 and _phase == 0:
 		_phase = 1  # Second time round.
@@ -816,7 +884,7 @@ func _hold_back(speed: float, gap: float) -> float:
 		return speed
 	if gap < 13.0:
 		return minf(speed, -85.0)
-	return minf(speed, maxf(0.0, (gap - ARM) * 14.0))
+	return minf(speed, maxf(0.0, (gap - ARM - tall()) * 14.0))
 
 
 ## The end of a chain: a long lunge on the point, and the canopy pops open against the target.
@@ -845,7 +913,7 @@ func _thrust(dt: float) -> void:
 			Game.sfx("dash", -4.0, 0.03, 1.15)
 			Game.fx.stab(self, lift, 46.0 + (13.0 if knows_long_thrust else 0.0), true)
 	else:
-		umbrella.extend = move_toward(umbrella.extend, 16.0 + (13.0 if knows_long_thrust else 0.0), dt * 900.0) if _u < 0.75 else umbrella.extend
+		umbrella.extend = move_toward(umbrella.extend, 16.0 + (13.0 if knows_long_thrust else 0.0) + (GROWN_REACH if grown else 0.0), dt * 900.0) if _u < 0.75 else umbrella.extend
 		velocity.x = move_toward(velocity.x, facing * (60.0 if _hit_landed else 90.0), 1500.0 * dt)
 		velocity.x = facing * _hold_back(velocity.x * facing, _target().x)
 		if _u < 0.6:
@@ -1169,7 +1237,7 @@ func _finish(_dt: float) -> void:
 		# Leap in.
 		if dir != 0.0:
 			face(int(dir))
-		var goal := weak + Vector2(-facing * 27.0, 9.0)
+		var goal := weak + Vector2(-facing * (27.0 + tall()), 9.0 + tall())
 		var left := maxf(0.02, 0.17 - state_t)
 		velocity = (goal - global_position) / left * 0.6
 		umbrella.aim = deg_to_rad(-6.0)
@@ -1225,7 +1293,7 @@ func _finish(_dt: float) -> void:
 ## attack: dir (Vector2), damage (int), force (float), strain (float), at (Vector2)
 ## Returns "none", "dodge", "parry", "block" or "hit".
 func receive(attack: Dictionary) -> String:
-	if state == S.DEAD or state == S.FINISH or state == S.REST or invuln > 0.0:
+	if state == S.DEAD or state == S.FINISH or state == S.REST or state == S.GROW or invuln > 0.0:
 		return "none"
 	if iframes > 0.0:
 		_slip(attack.at)
@@ -1283,7 +1351,7 @@ func _feel_touch(dt: float) -> void:
 		if not hit.has("dir"):  # Unless it comes from above, say.
 			hit.dir = Vector2(away if away != 0.0 else float(-facing), 0.0)
 		if not hit.strike:
-			if _safe > 0.0 or iframes > 0.0 or invuln > 0.0 or umbrella.is_expanding() or state in [S.DASH, S.SNAP, S.LUNGE, S.SPIN, S.DIVE, S.FINISH, S.REST, S.DEAD]:
+			if _safe > 0.0 or iframes > 0.0 or invuln > 0.0 or umbrella.is_expanding() or state in [S.DASH, S.SNAP, S.LUNGE, S.SPIN, S.DIVE, S.FINISH, S.REST, S.DEAD, S.GROW]:
 				continue
 			if on_canopy or (umbrella.is_shield() and aim_dir().dot(-hit.dir) > 0.1):
 				_safe = 0.25
@@ -1364,6 +1432,243 @@ func _take_damage(amount: int, dir: Vector2) -> void:
 		go(S.HURT)
 
 
+# --------------------------------------------------------------------------- the tug
+
+## Hooks the umbrella's handle on something, to pull it. The thing needs:
+##   tug_point()          where the handle holds on. It may move while you pull
+##   tug_step(dt, pull)   pull from 0 to 1 is how hard the duck strains. A jerk counts as more time.
+##                        True once it gives way
+##   tug_end(gave_way)    let go of, or pulled loose
+## and may have tug_way(), which side the duck pulls to: -1 or 1. Otherwise that is the side it is on.
+func start_tug(thing: Node2D) -> void:
+	if state != S.FREE or _tugged != null or umbrella.flipped:
+		return
+	umbrella.release()
+	go(S.TUG)
+	_tugged = thing
+	_tug_way = int(signf(global_position.x - thing.tug_point().x))
+	if thing.has_method("tug_way"):
+		_tug_way = thing.tug_way()
+	if _tug_way == 0:
+		_tug_way = -facing
+	_tug_old_ix = int(ix)
+	_was_ix = int(ix)
+	_tug_for = 0.0
+	_tug_air = 0.0
+	_tug_noise = 0.3
+	pull = 0.0
+	yank = 0.0
+	face(-_tug_way)
+	umbrella.hooking = true
+	Game.sfx("swing", -10.0, 0.05, 1.2)
+
+
+## Lets go of whatever it is pulling. Does nothing if it isn't pulling anything.
+func drop_tug() -> void:
+	if state == S.TUG:
+		go(S.FREE)
+
+
+func _unhook(gave_way: bool) -> void:
+	var thing := _tugged
+	_tugged = null
+	umbrella.hooking = false
+	umbrella.strain = 0.0
+	pull = 0.0
+	yank = 0.0
+	if is_instance_valid(thing):
+		thing.tug_end(gave_way)
+
+
+## Leans back and pulls. Jumping, defending, hitting, walking towards it or losing the ground under
+## its feet all let go at once, so nothing can ever hold the duck.
+func _tug(dt: float) -> void:
+	if _phase == 2:
+		_tumble(dt)
+		return
+	if not is_instance_valid(_tugged):
+		go(S.FREE)
+		return
+	var way := int(ix)
+	if way != _tug_old_ix or state_t > 0.5:
+		_tug_old_ix = 0
+	_tug_air = 0.0 if on_floor else _tug_air + dt
+	var at: Vector2 = _tugged.tug_point()
+	if jump_buf > 0.0 or open_buf > 0.0 or attack_buf > 0.0 or _tug_air > 0.25 or hand().distance_to(at) > TUG_LEASH \
+			or (way == -_tug_way and _tug_old_ix == 0):
+		Game.sfx("cloth", -10.0, 0.1, 1.3)
+		go(S.FREE)
+		_free(dt)  # Whatever you pressed happens now, not one step later.
+		return
+
+	if _phase == 0 and umbrella.hook >= 1.0:
+		_phase = 1
+		Game.sfx("tink", -9.0, 0.05, 0.7)
+		body.squash_vel += Vector2(4.0, -3.0)
+	var away := way == _tug_way
+	if (away and _was_ix != way) or dash_buf > 0.0:
+		_jerk(1.0 if dash_buf <= 0.0 else 1.3)
+	_was_ix = way
+	pull = move_toward(pull, 1.0 if away else 0.0, dt * (TUG_RISE if away else 4.0))
+	yank = move_toward(yank, 0.0, dt * 4.5)
+	var force := clampf(maxf(pull, yank), 0.0, 1.0)
+	umbrella.strain = force
+
+	# Stand so far away that the umbrella is a straight line, plus what everything stretches.
+	var rise := at.y - hand().y
+	var across := sqrt(maxf(81.0, TUG_LENGTH * TUG_LENGTH - rise * rise))
+	var slip := 2.2 * maxf(0.0, sin(body.walk * 2.0)) * pull  # The feet lose their grip and find it again.
+	var goal := at.x + _tug_way * (across + absf(_hand.x) + 3.0 * pull + 6.0 * minf(yank, 1.0) - slip)
+	velocity.x = move_toward(velocity.x, clampf((goal - global_position.x) * 16.0, -RUN, RUN), 2600.0 * dt)
+	if _phase == 0:
+		return
+
+	_strain_sounds(dt, force)
+	if force > 0.2:
+		_tug_for += dt
+	var gave: bool = _tugged.tug_step(dt * (1.0 + TUG_YANK * minf(yank, 1.0)), force)
+	if gave and state == S.TUG and _tugged:
+		_give_way(at)
+
+
+## One hard pull with the whole body.
+func _jerk(power: float) -> void:
+	dash_buf = 0.0
+	if yank > 0.55:  # The feet need a moment to find new hold.
+		return
+	yank = power
+	body.squash_vel += Vector2(5.0, -4.0)
+	body.beak_open = 0.1
+	umbrella.jolt(4.0)
+	Game.sfx("tug_grunt", -7.0, 0.1, 0.92 if grown else 1.1)
+	Game.shake(0.05)
+	Game.kick += Vector2(_tug_way * 0.8, 0.0)
+	Game.fx.dust(global_position + Vector2(-_tug_way * 4.0, 0), 3, Vector2(-_tug_way * 50.0, -12))
+
+
+func _strain_sounds(dt: float, force: float) -> void:
+	_tug_noise -= dt * (0.35 + force)
+	if force > 0.3 and randf() < dt * 14.0 * force:
+		Game.fx.dust(global_position + Vector2(-_tug_way * 3.0, 0), 1, Vector2(-_tug_way * 34.0, -8))
+	if _tug_noise > 0.0 or force < 0.3:
+		return
+	_tug_noise = randf_range(0.28, 0.5)
+	match randi() % 3:
+		0: Game.sfx("creak", -13.0, 0.1, 1.5 + 0.4 * force)
+		1: Game.sfx("tug_grunt", -12.0, 0.12, 0.85 if grown else 1.0)
+		2: Game.sfx("cloth", -14.0, 0.15, 0.7)
+
+
+## It came loose. The longer it held, the further you tumble.
+func _give_way(at: Vector2) -> void:
+	var hard := clampf(_tug_for / 0.9, 0.25, 1.0)
+	_unhook(true)
+	if state != S.TUG:  # What it was tied to had other plans.
+		return
+	_phase = 2
+	state_t = 0.0
+	_safe = 0.4
+	velocity = Vector2(_tug_way * lerpf(90.0, 205.0, hard), -lerpf(40.0, 165.0, hard))
+	_jumping = false
+	umbrella.jolt(14.0)
+	Game.sfx("tug_snap", -2.0 - 5.0 * (1.0 - hard), 0.05, 1.25 - 0.25 * hard)
+	Game.hitstop(0.05 + 0.07 * hard)
+	Game.shake(0.08 + 0.2 * hard)
+	Game.kick += Vector2(_tug_way * 4.0 * hard, -1.0)
+	Game.fx.sparks(at, Vector2(_tug_way, -0.5), 6 + int(8 * hard), Color("#ffe3a0"))
+	if hard > 0.5:
+		body.flip(-1.0, 0.44)
+		Game.fx.ring(at, 26.0)
+		Game.fx.feathers(center(), Vector2(_tug_way * 30.0, -50), 3, DuckBody.SKIN)
+	gain_flow(0.1)
+
+
+## Rolls backwards, sits up and shakes itself. Anything you press ends it early.
+func _tumble(dt: float) -> void:
+	umbrella.aim = deg_to_rad(-150.0)
+	if on_floor and state_t > 0.1:
+		velocity.x = move_toward(velocity.x, 0.0, 420.0 * dt)
+	var wants := ix != 0.0 or attack_buf > 0.0
+	if state_t > 0.1 and _cancel():
+		return
+	if state_t > 0.55 or (state_t > 0.3 and wants and on_floor):
+		body.shake_off(0.6)
+		Game.sfx("cloth", -8.0, 0.1, 1.5)
+		go(S.FREE)
+
+
+# --------------------------------------------------------------------------- growing up
+
+## The down comes off, everything stretches, and there it stands on legs that are far too long.
+func grow() -> void:
+	if grown or state in [S.GROW, S.DEAD]:
+		return
+	umbrella.release()
+	dreaming = false
+	velocity = Vector2.ZERO
+	go(S.GROW)
+	Music.moment("grown")
+	Game.sfx("cloth", -8.0, 0.1, 1.3)
+
+
+func _grow(dt: float) -> void:
+	umbrella.aim = deg_to_rad(-128.0)
+	velocity.x = move_toward(velocity.x, 0.0, 500.0 * dt)
+	if _phase == 0:  # Something itches.
+		body.itch = smoothstep(0.35, 1.15, state_t)
+		_tick -= dt
+		if _tick <= 0.0 and state_t > 0.4:
+			_tick = lerpf(0.26, 0.07, body.itch)
+			Game.fx.feathers(center() + Vector2(0, 2), Vector2(0, -22), 1, DuckBody.SKIN)
+			Game.sfx("cloth", -16.0, 0.2, 1.7)
+		if state_t > 1.3:
+			_phase = 1
+			_burst_out()
+	elif _phase == 1:  # Stands there and can't believe how far down the floor is.
+		waking = move_toward(waking, 1.0, dt * 3.0)
+		if state_t > 2.15:
+			_phase = 2
+	elif _phase == 2:  # First steps.
+		if state_t < 3.35:
+			velocity.x = facing * 21.0
+		elif state_t > 3.45:  # And one wobble.
+			_phase = 3
+			body.wobble(1.0)
+			umbrella.angle_vel += 16.0
+			Game.sfx("flap", -9.0, 0.05, 1.5)
+			Game.fx.dust(global_position, 4)
+	else:
+		waking = move_toward(waking, 0.0, dt * 1.6)
+	if state_t > GROW_TIME:
+		body.itch = 0.0
+		waking = 0.0
+		body.shake_off(0.45)
+		go(S.FREE)
+
+
+func _burst_out() -> void:
+	grown = true
+	hp = max_hp()
+	Game.done["grown"] = true
+	body.itch = 0.0
+	body.squash_vel += Vector2(-7.0, 10.0)
+	Game.hitstop(0.09)
+	Game.slow(0.8, 0.45)
+	Game.shake(0.2)
+	Game.sfx("grow_up", 0.0, 0.0)
+	Game.sfx("bloom", -5.0, 0.03, 0.8)
+	var at := center()
+	Game.fx.ring(at, 40.0)
+	Game.fx.rays(at, 10, 52.0, Color("#fff3d2"), 0.4)
+	for i in 3:  # Down, in every direction, and it takes its time to land.
+		Game.fx.feathers(at + Vector2(0, 4 - i * 5), Vector2(0, -34.0 - i * 22.0), 15, DuckBody.SKIN)
+	Game.burst(at, 90.0, 0.9)
+	get_tree().call_group("hud", "banner", "YOU HAVE GROWN", "YOU JUMP HIGHER, GLIDE FURTHER AND CARRY ONE MORE EGG")
+	Game.save_game()
+
+
+# --------------------------------------------------------------------------- hurt, fed and asleep
+
 func _hurt(_dt: float) -> void:
 	umbrella.aim = deg_to_rad(-150.0)
 	if state_t > 0.24 or (state_t > 0.13 and _cancel()):
@@ -1380,7 +1685,7 @@ func _eat(dt: float) -> void:
 	body.beak_open = 0.1 if fmod(state_t, 0.22) < 0.11 else 0.0
 	if state_t > 0.75:
 		food -= HEAL_COST
-		hp = mini(MAX_HP, hp + 1)
+		hp = mini(max_hp(), hp + 1)
 		Game.sfx("heal", -3.0)
 		Game.fx.sparks(center(), Vector2.UP, 10, Color("#ffe994"))
 		go(S.FREE)
@@ -1399,14 +1704,14 @@ func _rest(_dt: float) -> void:
 	umbrella.aim = deg_to_rad(-168.0)
 	if _phase == 0 and state_t > 0.5:
 		_phase = 1
-		hp = MAX_HP
+		hp = max_hp()
 		umbrella.stress = 0.0
 		if umbrella.flipped:
 			umbrella.unflip()
 		Game.sfx("heal", -3.0)
 		get_tree().call_group("mobs", "come_back")
 		Game.save_game()
-	if state_t > 0.8 and (ix != 0.0 or jump_buf > 0.0 or attack_buf > 0.0):
+	if state_t > 0.8 and not dreaming and (ix != 0.0 or jump_buf > 0.0 or attack_buf > 0.0):
 		go(S.FREE)
 
 
@@ -1418,7 +1723,7 @@ func _dead(dt: float) -> void:
 func revive() -> void:
 	global_position = respawn_at
 	velocity = Vector2.ZERO
-	hp = MAX_HP
+	hp = max_hp()
 	food = 0  # That day's food is gone. The map and the moves are not.
 	invuln = 1.0
 	if umbrella.flipped:
@@ -1439,30 +1744,9 @@ func learn_long_thrust() -> void:
 	learned.emit("LONG THRUST", "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER")
 
 
-## Hooks the umbrella's handle on something, to pull it. The thing needs:
-##   tug_point()          where the handle hooks on
-##   tug_step(dt, pull)   pull from 0 to 1 is how hard the duck strains. True once it gives way
-##   tug_end(gave_way)    let go of, or pulled loose
-func start_tug(thing: Node2D) -> void:
-	if state == S.FREE and _tugged == null:
-		_tugged = thing
-
-
-## Stand-in: hold a direction to pull, jump to let go.
-func _tug(dt: float) -> void:
-	if not is_instance_valid(_tugged):
-		_tugged = null
-	elif _tugged.tug_step(dt, 1.0 if ix != 0.0 else 0.0):
-		_tugged.tug_end(true)
-		_tugged = null
-	elif jump_buf > 0.0 or hand().distance_to(_tugged.tug_point()) > 90.0:
-		_tugged.tug_end(false)
-		_tugged = null
-
-
 func learn_tug() -> void:
 	knows_tug = true
-	learned.emit("TUG", "HOOK THE HANDLE ON SOMETHING WITH {up}, THEN WALK AWAY FROM IT")
+	learned.emit("TUG", "HOOK THE HANDLE ON SOMETHING WITH {up}, THEN PULL AWAY FROM IT. SHORT JERKS PULL HARDER")
 
 
 # --------------------------------------------------------------------------- looks
@@ -1507,15 +1791,27 @@ func _hold_umbrella(dt: float) -> void:
 	if state in [S.SWING, S.SNAP, S.THRUST] and height > -1.0 and height < 30.0:
 		umbrella.flat = lerpf(1.0, clampf((height + 15.0) / 42.0, 0.34, 1.0), smoothstep(0.0, 0.75, n.y))
 	if state == S.SWING:  # Arm out straight, swinging around the body.
-		_hand = _hand.lerp(Vector2(0.5, -10.0) + n * Vector2(7.0, 7.0 * umbrella.flat), 1.0 - pow(0.0001, dt * 14.0))
+		var arm := 7.0 + tall() * 0.6
+		_hand = _hand.lerp(Vector2(0.5, -10.0 - tall()) + n * Vector2(arm, arm * umbrella.flat), 1.0 - pow(0.0001, dt * 14.0))
 		return
 	if boating:  # Handle in the lap, canopy all around.
 		_hand = _hand.lerp(Vector2(0, -7), 1.0 - pow(0.0001, dt * 5.0))
 		umbrella.extend = -5.0
 		return
+	if state == S.TUG and is_instance_valid(_tugged):  # The wing is part of the line to what it pulls.
+		var from := Vector2(-3.0 - 3.0 * pull, -9.5 - tall())
+		var to: Vector2 = _tugged.tug_point() - global_position
+		to.x *= facing
+		var line := (to - from).normalized()
+		_hand = _hand.lerp(from + line * (9.0 + 3.0 * maxf(pull, yank)), 1.0 - pow(0.0001, dt * 9.0))
+		umbrella.hook_at = to - _hand
+		umbrella.aim = (-umbrella.hook_at).angle()
+		umbrella.stiff_aim = 9000.0
+		return
 	var goal := Vector2(1, -9.5) + n * Vector2(5.5, 5.0)
 	if state == S.FREE and not umbrella.wants_open and on_floor:
 		goal = Vector2(-1, -9)
+	goal.y -= tall()
 	_hand = _hand.lerp(goal, 1.0 - pow(0.0001, dt * 4.0))
 
 
@@ -1532,8 +1828,10 @@ func _leaves_trail() -> bool:
 func _step_feet(dt: float) -> void:
 	var speed := absf(velocity.x)
 	var before := body.walk
-	if on_floor and speed > 8.0:
-		body.walk += dt * speed * 0.15
+	if state == S.TUG and _phase < 2:  # Scrabbling on the spot.
+		body.walk += dt * (5.0 * pull + 16.0 * yank)
+	elif on_floor and speed > 8.0:
+		body.walk += dt * speed * (0.3 if state == S.GROW else (0.12 if grown else 0.15))
 		if int(body.walk / PI) != int(before / PI):
 			Game.sfx("step", -6.0, 0.2)
 			if speed > 90.0:  # Behind an open umbrella you walk slowly, and nothing hears you.
@@ -1548,4 +1846,4 @@ func _draw() -> void:
 	for g in _ghosts:
 		var p: PackedVector2Array = g.p
 		var a: float = g.t / 0.16
-		DuckBody.shape(self, p[0], p[1], p[2], p[3], Color(1.0, 0.93, 0.74, a * 0.32))
+		DuckBody.shape(self, p[0], p[1], p[2], p[3], Color(1.0, 0.93, 0.74, a * 0.32), body.stage)

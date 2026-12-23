@@ -8,6 +8,7 @@ extends Node2D
 @export var howl_from := Vector2(1900, 380)  ## Seen from here.
 @export var radio_db := 2.0
 @export var howl_db := 1.0
+@export_range(0.05, 1.0) var muffle := 1.0  ## Below 1 there is a thick wall between you and the street.
 
 var _voices: Array[AudioStreamPlayer2D] = []
 var _walls: Array[AudioEffectLowPassFilter] = []
@@ -16,6 +17,7 @@ var _walls: Array[AudioEffectLowPassFilter] = []
 func _ready() -> void:
 	if Game.muted:
 		return
+	process_mode = Node.PROCESS_MODE_ALWAYS  # Nobody can pause a radio. It only gets quieter.
 	for v: Array in [["radio_waltz", Vector2.ZERO, 4300.0, 1.5, radio_db], ["howl", howl_from, 7600.0, 2.0, howl_db]]:
 		var bus := "Song%d" % _voices.size()
 		if AudioServer.get_bus_index(bus) < 0:
@@ -37,7 +39,7 @@ func _ready() -> void:
 		_voices[0].volume_db = -80.0
 		_voices[1].volume_db = -80.0
 	for p in _voices:  # Goes on where it was in the last room.
-		p.play(fposmod(Game.minutes * 60.0, _voices[0].stream.get_length()))
+		p.play(fposmod(Music.city_time(), _voices[0].stream.get_length()))
 
 
 func _process(_dt: float) -> void:
@@ -45,4 +47,4 @@ func _process(_dt: float) -> void:
 		return
 	for i in 2:
 		var far := _voices[i].global_position.distance_to(Game.player.global_position)
-		_walls[i].cutoff_hz = lerpf(6500.0, 620.0, smoothstep(120.0, 2600.0 if i == 0 else 5200.0, far))
+		_walls[i].cutoff_hz = lerpf(6500.0, 620.0, smoothstep(120.0, 2600.0 if i == 0 else 5200.0, far)) * muffle

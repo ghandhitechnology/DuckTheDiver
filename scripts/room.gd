@@ -54,7 +54,7 @@ func _ready() -> void:
 	front.draw.connect(_draw_front)
 	Game.echo(0.0)
 	Game.settle_in(place)
-	Music.enter(track)
+	Music.enter(_music())
 	_cam = _wanted()
 	camera.position = _cam
 	if wall_shape:
@@ -73,6 +73,11 @@ func _ready() -> void:
 	if not Game.muted:
 		music.play()
 	music.finished.connect(music.play)
+
+
+## Which piece belongs here now. Some places sound different later.
+func _music() -> String:
+	return track
 
 
 func _meet(b: Node2D) -> void:
