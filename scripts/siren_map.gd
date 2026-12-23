@@ -82,17 +82,23 @@ func look(i: int) -> void:
 	var thickness := 60.0
 	if not hit.is_empty():
 		top = hit.position.y
-		var on: Object = hit.collider
-		if on is Solid:
-			thickness = on.global_position.y + on.size.y - top
-		elif not on is StaticBody2D or on.is_in_group("one_way"):
-			thickness = 6.0
+		thickness = _tall(hit)
 	_under.from = Vector2(x, _flood - 1.0)
 	_under.to = Vector2(x, _deep)
-	hit = space.intersect_ray(_under)
-	var bottom: float = _deep if hit.is_empty() else hit.position.y
-	if not hit.is_empty() and hit.normal == Vector2.ZERO:
-		bottom = -9999.0  # It began inside the ground: this place stands out of the smog.
+	var bottom := _deep
+	for k in 5:  # Smog sinks through ledges and roofs. Only the ground holds it.
+		hit = space.intersect_ray(_under)
+		if hit.is_empty():
+			break
+		if hit.normal == Vector2.ZERO:  # It began inside something.
+			if k == 0:
+				bottom = -9999.0  # This place stands out of the smog.
+				break
+		else:
+			bottom = hit.position.y
+		if _tall(hit) > 24.0:
+			break
+		_under.from.y = hit.position.y + 10.0
 	for w in _waters:
 		if is_instance_valid(w) and x > w.global_position.x and x < w.global_position.x + w.width:
 			var y: float = w.global_position.y
@@ -112,6 +118,18 @@ func look(i: int) -> void:
 		_data[k + 2] = thickness
 		_data[k + 3] = 1.0
 		_dirty = true
+
+
+## How thick the thing is that a ray has hit. Whatever you can jump through from below is only a board.
+func _tall(hit: Dictionary) -> float:
+	var on := hit.collider as CollisionObject2D
+	if on == null:
+		return 60.0
+	var part := on.shape_find_owner(hit.shape)
+	if on.is_shape_owner_one_way_collision_enabled(part):
+		return 7.0
+	var box := on.shape_owner_get_shape(part, 0) as RectangleShape2D
+	return box.size.y if box else 60.0
 
 
 ## Looks again at a few places on the screen.
