@@ -241,7 +241,7 @@ def water(x, y, w, depth=70.0): node("Water", "Node2D", "water", position=(x, y)
 
 def deep(x, y, w, h, **props):
     """Water to float on. See scripts/sewer.gd for toxic, flow and colours."""
-    return node("Deep", "Node2D", "sewer", position=(x, y), size=(w, h), deep=True, **props)
+    return node("Deep", "Node2D", "sewer", position=(x, y), width=float(w), depth=float(h), deep=True, **props)
 
 
 def reeds(x, w, tall=15.0, y=G, thick=0.2, front=False, seed=None):
