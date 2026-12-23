@@ -5,9 +5,8 @@ Status: first version, 23 December 2026. Sections marked **Open** are not decide
 ## In one paragraph
 
 A nuclear plant failed and its valley was abandoned. The people left, then the birds left, and one
-egg stayed behind. You hatch
-alone. Nobody teaches you anything, so you learn by watching the animals that are left and
-then beating them. You grow from a duckling into a duck that can fly, and then you choose
+egg was forgotten by accident. It did not hatch for a long time, and then it did. You are alone.
+Nobody teaches you anything, so you learn by watching the animals that are left and then beating them. You grow from a duckling into a duck that can fly, and then you choose
 whether to follow the flock or heal the valley so it can come back.
 
 ## What we agreed
@@ -45,12 +44,21 @@ Notes stay short, sound like real people and never explain the plot outright.
 animals that stayed are mutated, and some of the people never got out. The duck is one of the changed
 animals too: it is white, and the rest of its flock was brown.
 
+**Also agreed:** leaving the egg behind was a pure accident. The flock fled when the plant failed. The
+egg did not hatch for some time, because of strange circumstances, and then it finally did.
+
 The rest of this section is suggested.
 
-- **Two disasters.** The accident was about thirty years ago, so there are bones and animals that
-  have changed over many generations. The flock got used to the place and stayed. Now the old plant
-  is failing again, and that is why the flock left this year. J. and M., who wrote the notes, were
-  the last few people still watching over it.
+- **How long the egg slept.** About thirty years. That is why there are old bones, and animals that
+  have changed over many generations, around a newborn duckling.
+- **Why it slept.** The lamp was too weak to hatch it and just warm enough to keep it alive. The
+  radiation did the rest: the egg stopped growing, and slowly changed.
+- **What woke it.** The plant is failing at last. A final surge of power ran through the lamp, and for
+  the first time in all those years it was properly warm.
+- **When the notes were written.** In the days around the accident. J. and M. were there when it
+  happened, so every note is as old as the bones.
+- **Who is left to follow.** Nobody who left you is still alive. The ducks across the ocean are their
+  great-grandchildren, and they still sing the same song.
 - **One thing wrong.** Every changed animal has one clear thing wrong with it, such as extra eyes, too
   many legs or a body grown through a tin can. The closer to the plant, the worse it gets.
 - **The clicks.** Radiation can't be seen, only heard. A small counter hangs from the umbrella's handle
@@ -272,7 +280,9 @@ The heron rules The Quiet Mud. The other animals still need a place on this map.
 
 ## Open questions
 
-- **Why was the egg left behind?** An accident, or because it was different?
+- **How long did the egg sleep, and what woke it?** Suggested above: about thirty years, and a last
+  surge of power through the lamp.
+- **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
 - Does the duck ever meet another bird before the ending?
 - **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
   Throat. Right leads to the ocean and the flock, left leads up to the factory's off switch.
