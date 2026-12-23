@@ -95,12 +95,14 @@ def fl(k):
 
 # --------------------------------------------------------------------------- ground and houses
 
-def begin(root, backdrop="city_backdrop"):
+def begin(root, backdrop="city_backdrop", mood=None):
+    """mood is where the room is, for the sky behind it: street, high, yard, stop, inside or after.
+    Leave it out and the backdrop picks the one that suits the room's name (scripts/city_backdrop.gd)."""
     global _root
     _ext.clear(), _out.clear(), _count.clear()
     _root = root
     if backdrop:
-        node("Backdrop", "Node2D", backdrop)
+        node("Backdrop", "Node2D", backdrop, **({"mood": mood} if mood else {}))
     node("Ground", "Node2D", None, z_index=-10)
 
 
