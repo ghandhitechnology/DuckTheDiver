@@ -431,8 +431,10 @@ func _dive() -> void:
 	var b := right_side()
 	var duck := Game.player
 	var best := -1.0
-	for i in 6:  # Far from the duck, and not where it just was.
+	for i in 8:  # Far from the duck, and not where it just was.
 		var x := dice.randf_range(a, b)
+		if absf(x - global_position.x) < 50.0 and b - a > 130.0:
+			continue
 		var good := minf(absf(x - global_position.x), 90.0) + (minf(absf(x - duck.global_position.x), 110.0) if duck else 0.0)
 		if good > best:
 			best = good

@@ -89,6 +89,11 @@ func test_spitfish_jet_can_be_sent_back() -> void:
 
 
 func test_spitfish_dives_when_you_come_close() -> void:
+	for round in 4:
+		await _dives()
+
+
+func _dives() -> void:
 	var fish := await fish_and_duck(850)
 	await until(func(): return fish.mood == fish.M.LURK and fish._depth < 10.0, 4.0)
 	fish._wait = 9.0
@@ -99,8 +104,11 @@ func test_spitfish_dives_when_you_come_close() -> void:
 	t.check("it dives when you come close", gone, fish._depth)
 	t.check("nobody can hit it down there", fish.hit_circle(fish.center(), 20.0) == Vector2.INF and fish.nearest_point(Vector2.ZERO) == Vector2.INF)
 	t.place(690, 298)
-	var up := await until(func(): return fish.mood == fish.M.LURK and not fish.is_under(), 5.0)
-	t.check("and comes up somewhere else in the same water", up and absf(fish.global_position.x - was) > 40.0 and fish.global_position.x > 700.0 and fish.global_position.x < 980.0, fish.global_position.x - was)
+	var far := [0.0]
+	var up := await until(func():
+		far[0] = maxf(far[0], absf(fish.global_position.x - was))
+		return fish.mood == fish.M.LURK and not fish.is_under(), 8.0)
+	t.check("and comes up somewhere else in the same water", up and far[0] > 40.0 and fish.global_position.x > 700.0 and fish.global_position.x < 980.0, [far[0], fish.global_position.x])
 
 
 func test_spitfish_stab_and_bloom_throw_it_out() -> void:

@@ -287,6 +287,8 @@ func test_music_follows_the_duck() -> void:
 func test_music_in_the_real_room() -> void:
 	await t.enter("test_room", 1100, 280)
 	music = t.root.get_node("Music")
+	while "place" in music.sounding():  # The chime of the test before this one may still ring.
+		await t.wait(0.2)
 	t.heron.wake()
 	for i in 20:
 		await t.process_frame
