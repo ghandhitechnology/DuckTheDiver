@@ -27,13 +27,13 @@ static func come_out(room: SwampRoom) -> void:
 		if x < room.bounds.position.x + 24.0 or x > room.bounds.end.x - 24.0:
 			continue
 		var y := map.roof(x)
-		if near and many >= 13 or map.is_water(x) or map.thick(x) < 30.0 or y > room.bounds.end.y - 4.0:
+		if near and many >= 13 or map.is_water(x) or map.thick(x) < 5.0 or y > room.bounds.end.y - 4.0:
 			continue
 		if absf(map.roof(x - 12.0) - y) > 1.0 or absf(map.roof(x + 12.0) - y) > 1.0 or taken.any(func(q: float) -> bool: return absf(q - x) < 26.0):
 			continue
 		taken.append(x)
 		var f := SirenFood.new()
-		f.worm = many % 3 != 2
+		f.worm = many % 3 != 2 and map.thick(x) > 30.0  # Nothing lives in a plank but beetles.
 		f.kind = "beetle"
 		f.roam = 10.0
 		f.wait = luck.randf_range(0.0, 2.6) if near else luck.randf_range(0.0, 5.0)

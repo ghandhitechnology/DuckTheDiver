@@ -32,7 +32,7 @@ static func rest(dry := true) -> void:
 ## Every swamp room calls this before anything else. Walking in from next door, the siren goes on where it was.
 ## Starting the same room again, waking up in a saved game or coming from far away begins with a clear sky.
 static func enter(scene: String, saved: bool) -> void:
-	if saved or scene == _scene or Game.time - _seen > FORGET:
+	if saved or scene == _scene or Game.time - _seen > FORGET or not Game.done.has("heard_siren"):
 		if event != 0 or saved:
 			rest()
 	_scene = scene

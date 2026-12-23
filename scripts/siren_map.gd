@@ -115,7 +115,7 @@ func look(i: int) -> void:
 
 
 ## Looks again at a few places on the screen.
-func refresh(left: float, many := 10) -> void:
+func refresh(left: float, many := 6) -> void:
 	var a := place(left - 24.0)
 	var wide := int(690.0 / STEP)
 	for i in many:

@@ -54,7 +54,7 @@ vec3 drained(vec3 c, float l) {
 	vec3 d = mix(vec3(0.018, 0.042, 0.05), vec3(0.17, 0.24, 0.22), smoothstep(0.0, 0.34, l));
 	d = mix(d, vec3(0.55, 0.57, 0.38), smoothstep(0.3, 0.62, l));
 	d = mix(d, vec3(0.95, 0.94, 0.78), smoothstep(0.6, 0.94, l));
-	float red = smoothstep(0.24, 0.4, c.r - max(c.g, c.b));
+	float red = smoothstep(0.3, 0.46, c.r - max(c.g, c.b));
 	float toxic = smoothstep(-0.02, 0.05, c.g - c.r) * smoothstep(0.16, 0.34, c.g - c.b);
 	return mix(d, c, max(red, toxic * 0.8) * 0.9 + 0.08);
 }

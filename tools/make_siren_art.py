@@ -116,6 +116,20 @@ def wall():
         s.box(x + 1, y0 - 12, x + (x1 - x0 + 18) / 17, y0, 5, "brick", -0.02 + 0.06 * (k % 3), 0.5)
     s.box(x0 - 16, y1 + 5, x1 + 16, y1 + 12, 9, "mortar", 0.12, 0.4)
     s.box(x0 - 14, y1 + 12, x1 + 14, y1 + 15, 4, "mortar", -0.2)
+    # The way out: two iron doors on a rail, and one that no longer shuts.
+    s.box(26, H - 112, 108, H - 106, 8, "iron", 0.02)
+    for x in (34, 96):
+        s.box(x, H - 116, x + 4, H - 102, 10, "iron", 0.08)
+    s.box(30, H - 104, 104, H - 9, 0.5, "iron", -0.34)
+    for x0, x1 in ((30, 62), (72, 104)):
+        s.box(x0, H - 104, x1, H - 9, 5, "paint", -0.02)
+        for q in range(x0 + 5, x1 - 2, 8):
+            s.box(q, H - 101, q + 1, H - 12, 3, "paint", -0.18)
+        for y in (H - 100, H - 58, H - 18):
+            s.box(x0 + 1, y, x1 - 1, y + 4, 7, "paint", 0.04)
+    s.box(57, H - 62, 60, H - 48, 9, "brass", 0.05)
+    s.box(74, H - 62, 77, H - 48, 9, "brass", 0.05)
+    s.dark(62, H - 104, 72, H - 9, -0.5)
     # A board with keys. One hook is empty.
     s.box(536, 166, 582, 194, 4, "earth", -0.06)
     s.box(538, 168, 580, 192, 3, "earth", -0.18)
@@ -162,6 +176,7 @@ def wall():
     grow = noise(W, H, 40, 30, 28, 4)[:H, :W] + np.clip((54 - up) / 54, 0, 1) * 0.22
     s.grow((grow > 0.83) & (s.z < 5))
     s.a[y0:y1, x0:x1] = 0
+    s.a[H - 104:H - 9, 62:72] = 0  # The evening comes in through the gap.
     out(s, "pump_wall", 0.5, 0.11)
 
 

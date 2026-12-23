@@ -10,6 +10,16 @@ const LOW := Vector2(500, 298)
 var t: SceneTree
 
 
+## Something in the group "mobs" that remembers what it was told.
+class Listener:
+	extends Node2D
+
+	var told: Array[bool] = []
+
+	func siren(on: bool) -> void:
+		told.append(on)
+
+
 ## Something that is always about to run into you.
 class Charger:
 	extends Node2D
@@ -199,7 +209,7 @@ func test_siren_never_before_the_lesson() -> void:
 func test_siren_never_right_after_you_arrive() -> void:
 	await _yard(HIGH)
 	SirenClock.wait = 0.0
-	await t.wait(11.4)
+	await t.wait(10.9)
 	t.check("not in the first twelve seconds", t.room.event == SwampRoom.CALM, t.room._here)
 	await t.wait(1.0)
 	t.check("but right after", t.room.event == SwampRoom.WARNING, t.room._here)
@@ -272,6 +282,22 @@ func test_siren_starting_the_room_again_clears_the_sky() -> void:
 	t.duck = t.room.duck
 	await t.wait(0.2)
 	t.check("the same room again begins calm", t.room.event == SwampRoom.CALM and not t.game.siren, t.room.event)
+	_none()
+
+
+func test_siren_tells_the_animals() -> void:
+	await _yard(Vector2(1100, 238))
+	var one := Listener.new()
+	one.add_to_group("mobs")
+	t.room.add_child(one)
+	t.room.start_siren()
+	await t.wait(0.3)
+	t.check("they need a moment to understand", one.told.is_empty(), one.told)
+	await t.wait(0.8)
+	t.check("then they hide", one.told == [true], one.told)
+	_at(SwampRoom.RAIN, 19.5)
+	await t.wait(1.0)
+	t.check("and come out when it is over", one.told == [true, false], one.told)
 	_none()
 
 

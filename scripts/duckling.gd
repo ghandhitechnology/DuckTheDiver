@@ -572,7 +572,7 @@ func _aim_free() -> void:
 
 ## In the rain you hold it over your head, unless something is about to charge at you.
 func umbrella_goes_up() -> bool:
-	if not rained_on or umbrella.flipped or boating or afloat:
+	if not rained_on or umbrella.flipped or boating:
 		return false
 	for foe in get_tree().get_nodes_in_group("touchy"):
 		if foe.touch_hit().strike and absf(foe.global_position.y - global_position.y) < 60.0:

@@ -7,7 +7,7 @@ extends Node2D
 ## Game.done["counter"] is set. Clicks come at random, like real ones: one every few seconds where all is well, and
 ## closer and closer together beside something hot, until they run into each other.
 
-const STRAP := 7.0
+const STRAP := 4.0
 const QUIET := 0.35  ## Clicks a second where nothing is wrong.
 const LOUD := 46.0  ## And right beside the hottest thing there is.
 const CRACKLE := 0.62  ## From this heat on, single clicks are no longer enough.
@@ -115,8 +115,8 @@ func _swing(dt: float) -> void:
 	_at += v + (Vector2(0, 900.0) + Game.wind_at(_at) * 2.2) * dt * dt
 	for i in 2:
 		_at = hold + (_at - hold).limit_length(STRAP)
-	if duck.on_floor and _at.y > duck.global_position.y - 2.0:
-		_at.y = duck.global_position.y - 2.0
+	if duck.on_floor and _at.y > duck.global_position.y - 6.0:
+		_at.y = duck.global_position.y - 6.0
 	_tilt = lerp_angle(_tilt, (_at - hold).angle() - PI / 2.0, 1.0 - pow(0.0001, dt))
 	if absf(heat) > CRACKLE:
 		_at += Vector2(randf_range(-0.2, 0.2), 0)
@@ -137,10 +137,10 @@ func _draw() -> void:
 ## The box itself, hanging from its top edge.
 static func paint(on: CanvasItem, at: Vector2, tilt: float, needle: float, lit: bool) -> void:
 	on.draw_set_transform(at.round(), snappedf(tilt, 0.2))
-	on.draw_rect(Rect2(-4, -1, 8, 7), Color("#1b1c18"))
-	on.draw_rect(Rect2(-3, 0, 6, 5), Color("#d9a92e"))
-	on.draw_rect(Rect2(-3, 0, 6, 1), Color("#f6d468"))
-	on.draw_rect(Rect2(-2, 1, 4, 2), Color("#efe9d2"))
-	on.draw_rect(Rect2(-2 + roundf(clampf(needle, 0.0, 1.0) * 3.0), 1, 1, 2), Color("#a5282c"))
-	on.draw_rect(Rect2(1, 4, 1, 1), Color("#ff6a3c") if lit else Color("#6b4a1c"))
+	on.draw_rect(Rect2(-3, -1, 7, 6), Color("#1b1c18"))
+	on.draw_rect(Rect2(-2, 0, 5, 4), Color("#d9a92e"))
+	on.draw_rect(Rect2(-2, 0, 5, 1), Color("#f6d468"))
+	on.draw_rect(Rect2(-1, 1, 3, 1), Color("#efe9d2"))
+	on.draw_rect(Rect2(-1 + roundf(clampf(needle, 0.0, 1.0) * 2.0), 1, 1, 1), Color("#a5282c"))
+	on.draw_rect(Rect2(1, 3, 1, 1), Color("#ff6a3c") if lit else Color("#6b4a1c"))
 	on.draw_set_transform(Vector2.ZERO, 0.0)

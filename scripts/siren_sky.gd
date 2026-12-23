@@ -356,7 +356,7 @@ func _step_glass(dt: float, rain: float) -> void:
 		var x := _luck.randf_range(6, 634)
 		var duck_x := room.duck.global_position.x - corner.x
 		if absf(x - duck_x) > 105.0:
-			_runs.append({"p": Vector2(x, _luck.randf_range(-6, 170)), "from": 0.0, "go": 0.0, "wait": _luck.randf_range(0.1, 0.9), "size": _luck.randi_range(2, 4), "t": 0.0, "trail": PackedVector2Array()})
+			_runs.append({"p": Vector2(x, _luck.randf_range(-6, 170)), "from": 0.0, "go": 0.0, "wait": _luck.randf_range(0.1, 0.9), "size": _luck.randi_range(3, 5), "t": 0.0, "trail": PackedVector2Array()})
 			_runs[-1].from = _runs[-1].p.y
 	for i in range(_runs.size() - 1, -1, -1):
 		var r := _runs[i]
@@ -383,11 +383,15 @@ func _draw_glass() -> void:
 	for r in _runs:
 		var fade := 1.0 - smoothstep(5.0, 7.0, r.t)
 		var trail: PackedVector2Array = r.trail
-		for k in range(1, trail.size()):
-			var a := 0.4 * float(k) / trail.size() * fade
-			_glass.draw_rect(Rect2(trail[k - 1].x, trail[k - 1].y, 1.0 if r.size < 4 else 2.0, trail[k].y - trail[k - 1].y), Color(0.03, 0.05, 0.05, a))
+		for k in range(1, trail.size()):  # The wet way it came, with the light on one side of it.
+			var a := float(k) / trail.size() * fade
+			var tall := trail[k].y - trail[k - 1].y
+			_glass.draw_rect(Rect2(trail[k - 1].x - 1.0, trail[k - 1].y, 2.0, tall), Color(0.02, 0.035, 0.04, 0.55 * a))
+			_glass.draw_rect(Rect2(trail[k - 1].x + 1.0, trail[k - 1].y, 1.0, tall), Color(0.78, 0.8, 0.62, 0.14 * a))
 		var p: Vector2 = r.p.round()
 		var s: float = r.size
-		_glass.draw_rect(Rect2(p - Vector2(floorf(s * 0.5), s), Vector2(s, s + 1.0)), Color(0.02, 0.04, 0.045, 0.78 * fade))
-		_glass.draw_rect(Rect2(p - Vector2(floorf(s * 0.5) - 1.0, s + 1.0), Vector2(maxf(1.0, s - 2.0), 1.0)), Color(0.02, 0.04, 0.045, 0.78 * fade))
-		_glass.draw_rect(Rect2(p - Vector2(0.0, s - 1.0), Vector2.ONE), Color(0.74, 0.78, 0.6, 0.8 * fade))
+		var ink := Color(0.015, 0.03, 0.035, 0.84 * fade)
+		_glass.draw_rect(Rect2(p + Vector2(-floorf(s * 0.5), -s), Vector2(s, s)), ink)
+		_glass.draw_rect(Rect2(p + Vector2(-floorf(s * 0.5) + 1.0, -s - 2.0), Vector2(s - 2.0, s + 3.0)), ink)
+		_glass.draw_rect(Rect2(p + Vector2(0.0, -s), Vector2(1, 2)), Color(0.82, 0.85, 0.68, 0.85 * fade))
+		_glass.draw_rect(Rect2(p + Vector2(-1.0, -1.0), Vector2(2, 1)), Color(0.5, 0.55, 0.42, 0.5 * fade))

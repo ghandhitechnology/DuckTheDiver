@@ -132,7 +132,7 @@ func step(dt: float) -> void:
 ## Drops that burst on whatever is under the sky here.
 func _land(dt: float, rain: float) -> void:
 	var luck := Game.fx.luck
-	_due += dt * 150.0 * rain
+	_due += dt * 120.0 * rain
 	var u := sky.room.duck.umbrella
 	var under: bool = sky.room.duck.under_umbrella()
 	var top := sky.room.duck.canopy_center() if under else Vector2.ZERO

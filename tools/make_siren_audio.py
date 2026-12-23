@@ -101,7 +101,8 @@ def rain():
         hard = R.random() ** 1.6
         f = R.choice([164, 185, 208, 233, 262, 311]) * R.uniform(0.98, 1.03)
         d = sweep(x, f * (1 + 0.5 * np.exp(-x * 130))) * env(x, 0.0008, 0.026 + 0.012 * hard)
-        d += 0.4 * sweep(x, f * 2.31) * env(x, 0.0006, 0.012) + band(len(x), 500, 3800, R) * env(x, 0.0004, 0.0035) * 0.55
+        d += 0.4 * sweep(x, f * 2.31) * env(x, 0.0006, 0.012) + band(len(x), 500, 3800, R) * env(x, 0.0004, 0.0035) * 0.6
+        d += band(len(x), 2600, 9000, R) * env(x, 0.0002, 0.0045 + 0.004 * hard) * 1.15  # The tick on the cloth. The music leaves room for it up here.
         place(y, d * (0.22 + 0.78 * hard), at)
         at += R.exponential(1 / 27.0)
     run = band(n, 700, 2600, R) * (0.6 + 0.4 * np.sin(2 * np.pi * np.arange(n) / SR / sec * 3)) * 0.05  # And the curtain running off all round.
@@ -174,7 +175,7 @@ def counter():
 def pumps():
     x = t(1.5)  # The one that still turns: a heart as big as a cupboard, felt more than heard.
     beat = (sweep(x, 62 * np.exp(-x * 7) + 34) * env(x, 0.012, 0.15) + band(len(x), 60, 260, R) * env(x, 0.01, 0.07) * 0.5
-            + sweep(x, 124 * np.exp(-x * 9) + 70) * env(x, 0.008, 0.07) * 0.4)
+            + sweep(x, 190 * np.exp(-x * 9) + 96) * env(x, 0.006, 0.08) * 0.75)
     second = np.zeros(len(x))
     place(second, beat[:int(SR * 1.1)] * 0.62, 0.34)
     save("pump_beat", beat + second + band(len(x), 300, 1300, R) * env(np.maximum(0, x - 0.3), 0.08, 0.13) * 0.09, 0.8)

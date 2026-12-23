@@ -89,6 +89,11 @@ func shine(on: Node2D, seen: Rect2) -> void:
 		Dark.glow(on, duck.canopy_center(), 46.0, Color("#ff9a80"), 0.28)
 	if duck.umbrella.tension > 0:
 		Dark.glow(on, duck.canopy_center(), 50.0, Color("#ffd070"), 0.2 * duck.umbrella.tension)
+	var door := daylight()
+	if seen.grow(160.0).has_point(Vector2(67, 250)):  # And a little of it through the gap between the doors.
+		on.draw_rect(Rect2(62, 196, 10, 95), Color(0.24, 0.23, 0.22))
+		Dark.glow(on, Vector2(67, 262), 96.0, door, 0.55 * door.a)
+		Dark.beam(on, Vector2(67, 270), Vector2(116, 304), 40.0, 90.0, door, 0.5 * door.a, 0.4 * door.a)
 	if not seen.grow(300.0).intersects(WINDOW):
 		return
 	var out := lerpf(0.27, 0.15, dark_now() * (1.0 - clearing_now()))
