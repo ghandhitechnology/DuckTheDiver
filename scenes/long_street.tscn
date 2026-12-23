@@ -428,7 +428,7 @@ script = ExtResource("furniture")
 position = Vector2(1530, 300)
 kind = "house_tree"
 
-[node name="Post" type="Node2D" parent="."]
+[node name="Post_" type="Node2D" parent="."]
 script = ExtResource("furniture")
 position = Vector2(1372, 246)
 kind = "post"
