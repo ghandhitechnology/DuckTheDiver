@@ -161,7 +161,7 @@ spitfish(3086, W)
 village_house("last")
 l = plan.HOUSES["last"]["x"]
 thing("bindweed", l + 196, 82)
-thing("crate", l + 184, 58)
+thing("crate", l + 204, 58)
 nest(l + 74, h(58))
 moth(l + 130, h(80), 16.0)
 

@@ -1,48 +1,71 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/tower_thing.gd" id="tower_thing"]
+[ext_resource type="Script" path="res://scripts/siren_counter.gd" id="siren_counter"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
+[ext_resource type="Script" path="res://scripts/tower_frame.gd" id="tower_frame"]
+[ext_resource type="Script" path="res://scripts/tower_ribbon.gd" id="tower_ribbon"]
+[ext_resource type="Script" path="res://scripts/tower_gust.gd" id="tower_gust"]
+[ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
+[ext_resource type="Script" path="res://scripts/tower_hoist.gd" id="tower_hoist"]
+[ext_resource type="Script" path="res://scripts/village_smoke.gd" id="village_smoke"]
+[ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
+[ext_resource type="Script" path="res://scripts/village_thing.gd" id="village_thing"]
+[ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
+[ext_resource type="Script" path="res://scripts/tower_hide.gd" id="tower_hide"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/swamp_room.gd" id="swamp_room"]
+[ext_resource type="Script" path="res://scripts/tower_room.gd" id="tower_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="Watchtower" type="Node2D"]
-script = ExtResource("swamp_room")
+script = ExtResource("tower_room")
 place = "THE QUIET MUD"
 look_up = 46.0
-bounds = Rect2(0, -660, 900, 1030)
+bounds = Rect2(0, -1340, 1000, 1700)
 track = "quiet_mud"
+flood = 190.0
+roof_y = -1034.0
+roof_left = 378.0
+roof_right = 622.0
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")
+mood = "tower"
 
 [node name="Ground" type="Node2D" parent="."]
 z_index = -10
 
 [node name="LeftEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(-80, -1500)
-size = Vector2(80, 2100)
+position = Vector2(-80, -2600)
+size = Vector2(80, 3200)
 look = "concrete"
 visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(900, -1500)
-size = Vector2(80, 2100)
+position = Vector2(1000, -2600)
+size = Vector2(80, 3200)
 look = "concrete"
 visible = false
 
 [node name="Floor" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(-80, 300)
-size = Vector2(1060, 200)
+size = Vector2(1160, 200)
 look = "mud"
 
 [node name="Down" type="Node2D" parent="."]
@@ -51,6 +74,407 @@ position = Vector2(80, 300)
 scene = "res://scenes/fish_ponds.tscn"
 leads_to = "Tower"
 text = "{up}  BACK TO THE PONDS"
+
+[node name="Thing" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(80, 300)
+kind = "gate"
+flip = false
+
+[node name="Thing2" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(236, 300)
+kind = "fence"
+flip = false
+
+[node name="Thing3" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(780, 300)
+kind = "fence"
+flip = false
+
+[node name="Thing4" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(914, 300)
+kind = "fence"
+flip = true
+
+[node name="Thing5" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(224, 300)
+kind = "guard"
+flip = false
+
+[node name="Thing6" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(292, 300)
+kind = "helmet"
+flip = false
+
+[node name="Counter" type="Node2D" parent="."]
+script = ExtResource("siren_counter")
+position = Vector2(318, 300)
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(268, 300)
+text = "They said one hour.\nNobody came to relieve me.\nThe counter still works. Take it."
+signed_by = "Post 9"
+
+[node name="Thing7" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(150, 300)
+kind = "sentry"
+flip = false
+
+[node name="Shelter" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(130, 222)
+size = Vector2(40, 78)
+
+[node name="Thing8" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(566, 300)
+kind = "sandbags"
+flip = false
+
+[node name="Thing9" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(640, 300)
+kind = "boxes"
+flip = false
+
+[node name="Reeds" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(-20, 300)
+width = 130.0
+tall = 15.0
+per_pixel = 0.2
+random_seed = 70
+z_index = 2
+
+[node name="Reeds2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(170, 300)
+width = 190.0
+tall = 17.0
+per_pixel = 0.2
+random_seed = 82
+z_index = 2
+
+[node name="Reeds3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(350, 300)
+width = 260.0
+tall = 11.0
+per_pixel = 0.2
+random_seed = 84
+z_index = 2
+
+[node name="Reeds4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(700, 300)
+width = 330.0
+tall = 22.0
+per_pixel = 0.2
+random_seed = 78
+z_index = 2
+
+[node name="Reeds5" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(196, 302)
+width = 80.0
+tall = 9.0
+per_pixel = 0.3
+random_seed = 19
+z_index = 12
+
+[node name="Reeds6" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(660, 303)
+width = 340.0
+tall = 12.0
+per_pixel = 0.2
+random_seed = 38
+z_index = 12
+
+[node name="Reeds7" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(-20, 303)
+width = 90.0
+tall = 10.0
+per_pixel = 0.2
+random_seed = 70
+z_index = 12
+
+[node name="Beetle" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(440, 299)
+kind = "beetle"
+roam = 30.0
+
+[node name="Beetle2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(880, 299)
+kind = "beetle"
+roam = 30.0
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(520, 240)
+kind = "moth"
+roam = 40.0
+regrow = 22.0
+
+[node name="HotSpot" type="Node2D" parent="."]
+script = ExtResource("hot_spot")
+position = Vector2(312, 294)
+radius = 170.0
+power = 1.0
+
+[node name="Frame" type="Node2D" parent="."]
+script = ExtResource("tower_frame")
+position = Vector2(500, 300)
+ledges = PackedVector3Array(398, 262, 30, 398, 224, 30, 478, 188, 76, 596, 112, 60, 648, 76, 40, 560, 38, 60, 640, -428, 72, 424, -508, 34, 486, -546, 60, 556, -584, 34, 560, -818, 32, 560, -858, 32, 500, 150, 292, 500, 0, 268, 500, -210, 238, 500, -470, 205, 500, -620, 189, 500, -780, 175)
+
+[node name="Thing10" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(600, 150)
+kind = "light"
+flip = false
+
+[node name="Thing11" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(500, 150)
+kind = "boxes"
+flip = false
+
+[node name="Ribbon" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(641.7934710944003, 118)
+long = 34.0
+strips = 2
+
+[node name="Ribbon2" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(646, 74)
+long = 28.0
+strips = 2
+
+[node name="Gust" type="Node2D" parent="."]
+script = ExtResource("tower_gust")
+position = Vector2(420, -40)
+size = Vector2(330, 170)
+wind = Vector2(150, 0)
+breath = Vector2(1.7, 3.4)
+phase = 0.6
+push = 0.4
+fade_at_end = 0.2
+
+[node name="TinCrab" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(470, 150)
+roam = 40.0
+sight = 100.0
+
+[node name="Thing12" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(560, 0)
+kind = "sandbags"
+flip = false
+
+[node name="Hoist" type="Node2D" parent="."]
+script = ExtResource("tower_hoist")
+position = Vector2(336, -306)
+low = 306.0
+high = 96.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(300, -130)
+kind = "moth"
+roam = 26.0
+regrow = 22.0
+
+[node name="Thing13" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(456, -210)
+kind = "birdboxes"
+flip = false
+
+[node name="Thing14" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(560, -210)
+kind = "boxes"
+flip = true
+
+[node name="Thing15" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(818, 320)
+kind = "stack"
+flip = false
+
+[node name="Thing16" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(818, -38)
+kind = "ring"
+flip = false
+
+[node name="Smoke" type="Node2D" parent="."]
+script = ExtResource("village_smoke")
+position = Vector2(818, -110)
+
+[node name="Mouth" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(784, -112)
+size = Vector2(68, 8)
+look = "iron"
+one_way = true
+visible = false
+
+[node name="Warmth" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(772, -590)
+size = Vector2(92, 518)
+wind = Vector2(0, -285)
+fade_at_end = 0.16
+
+[node name="Gust2" type="Node2D" parent="."]
+script = ExtResource("tower_gust")
+position = Vector2(600, -620)
+size = Vector2(260, 210)
+wind = Vector2(-210, -30)
+breath = Vector2(2.6, 3.0)
+phase = 2.0
+push = 0.4
+fade_at_end = 0.2
+
+[node name="Ribbon3" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(676, -434)
+long = 40.0
+strips = 2
+
+[node name="Ribbon4" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(617.0576911002167, -242)
+long = 34.0
+strips = 2
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(818, -330)
+kind = "moth"
+roam = 30.0
+regrow = 22.0
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(818, -470)
+kind = "moth"
+roam = 30.0
+regrow = 22.0
+
+[node name="WaspNest" type="Node2D" parent="."]
+script = ExtResource("village_thing")
+position = Vector2(536, -609)
+kind = "wasp_nest"
+
+[node name="Wasp" type="CharacterBody2D" parent="."]
+script = ExtResource("wasp")
+position = Vector2(540, -556)
+roam = 40.0
+sight = 110.0
+
+[node name="Gust3" type="Node2D" parent="."]
+script = ExtResource("tower_gust")
+position = Vector2(330, -624)
+size = Vector2(360, 150)
+wind = Vector2(170, 0)
+breath = Vector2(1.5, 3.2)
+phase = 1.0
+push = 0.4
+fade_at_end = 0.2
+
+[node name="Ribbon5" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(401.48518177439456, -502)
+long = 34.0
+strips = 2
+
+[node name="Ribbon6" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(590.5661713200133, -540)
+long = 26.0
+strips = 2
+
+[node name="Gust4" type="Node2D" parent="."]
+script = ExtResource("tower_gust")
+position = Vector2(380, -830)
+size = Vector2(104, 226)
+wind = Vector2(0, -330)
+breath = Vector2(2.6, 2.2)
+phase = 0.0
+push = 0.0
+fade_at_end = 0.2
+
+[node name="Ribbon7" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(409.6247067665239, -652)
+long = 40.0
+strips = 3
+
+[node name="Ribbon8" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(418.69454141808285, -810)
+long = 30.0
+strips = 2
+
+[node name="Thing17" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(556, -620)
+kind = "birdboxes"
+flip = false
+
+[node name="Gust5" type="Node2D" parent="."]
+script = ExtResource("tower_gust")
+position = Vector2(420, -894)
+size = Vector2(170, 110)
+wind = Vector2(-190, 0)
+breath = Vector2(1.6, 3.0)
+phase = 1.4
+push = 0.4
+fade_at_end = 0.2
+
+[node name="Hide" type="Node2D" parent="."]
+script = ExtResource("tower_hide")
+position = Vector2(402, -900)
+width = 196.0
+tall = 134.0
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(446, -900)
+lamp_on = false
+
+[node name="Note2" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(574, -924)
+text = "Forty-two. Forty-two. Forty-two.\nThe pair by the greenhouse has a nest. One egg, very late this year.\nDon't tell the night shift, M. will give it a name."
+signed_by = "J."
+
+[node name="Moth5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(522, -960)
+kind = "moth"
+roam = 20.0
+regrow = 22.0
+
+[node name="Ribbon9" type="Node2D" parent="."]
+script = ExtResource("tower_ribbon")
+position = Vector2(612, -1038)
+long = 44.0
+strips = 3
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
 position = Vector2(60, 298)

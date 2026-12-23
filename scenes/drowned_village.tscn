@@ -710,7 +710,7 @@ kind = "bindweed"
 
 [node name="Thing20" type="Node2D" parent="."]
 script = ExtResource("village_thing")
-position = Vector2(3284, 254)
+position = Vector2(3304, 254)
 kind = "crate"
 
 [node name="Nest" type="Node2D" parent="."]

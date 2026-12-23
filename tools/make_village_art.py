@@ -44,6 +44,23 @@ CHURCH = dict(x=1720, w=120, top=150)
 SUNK = dict(x=2960, w=110, ridge=26)  # A house of which only the roof is left.
 
 
+# --------------------------------------------------------------------------- the plan of the watchtower
+CX = 500  # The middle of the tower. Heights here are world heights: up is less.
+FLOORS = [300, 150, 0, -210, -470, -620, -780, -900]  # The ground, six iron floors, and the floor of the hide.
+HIDE = dict(left=402, right=598, floor=-900, roof=-1034)
+STACK = dict(x=818, mouth=-112, w=58)
+# Everything small you can stand on: x of its middle, height, width, and what it looks like.
+RUNGS = [(398, 262, 30, "rung"), (398, 224, 30, "rung"), (478, 188, 76, "beam"),
+         (596, 112, 60, "beam"), (648, 76, 40, "arm"), (560, 38, 60, "beam"),
+         (640, -428, 72, "arm"), (424, -508, 34, "rung"), (486, -546, 60, "beam"), (556, -584, 34, "rung"),
+         (560, -818, 32, "rung"), (560, -858, 32, "rung")]
+
+
+def half_at(y):
+    """Half the width of the tower at a height."""
+    return 76 + 74 * max(0.0, (y + 900) / 1200) ** 1.35
+
+
 # --------------------------------------------------------------------------- paint
 # Seven tones each. They start in teal shadow and end in the golden light of the evening.
 PAINTS = {
@@ -358,7 +375,7 @@ def rafters(s, h):
             s.oval(cx, y + 7, 2.4, 2.6, 5, "log", -0.12, 0.5)
 
 
-def view(s, x0, x1, up, low):
+def window_(s, x0, x1, up, low):
     """A window in the back wall. Nothing is painted in it, so you see the real evening. Heights from the attic floor."""
     y0, y1 = s.floor - up, s.floor - low
     s.box(x0 - 5, y0 - 5, x1 + 5, y1 + 5, 3, "white", 0.02)
@@ -424,7 +441,7 @@ def green_rooms(s, h):
 def her_rooms(s, h):
     """When the water came she carried everything that mattered one floor up. Mostly the chickens."""
     f = s.floor
-    view(s, s.x0 + 72, s.x0 + 122, 52, 10)
+    window_(s, s.x0 + 72, s.x0 + 122, 52, 10)
     net = (s.xs > s.x0 + 70) & (s.xs < s.x0 + 126) & (s.ys > f - 58) & (s.ys < f - 44 + np.abs(((s.xs - s.x0 - 70) % 14) - 7) * 0.8)
     s.put(net & ((s.xs + s.ys) % 3 > 0), 5, "white", -0.02)  # A strip of lace over the window.
     s.box(s.x0 + 34, f - 18, s.x0 + 62, f, 3, "wood", -0.04)  # A laying box with straw in it.
@@ -476,7 +493,7 @@ def last_rooms(s, h):
         x = s.x0 + 158 + k * 12
         s.put((s.ys > f - 4) & (s.ys < f) & (np.abs(s.xs - x) < 2 + (f - s.ys)), 6, "bone", 0.05)
         s.put((np.abs(s.xs - x) < (s.ys - f + 9) * 0.6) & (s.ys >= f - 9) & (s.ys < f - 4), 6, "bone", 0.12)
-    view(s, s.x0 + 80, s.x0 + 108, 45, 19)
+    window_(s, s.x0 + 80, s.x0 + 108, 45, 19)
     door_inside(s, s.x0 + 90, False)
 
 
@@ -1209,8 +1226,719 @@ def fore():
     pack(img, "vl_fore")
 
 
+# --------------------------------------------------------------------------- the watchtower
+class Iron(Paint):
+    """For big paintings made of many beams: every beam only touches its own part of the picture."""
+
+    def beam(self, x0, y0, x1, y1, half, z, mat="iron", shade=0.0, rivets=0):
+        a, b = int(max(0, min(y0, y1) - half - 2)), int(min(self.h, max(y0, y1) + half + 3))
+        c, d = int(max(0, min(x0, x1) - half - 2)), int(min(self.w, max(x0, x1) + half + 3))
+        if a >= b or c >= d:
+            return
+        xs, ys = self.xs[a:b, c:d], self.ys[a:b, c:d]
+        dx, dy = x1 - x0, y1 - y0
+        long = math.hypot(dx, dy)
+        u = np.clip(((xs - x0) * dx + (ys - y0) * dy) / long ** 2, 0, 1)
+        q = np.hypot(xs - x0 - u * dx, ys - y0 - u * dy)
+        side = ((xs - x0) * dy - (ys - y0) * dx) / long  # Below zero on one side of the middle.
+        on = q < half
+        rust = self.n[a:b, c:d] + 0.5 > 0.62
+        self.z[a:b, c:d] = np.where(on, z + (np.abs(side) > half - 1.4) * 0.9, self.z[a:b, c:d])
+        self.m[a:b, c:d] = np.where(on, np.where(rust & (mat == "iron"), ID["rust"], ID[mat]), self.m[a:b, c:d])
+        self.s[a:b, c:d] = np.where(on, shade + self.n[a:b, c:d] * 0.3, self.s[a:b, c:d])
+        self.a[a:b, c:d] = np.where(on, 1.0, self.a[a:b, c:d])
+        if rivets:
+            spot = on & (((u * long) % rivets) < 1.6) & (np.abs(side) < 1)
+            self.s[a:b, c:d] += spot * 0.2
+
+
+def lattice():
+    top, low = -900, 306
+    x0 = CX - 190
+    w, h_ = 380, low - top
+    for part in ("back", "front"):
+        s = Iron(w, h_, 201 if part == "back" else 202)
+        k = 0.68 if part == "back" else 1.0
+        dark = -0.2 if part == "back" else 0.0
+        r = random.Random(9)
+        z = 1 if part == "back" else 4
+
+        def leg(side, y):
+            return CX + side * half_at(y) * k - x0
+
+        for a, b in zip(FLOORS, FLOORS[1:]):
+            n = max(1, round((a - b) / 150))
+            for i in range(n):
+                ya, yb = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+                if part == "front" and (a, i) in ((0, 0), (-210, 1)):  # Two braces are gone. That is where you pass.
+                    s.beam(leg(-1, ya), ya - top, leg(-1, ya) + 34, ya - 44 - top, 2.2, z - 1, shade=dark)
+                else:
+                    s.beam(leg(-1, ya), ya - top, leg(1, yb), yb - top, 2.6 * k, z - 1, shade=dark - 0.02, rivets=14)
+                s.beam(leg(1, ya), ya - top, leg(-1, yb), yb - top, 2.6 * k, z - 1.5, shade=dark - 0.06, rivets=14)
+                if i:
+                    s.beam(leg(-1, ya), ya - top, leg(1, ya), ya - top, 2.4 * k, z - 0.5, shade=dark, rivets=12)
+        for side in (-1, 1):
+            for a, b in zip(FLOORS, FLOORS[1:]):
+                n = 6
+                for i in range(n):
+                    ya, yb = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+                    s.beam(leg(side, ya), ya - top, leg(side, yb), yb - top, 5.4 * k, z + 1, shade=dark + 0.02, rivets=9)
+                s.beam(leg(side, a) - 9 * k, a - top - 4, leg(side, a) + 9 * k, a - top - 4, 4 * k, z + 2, shade=dark + 0.05)
+        if part == "front":
+            decks(s, x0, top)
+            s.box(0, 300 - top - 9, w, 300 - top - 9, 0, "stone")
+            for side in (-1, 1):  # Feet of concrete.
+                cx = leg(side, 300)
+                s.box(cx - 17, 300 - top - 14, cx + 17, h_, 7, "stone", 0.0)
+                s.box(cx - 21, 300 - top - 5, cx + 21, h_, 8, "stone", 0.05)
+            f = noise(w, h_, 18, 14, 77, 4)
+            s.grow((f + (s.ys / h_) * 0.34) > 1.02)
+        pack(s.image(0.36 if part == "back" else 0.4, 0.14, rim=0.6 if part == "back" else 0.95, rim_right=0.8), "tw_" + part)
+
+
+def decks(s, x0, top):
+    """The floors, and the bits of ladder that are left."""
+    r = random.Random(3)
+    for y in FLOORS[1:-1]:
+        half = half_at(y) + 8
+        a, b = CX - half - x0, CX + half - x0
+        q = y - top
+        s.box(a, q + 5, b, q + 11, 7, "iron", -0.08)
+        s.box(a, q + 10, b, q + 12, 8, "iron", 0.06)
+        x = a
+        while x < b:
+            wide = r.randint(9, 15)
+            if r.random() > 0.06:
+                s.box(x, q, min(b, x + wide - 1), q + 5, 8 + r.uniform(-0.4, 0.6), "wood", r.uniform(-0.12, 0.08))
+            x += wide
+        for x in (a + 2, b - 5):  # What is left of the railing.
+            s.box(x, q - 34, x + 3, q, 5, "iron", 0.0)
+        gap = r.randint(60, 120)
+        s.box(a, q - 34, a + gap, q - 32, 5, "iron", 0.08)
+        s.box(b - gap * 0.7, q - 34, b, q - 32, 5, "iron", 0.08)
+        s.box(a, q - 18, a + gap * 0.6, q - 17, 5, "iron", 0.02)
+    for lx, ya, yb, gone in ((398, 300, 150, (176, 190)), (424, -470, -620, (-560, -528)), (556, -548, -620, ()), (560, -780, -900, (-842, -834))):
+        for side in (-13, 13):
+            s.box(lx + side - 1 - x0, yb - top, lx + side + 2 - x0, ya - top, 6, "iron", 0.02)
+        y = ya - 12
+        while y > yb + 4:
+            if not (gone and gone[0] <= y <= gone[1]) and r.random() > 0.45:
+                s.box(lx - 13 - x0, y - top, lx + 13 - x0, y - top + 2, 6, "iron", 0.0)
+            y -= 9.5
+    for x, y, wide, look in RUNGS:
+        a, b, q = x - wide / 2 - x0, x + wide / 2 - x0, y - top
+        if look == "rung":
+            s.box(a, q, b, q + 3, 9, "iron", 0.14)
+            s.box(a + 1, q + 3, b - 1, q + 5, 8, "iron", -0.08)
+        else:
+            s.box(a, q, b, q + 4, 9, "wood" if look == "beam" else "iron", 0.08)
+            s.box(a, q + 4, b, q + 8, 8, "iron", -0.05)
+            if look == "arm":
+                s.beam(CX + (1 if x > CX else -1) * half_at(y + 34) - x0, q + 36, x + (wide / 2 - 6) * (1 if x > CX else -1) - x0, q + 7, 2, 7, shade=-0.04)
+
+
+def stack():
+    """The chimney of the old peat works, beside the tower. It is still warm."""
+    c = STACK
+    tall = 306 - c["mouth"]
+    w = 100
+    s = Paint(w, tall + 14, 211)
+    cx = w / 2
+    half = c["w"] / 2 + (s.ys / tall) * 11
+    on = (np.abs(s.xs - cx) < half) & (s.ys > 10)
+    row = (s.ys // 6).astype(int)
+    joint = (s.ys % 6 < 1) | ((s.xs - cx + (row % 2) * 6) % 12 < 1)
+    s.put(on, 3 + np.sqrt(np.clip(1 - ((s.xs - cx) / half) ** 2, 0, 1)) * 5 + np.where(joint, -0.9, 0), "brick", -0.06, 0.5)
+    s.s += on * np.clip((s.xs - cx) / half, -1, 1) * 0.12
+    for y, tall_ in ((10, 9), (46, 5), (130, 5), (240, 5), (340, 6)):  # Iron hoops.
+        q = c["w"] / 2 + ((y + 4) / tall) * 11 + (5 if y == 10 else 2)
+        s.put((np.abs(s.xs - cx) < q) & (s.ys >= y) & (s.ys < y + tall_), 9, "iron" if y > 10 else "brick", 0.05)
+    for y in range(70, tall, 13):  # Rungs that nobody should trust.
+        if s.r.random() < 0.7:
+            s.box(cx - 8, y, cx + 6, y + 2, 10, "iron", 0.08)
+    crack = np.abs(s.xs - cx - 12 - np.sin(s.ys * 0.13) * 5 - np.sin(s.ys * 0.037) * 6) < 1
+    s.put(crack & on & (s.ys > 20) & (s.ys < 190), 1, "dark", 0.05)
+    s.streaks(40, 0.1, 80)
+    s.moss(0.5, 4, 1.4)
+    f = noise(w, tall + 14, 22, 30, 6, 4)
+    s.grow((f + (s.ys / tall) * 0.42) > 1.0)
+    pack(s.image(0.4, 0.14, rim=0.9, rim_right=0.85), "tw_stack")
+    p = Paint(96, 30, 212)  # A ring of planks around it, for whoever swept it.
+    p.box(4, 2, 92, 7, 6, "wood", 0.04)
+    for x in range(4, 92, 11):
+        p.box(x, 2, x + 1, 7, 3, "wood", -0.2)
+    p.box(4, 7, 92, 10, 4, "iron", -0.06)
+    for a, b in ((8, 26), (88, 70)):
+        p.line(a, 9, b, 28, 1.6, 3, "iron", 0.0)
+    p.moss(0.4, 4)
+    pack(p.image(0.4, 0.15, rim=0.9), "tw_ring")
+
+
+def hide():
+    """A hut of planks for people who came to look at birds."""
+    c = HIDE
+    w = c["right"] - c["left"]
+    tall = c["floor"] - c["roof"]
+    m = 20
+    sheets = {}
+    for part in ("in", "front"):
+        s = Paint(w + m * 2, tall + 60, 221 if part == "in" else 222)
+        fl = 34 + tall
+        body = (s.xs >= m) & (s.xs < m + w) & (s.ys > 40) & (s.ys < fl)
+        boards(s, body, 11, "wood", 223 if part == "in" else 224, 1, True, -0.15 if part == "in" else -0.02, 0.09)
+        if part == "in":
+            slit = body & (s.xs % 11 < 1) & (noise(s.w, s.h, 9, 40, 5, 2) > 0.56)
+            s.s += slit * 0.5
+            s.m = np.where(slit, ID["glass"], s.m)
+            for x in (m, m + w // 2 - 2, m + w - 6):
+                s.box(x, 40, x + 6, fl, 3, "log", -0.06)
+            s.box(m, 44, m + w, 50, 3, "log", -0.02)
+            tally(s, m, fl)
+        else:
+            for x in (m, m + w - 7):
+                s.box(x, 40, x + 7, fl, 3, "log", 0.02)
+            s.box(m, 56, m + w, 60, 3, "log", 0.0)
+            s.line(m + 8, fl - 4, m + 60, 62, 2.4, 3, "log", -0.02)
+            s.line(m + w - 8, fl - 4, m + w - 60, 62, 2.4, 3, "log", -0.02)
+            bird = ((s.xs - m - 98) / 15) ** 2 + ((s.ys - fl + 22) / 7) ** 2 < 1  # Somebody painted a duck on it. It is brown.
+            s.put(bird, 2, "ochre", -0.05)
+            s.oval(m + 112, fl - 33, 5, 5, 2, "ochre", -0.02, 0)
+            s.box(m + 116, fl - 33, m + 121, fl - 31, 2, "straw", 0.1)
+            s.oval(m + 113, fl - 34, 0.9, 0.9, 2, "dark", 0, 0)
+            f = noise(s.w, s.h, 6, 5, 3, 3) > 0.62
+            s.m = np.where((s.m == ID["ochre"]) & f, ID["wood"], s.m)
+        y = fl - 98  # The slit. On the inside there is a shelf to lean your elbows on.
+        s.cut(m + 40, y, m + w - 40, y + 20)
+        s.box(m + 34, y - 4, m + w - 34, y, 5, "log", 0.05)
+        s.box(m + 32, y + 20, m + w - 32, y + 24, 6, "log", 0.12)
+        if part == "in":
+            things_in_hide(s, m, fl)
+        if part == "front":  # A flap that you can prop open.
+            s.line(m + 40, y - 3, m + 28, y - 22, 1.2, 6, "log", 0.0)
+        s.box(m - 14, fl, m + w + 14, fl + 5, 6, "wood", 0.08)
+        s.box(m - 14, fl + 5, m + w + 14, fl + 12, 4, "log", -0.12)
+        pack(s.image(0.36 if part == "in" else 0.4, 0.13, rim=0.0 if part == "in" else 0.8), "tw_hide_" + part)
+    s = Paint(w + m * 2 + 16, 46, 225)  # The roof, seen from its side.
+    x = 4
+    r = random.Random(4)
+    while x < s.w - 6:
+        wide = r.randint(8, 12)
+        s.box(x, 14 + r.choice([0, 0, 1]), x + wide - 1, 20, 6 + r.uniform(-0.5, 0.8), "shingle", r.uniform(-0.1, 0.1))
+        x += wide
+    s.box(6, 20, s.w - 6, 26, 4, "wood", -0.04)
+    for x in range(14, s.w - 12, 24):
+        s.box(x, 24, x + 7, 32, 3, "log", -0.05)
+    s.moss(0.7, 5)
+    pack(s.image(0.4, 0.14, rim=0.98), "tw_roof")
+
+
+def tally(s, m, fl):
+    """Every evening one row in chalk, and every evening the same number: eight times five and two. The last row
+    is one short."""
+    r = random.Random(42)
+    for row in range(8):
+        y = fl - 73 + row * 9
+        x = m + 13 + r.uniform(-1, 2)
+        for five in range(9):
+            many = 4 if five < 8 else (1 if row == 7 else 2)
+            for k in range(many):
+                s.line(x + k * 2.2 + r.uniform(-0.3, 0.3), y, x + k * 2.2 + r.uniform(-0.4, 0.4), y + 5.4, 0.55, 1.2, "bone", 0.02, None, 0.1, 0)
+            if five < 8:
+                s.line(x - 1.4, y + 5, x + 8, y + 1, 0.55, 1.2, "bone", 0.02, None, 0.1, 0)
+            x += 12.4
+
+
+def things_in_hide(s, m, fl):
+    s.box(m + 122, fl - 44, m + 152, fl - 40, 6, "wood", 0.08)  # A chair by the slit.
+    for x in (124, 147):
+        s.box(m + x, fl - 40, m + x + 3, fl, 5, "wood", -0.04)
+    s.box(m + 149, fl - 82, m + 153, fl - 44, 5, "wood", 0.0)
+    for y in (78, 66, 54):
+        s.box(m + 146, fl - y, m + 150, fl - y + 5, 4, "wood", 0.04)
+    s.box(m + 160, fl - 92, m + 192, fl - 88, 6, "wood", 0.06)  # A shelf: field guides, a tin mug, a lamp.
+    for k, (mat, tall) in enumerate((("blue", 15), ("ochre", 13), ("green", 16), ("rust", 12))):
+        s.box(m + 162 + k * 4, fl - 92 - tall, m + 165 + k * 4, fl - 92, 7, mat, 0.04)
+    s.box(m + 181, fl - 100, m + 188, fl - 92, 7, "white", 0.05)
+    s.line(m + 104, fl - 78, m + 92, fl, 1.4, 6, "wood", 0.02)  # The telescope on its three legs.
+    s.line(m + 104, fl - 78, m + 105, fl, 1.4, 5, "wood", -0.06)
+    s.line(m + 104, fl - 78, m + 116, fl, 1.4, 6, "wood", 0.04)
+    s.line(m + 88, fl - 86, m + 122, fl - 79, 3.4, 9, "iron", 0.06, 2.4)
+    s.line(m + 84, fl - 87, m + 90, fl - 86, 4.2, 9, "straw", 0.04)
+    s.box(m + 158, fl - 24, m + 190, fl, 4, "wood", -0.02)  # A box of rings for thin legs.
+    s.box(m + 158, fl - 16, m + 190, fl - 14, 2, "wood", -0.2)
+    s.box(m + 170, fl - 20, m + 178, fl - 15, 5, "white", 0.0)
+
+
+def guard():
+    """Post 9. They said one hour."""
+    s = Paint(112, 84, 231)
+    fl = 80
+    # The fence post he leans on.
+    s.box(4, 0, 12, 84, 3, "stone", 0.0)
+    # Legs, stretched out in the grass, in boots.
+    s.line(36, 68, 70, 66, 6.6, 6, "moss", -0.12, 6)
+    s.line(70, 66, 94, 74, 5.8, 6, "moss", -0.14, 5)
+    s.line(36, 71, 72, 74, 7, 8, "moss", -0.06, 6.2)
+    s.line(72, 74, 98, 76, 6, 8, "moss", -0.08, 5.2)
+    s.line(94, 74, 103, 70, 5, 7, "wood", -0.12, 4.6)
+    s.line(97, 77, 106, 71, 5.2, 9, "wood", -0.06, 4.8)
+    # The cape has slid down over everything. It was made to keep the poison off.
+    cape = (s.xs > 12) & (s.xs < 62 + np.sin(s.ys * 0.3) * 2) & (s.ys > 24 + np.abs(s.xs - 26) * 0.55 - np.clip(s.xs - 40, 0, 40) * 0.1) & (s.ys < fl - np.clip(s.xs - 40, 0, 30) * 0.28)
+    s.put(cape, 11 + np.cos((s.xs - 30) / 26) * 4 + np.sin(s.xs * 0.34 + s.ys * 0.14) * 1.1, "stone", -0.04, 0.4)
+    for k in range(5):
+        s.s -= cape * (np.abs(s.xs - 20 - k * 8 - (s.ys - 30) * (0.1 + k * 0.06)) < 0.8) * 0.13
+    # The hood, and in it only shadow and a pale chin.
+    s.oval(27, 22, 11, 13, 14, "stone", 0.02, 5)
+    s.oval(31, 24, 7, 8.6, 18, "dark", 0.06, 0)
+    s.oval(33, 27.6, 4.2, 4.6, 18, "bone", -0.24, 1.4)
+    s.oval(34, 24.4, 3.4, 2.6, 18, "bone", -0.26, 0.6)
+    s.oval(35.4, 24, 1.2, 1.1, 18, "dark", 0.0, 0)
+    s.put((s.xs > 30) & (s.xs < 38) & (np.abs(s.ys - 30.6) < 0.6), 19, "dark", 0.0)
+    # The mask hangs open on his chest. He took it off.
+    s.oval(40, 45, 5.4, 6.4, 18, "dark", 0.2, 3)
+    for y in (42, 48):
+        s.oval(42, y, 1.7, 1.7, 21, "glass", 0.12, 0.6)
+    s.line(44, 49, 50, 53, 2.6, 20, "iron", 0.0)
+    s.line(33, 34, 38, 40, 0.8, 20, "dark", 0.2)
+    # A hand on his knee.
+    s.line(46, 56, 58, 62, 4.4, 17, "moss", -0.02, 3.6)
+    for k in range(4):
+        s.line(60, 61 + k * 1.4, 66 + (k % 2), 62.6 + k * 1.7, 0.8, 20, "bone", 0.04)
+    s.box(17, 62, 26, 66, 20, "rust", 0.04)  # A band on his arm, with a number that has washed out.
+    s.a = np.where(s.ys > fl + 3, 0, s.a)
+    s.moss(0.5, 6, 1.0)
+    pack(s.image(0.4, 0.15, rim=0.85), "tw_guard")
+    s = Paint(34, 22, 232)
+    s.put((((s.xs - 16) / 13) ** 2 + ((s.ys - 18) / 13) ** 2 < 1) & (s.ys < 18), 5 + np.sqrt(np.clip(1 - ((s.xs - 16) / 13) ** 2, 0, 1)) * 4, "moss", -0.04)
+    s.box(1, 16, 32, 19, 9, "moss", 0.04)
+    s.line(5, 19, 10, 21, 0.8, 9, "wood", 0.0)
+    s.oval(20, 9, 2.6, 2.6, 10, "white", 0.0, 1)
+    pack(s.image(0.42, 0.15, rim=0.9), "tw_helmet")
+
+
+def tower_things():
+    s = Paint(64, 86, 241)  # The bucket: an iron tub on two chains.
+    s.box(6, 56, 58, 60, 7, "iron", 0.1)
+    s.put((s.xs > 8 + np.clip(s.ys - 60, 0, 30) * 0.16) & (s.xs < 56 - np.clip(s.ys - 60, 0, 30) * 0.16) & (s.ys >= 60) & (s.ys < 80), 5, "rust", 0.0, 0.5)
+    for y in (64, 74):
+        s.put((s.xs > 9) & (s.xs < 55) & (s.ys >= y) & (s.ys < y + 2), 7, "iron", 0.04)
+    for x in (9, 55):
+        for k in range(14):
+            f = k / 14
+            s.oval(x + (32 - x) * f, 56 - 52 * f, 1.1, 1.6, 6, "iron", 0.1 if k % 2 else 0.0, 0.6)
+    s.oval(32, 4, 3, 3, 7, "iron", 0.1)
+    s.moss(0.3, 5)
+    pack(s.image(0.42, 0.15, rim=0.85), "tw_bucket")
+    s = Paint(40, 60, 242)  # The barrel on the other end of the rope.
+    q = (np.abs(s.xs - 20) < 14 - np.abs(s.ys - 40) * 0.12) & (s.ys > 20)
+    s.put(q, 6 - np.abs(s.xs - 20) * 0.14, "log", 0.02)
+    s.s -= q * ((s.xs - 20) % 6 < 1) * 0.1
+    for y in (24, 38, 52):
+        s.box(5, y, 35, y + 3, 8, "rust", 0.04)
+    for x in (8, 32):
+        s.line(x, 22, 20, 3, 1, 6, "iron", 0.06)
+    s.box(16, 58, 24, 60, 7, "iron", 0.1)
+    s.moss(0.4, 7, 1.0)
+    pack(s.image(0.42, 0.15, rim=0.85), "tw_barrel")
+    s = Paint(30, 30, 243)  # The wheel at the top of the hoist.
+    q = np.hypot(s.xs - 15, s.ys - 15)
+    a = np.arctan2(s.ys - 15, s.xs - 15)
+    s.put((q < 13) & (q > 8.6), 5, "iron", 0.04)
+    s.put((q <= 9) & (np.abs(np.sin(a * 2)) < 0.22 + 1.2 / np.maximum(q, 1)), 4, "iron", 0.0)
+    s.put(q < 3, 7, "rust", 0.1)
+    pack(s.image(0.42, 0.15, rim=0.7), "tw_wheel")
+    s = Paint(60, 40, 244)  # Sandbags.
+    r = random.Random(4)
+    for row in range(4):
+        for k in range(5 - row):
+            s.oval(8 + row * 5 + k * 11 + r.uniform(-1, 1), 35 - row * 8.4, 6.6, 4.8, 4 + row, "straw", -0.18 + r.uniform(-0.05, 0.08), 3)
+    s.moss(0.5, 6, 1.0)
+    pack(s.image(0.4, 0.15, rim=0.85), "tw_sandbags")
+    s = Paint(56, 66, 245)  # The searchlight. Its glass is broken.
+    s.box(18, 46, 38, 66, 3, "iron", -0.04)
+    s.line(16, 26, 20, 48, 2, 4, "iron", 0.0)
+    s.line(40, 26, 36, 48, 2, 4, "iron", 0.04)
+    s.line(14, 34, 38, 16, 13, 7, "iron", 0.02, 15)
+    s.oval(42, 13, 8, 15, 12, "iron", 0.12, 1)
+    s.oval(43, 13, 6, 12.6, 13, "glass", -0.02, 0)
+    s.put((np.abs(s.xs - 43 - (s.ys - 13) * 0.3) < 1) & (np.abs(s.ys - 13) < 10), 13, "dark", 0.0)
+    s.moss(0.3, 6)
+    pack(s.image(0.42, 0.15, rim=0.85), "tw_light")
+    s = Paint(70, 78, 250)  # The wicket in the fence. It was left open.
+    for x, lean in ((8, 2), (56, -2)):
+        s.line(x, 78, x + lean, 10, 3.2, 4, "log", 0.0, 2.8)
+    s.line(12, 28, 28, 24, 1.6, 5, "wood", 0.02)
+    s.line(12, 58, 28, 62, 1.6, 5, "wood", 0.0)
+    for k in range(4):
+        s.line(13 + k * 4.6, 22 - k, 13 + k * 4.6, 66 + k, 1.6, 6, "wood", 0.02 + k * 0.02)
+    s.oval(56, 24, 8, 8, 8, "white", 0.02, 0.6)  # Keep out, in a language that everybody reads.
+    s.oval(56, 24, 5.6, 5.6, 9, "rust", 0.06, 0.2)
+    s.box(52, 23, 61, 26, 10, "white", 0.08)
+    s.moss(0.5, 6)
+    pack(s.image(0.42, 0.15, rim=0.9), "tw_gate")
+    s = Paint(46, 88, 246)  # A box for one man to stand in when it rains.
+    s.box(4, 12, 42, 88, 2, "wood", -0.14)
+    boards(s, (s.xs > 7) & (s.xs < 39) & (s.ys > 14), 8, "wood", 246, 1, True, -0.22)
+    for x in (3, 39):
+        s.box(x, 10, x + 4, 88, 5, "white", 0.0)
+        for k in range(5):
+            s.box(x, 14 + k * 16, x + 4, 22 + k * 16, 5, "rust", 0.02)
+    s.put((s.ys > 4 + np.abs(s.xs - 23) * 0.24) & (s.ys < 12 + np.abs(s.xs - 23) * 0.24), 7, "shingle", 0.05)
+    s.box(12, 34, 20, 42, 3, "iron", 0.06)  # A telephone. The receiver hangs down.
+    s.line(16, 42, 24, 62, 0.7, 4, "iron", 0.0)
+    s.box(22, 62, 26, 68, 5, "iron", 0.08)
+    s.moss(0.5, 6)
+    pack(s.image(0.4, 0.15, rim=0.9), "tw_sentry")
+    s = Paint(150, 62, 247)  # A fence that kept nobody out and nobody in.
+    for x in (4, 72, 140):
+        s.box(x, 6, x + 6, 62, 4, "stone", 0.0)
+        s.line(x + 3, 8, x + 11, 0, 2, 4, "stone", 0.02)
+    for y, sag in ((14, 4), (26, 2), (38, 3), (50, 2)):
+        for a, b in ((7, 72), (78, 140)):
+            if (y, a) == (26, 78):
+                b = 104
+            for x in range(a, b):
+                yy = y + math.sin((x - a) / (b - a) * math.pi) * sag
+                s.box(x, yy, x + 1, yy + 1, 2, "iron", 0.12)
+                if (x - a) % 9 == 4:
+                    s.box(x - 1, yy - 1, x + 2, yy + 2, 2, "rust", 0.1)
+    s.moss(0.4, 6)
+    pack(s.image(0.42, 0.15, rim=0.8), "tw_fence")
+    s = Paint(44, 40, 248)  # Boxes for birds that nest in holes.
+    for x, y, m_ in ((2, 8, "blue"), (24, 14, "ochre")):
+        s.box(x, y, x + 17, y + 22, 4, m_, 0.0)
+        s.put((s.ys > y - 6 + np.abs(s.xs - x - 8.5) * 0.4) & (s.ys < y - 1 + np.abs(s.xs - x - 8.5) * 0.4) & (np.abs(s.xs - x - 8.5) < 12), 6, "shingle", 0.05)
+        s.oval(x + 8.5, y + 8, 3, 3, 2, "dark", -0.1, 0)
+        s.box(x + 7, y + 13, x + 10, y + 14, 6, "wood", 0.1)
+    s.moss(0.4, 6)
+    pack(s.image(0.42, 0.15, rim=0.85), "tw_birdboxes")
+    s = Paint(70, 34, 249)  # Boxes with stencilled numbers.
+    s.box(0, 14, 34, 34, 4, "moss", -0.08)
+    s.box(34, 18, 66, 34, 4, "moss", -0.02)
+    s.box(12, 2, 44, 16, 5, "moss", -0.04)
+    for x0_, y0_, x1_ in ((0, 14, 34), (34, 18, 66), (12, 2, 44)):
+        s.box(x0_, y0_, x1_, y0_ + 2, 6, "moss", 0.1)
+        s.box(x0_ + 6, y0_ + 7, x0_ + 14, y0_ + 10, 6, "white", -0.1)
+    pack(s.image(0.42, 0.15, rim=0.85), "tw_boxes")
+
+
+# --------------------------------------------------------------------------- the view from the top
+VIEW_W = 780  # A little wider than the screen, because it slides.
+VIEW_SUN = 512  # Under the sun, in these paintings: 452 on the screen, and they start 60 further left.
+# Where each sheet of land begins, in pixels below the horizon.
+SHEETS = {"plain": 0, "swamp": 24, "near": 66}
+
+
+def ground_colours(d, x, seed=5):
+    """The land as you see it from high up: land and water, seen flatter the further away they are.
+    d: pixels below the horizon. Returns how much water there is, and how bright the land is."""
+    z = 900.0 / (d + 5.0)
+    gx, gz = (x - VIEW_SUN) * z / 150.0, z
+    r = np.random.default_rng(seed)
+
+    def field(u, v, cell, k):
+        g = r.random((64, 64)) if k is None else np.random.default_rng(k).random((64, 64))
+        u, v = u / cell, v / cell
+        a, b = np.floor(u).astype(int), np.floor(v).astype(int)
+        fu, fv = u - a, v - b
+        fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+        g0 = g[b % 64, a % 64] * (1 - fu) + g[b % 64, (a + 1) % 64] * fu
+        g1 = g[(b + 1) % 64, a % 64] * (1 - fu) + g[(b + 1) % 64, (a + 1) % 64] * fu
+        return g0 * (1 - fv) + g1 * fv
+    wet = sum(field(gx, gz * 1.0, c, 11 + i) * w for i, (c, w) in enumerate(((9.0, 0.5), (4.0, 0.27), (1.8, 0.15), (0.8, 0.08))))
+    lump = sum(field(gx, gz, c, 31 + i) * w for i, (c, w) in enumerate(((3.0, 0.5), (1.1, 0.3), (0.45, 0.2))))
+    return wet, lump, gx, gz
+
+
+def view_sheets():
+    from make_art import ramp
+    h_ = 170
+    ys, xs = np.mgrid[0:h_, 0:VIEW_W].astype(float)
+    wet, lump, gx, gz = ground_colours(ys, xs)
+    river = np.abs(gx - 10 * np.sin(gz * 0.045 + 0.6) - 5 * np.sin(gz * 0.013) + 6)  # It winds from here to the sea.
+    wide = 0.9 + gz * 0.022
+    water = (wet > 0.535) | (river < wide)
+    far = np.clip(1 - ys / 90, 0, 1)
+    sun = np.exp(-np.abs(xs - VIEW_SUN) / (40 + ys * 0.9))
+    # Water: the sky lies in it, brightest under the sun.
+    v = 0.34 + sun * 0.5 + far * 0.2 + (lump - 0.5) * 0.24 - np.clip(ys - 60, 0, 200) / 420
+    sea = ramp(v, ["#17383f", "#25525a", "#3f7070", "#6f8f7c", "#b39d72", "#dfae6a", "#f5cb82", "#fff0bd"], 0.8)
+    v = 0.16 + (lump - 0.5) * 0.7 + far ** 1.6 * 0.62 + sun * 0.16
+    land = ramp(v, ["#0f252c", "#163239", "#1f4145", "#2f5250", "#4c6353", "#77745a", "#a98a60", "#d0a468"], 0.8)
+    out = np.where(water[..., None], sea, land)
+    # Reeds stand along every shore: dark on this side, burning on the other.
+    shore = ~water & (np.roll(water, 1, 0) | np.roll(water, 2, 0))
+    out[shore] = (out[shore] * 0.62).astype(np.uint8)
+    glow = ~water & np.roll(water, -1, 0) & (xs > 0)
+    k = (0.35 + 0.65 * sun)[..., None]
+    out = np.where(glow[..., None], (out * (1 - k * 0.7) + np.array(rgb("#f8d48c")) * k * 0.7).astype(np.uint8), out)
+    # The road of light on the water.
+    r = np.random.default_rng(4)
+    dash = water & (np.abs(xs - VIEW_SUN) < 7 + ys * 0.2) & (r.random((h_, VIEW_W)) < 0.35 + 0.3 * np.sin(ys * 1.9))
+    out[dash] = rgb("#fff3cd")
+    img = Image.fromarray(np.dstack([out, np.full((h_, VIEW_W), 255, np.uint8)]).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    return img, d, water
+
+
+INK = {"far": "#7f8268", "mid": "#33565a", "near": "#17343b"}
+
+
+def small_trees(d, r, x, y, n, size, color):
+    for _ in range(n):
+        q = r.uniform(-size * 2, size * 2)
+        s_ = r.uniform(0.5, 1.0) * size
+        d.ellipse([x + q - s_ * 0.6, y - s_, x + q + s_ * 0.6, y + 1], fill=rgb(color) + (255,))
+
+
+def far_view():
+    """The edge of the world: mountains, the plant and the city, and between them a line of light."""
+    up = 96
+    w, h_ = VIEW_W, up + 8
+    img = Image.new("RGBA", (w, h_))
+    d = ImageDraw.Draw(img)
+    r = random.Random(15)
+    n1, n2, n3 = (noise(w, 1, c, 1, k, 5)[0] for c, k in ((150, 3), (70, 5), (220, 8)))
+
+    def ridge_(f, high, color, noise_, lit):
+        pts = [(x, up - max(0.0, f(x) * high * (0.45 + noise_[x] * 1.1))) for x in range(w)]
+        d.polygon([(0, h_)] + pts + [(w, h_)], fill=rgb(color) + (255,))
+        for x in range(1, w):  # The side that looks at the sun.
+            if (pts[x][1] - pts[x - 1][1]) * (1 if x < VIEW_SUN else -1) < -0.05 and f(x) > 0.05:
+                d.line([(x, pts[x][1]), (x, pts[x][1] + 2)], fill=rgb(lit) + (255,))
+    ridge_(lambda x: max(0, 1 - abs(x - 700) / 190) ** 0.8, 74, "#8f8f86", n1, "#e2bd86")
+    ridge_(lambda x: max(0, 1 - abs(x - 640) / 130) ** 0.9 * 0.7, 62, "#7c857f", n2, "#d3ae7c")
+    ridge_(lambda x: max(0, 1 - abs(x - 120) / 260) * 0.36, 60, "#8a8a74", n3, "#d9b27c")
+    for y, c in ((up - 3, "#fdeab8"), (up - 2, "#fffbe4"), (up - 1, "#f8d48c")):  # The sea.
+        d.line([(360, y), (566, y)], fill=rgb(c) + (255,))
+    for x in range(364, 566, 3):
+        if r.random() < 0.4:
+            d.point([(x, up - 4)], fill=rgb("#fff6d4") + (255,))
+    pack(img, "tower_view_far", 40)
+
+
+def plain_view(img, water):
+    """What stands on the horizon: the plant on the left, the city on the right."""
+    up = 84
+    d_ = Image.new("RGBA", (VIEW_W, up + 46))
+    d_.paste(img.crop((0, 0, VIEW_W, 46)), (0, up))
+    d = ImageDraw.Draw(d_)
+    r = random.Random(7)
+    c, lit, dark = rgb("#5f7670") + (255,), rgb("#c3a673") + (255,), rgb("#48635f") + (255,)
+    base = up + 7
+
+    def cooling(x, tall, half, broken=False):
+        for k in range(tall):
+            t_ = k / tall
+            q = half * math.sqrt(1 + ((t_ - 0.3) / 0.55) ** 2) * 0.86
+            a, b = x - q, x + q
+            y = base - tall + k
+            if broken and k < tall * 0.55:  # One side of it has come down.
+                a = max(a, x - q + (tall * 0.55 - k) * 1.05 + math.sin(k * 1.9) * 1.6)
+            if a < b:
+                d.line([(a, y), (b, y)], fill=c)
+                d.line([(b - q * 0.34, y), (b, y)], fill=lit if k > 1 else dark)
+    cooling(112, 50, 13), cooling(152, 44, 12, True)
+    for x in (134, 140, 147, 166, 172):  # Rubble at its foot.
+        d.ellipse([x, base - 5, x + 8, base + 3], fill=dark)
+    for x, tall in ((190, 72), (200, 60), (74, 52)):
+        d.rectangle([x, base - tall, x + 2, base], fill=c)
+        d.line([(x + 2, base - tall), (x + 2, base)], fill=lit)
+        for k in range(0, 14, 4):
+            d.rectangle([x, base - tall + k, x + 2, base - tall + k + 1], fill=rgb("#a35d4e") + (255,))
+    # The lid that nobody closed.
+    for a in range(0, 181, 3):
+        q = math.radians(a)
+        for k in (1.0, 0.8):
+            x, y = 262 + math.cos(q) * 34 * k, base - math.sin(q) * 40 * k
+            if a > 75 or k == 1.0 and a % 6 == 0 or a % 9 == 0:
+                d.rectangle([x, y, x + 1, y + 1], fill=lit if a < 110 and a > 60 else c)
+        if a > 75:
+            d.line([(262 + math.cos(q) * 34, base - math.sin(q) * 40), (262 + math.cos(q) * 27, base - math.sin(q) * 32)], fill=c)
+    d.line([(306, base), (306, base - 52)], fill=dark)
+    d.line([(280, base - 46), (316, base - 48)], fill=dark)
+    d.line([(286, base - 46), (286, base - 34)], fill=dark)
+    x = 60
+    while x < 250:
+        wide, tall = r.randint(7, 18), r.randint(5, 17)
+        d.rectangle([x, base - tall, x + wide, base + 1], fill=r.choice([c, dark]))
+        d.line([(x + wide, base - tall), (x + wide, base)], fill=lit)
+        for q in range(x + 2, x + wide - 1, 3):
+            if r.random() < 0.3:
+                d.point([(q, base - tall + 3 + r.randint(0, max(1, tall - 6)))], fill=rgb("#ffd98a") + (255,))
+        x += wide + r.randint(-3, 4)
+    # Harrow New Town.
+    x = 590
+    while x < VIEW_W:
+        wide = r.randint(8, 15)
+        tall = int(r.randint(13, 34) * (1.0 - abs(x - 690) / 260))
+        t_ = r.choice([c, dark, dark])
+        d.rectangle([x, base - tall, x + wide, base + 2], fill=t_)
+        d.line([(x, base - tall), (x, base)], fill=lit)  # The sun is on their left.
+        for wy in range(base - tall + 3, base - 2, 3):
+            for wx in range(x + 2, x + wide - 1, 3):
+                if r.random() < 0.55:
+                    d.point([(wx, wy)], fill=rgb("#36504f") + (255,))
+        if r.random() < 0.4:
+            d.line([(x + wide // 2, base - tall), (x + wide // 2, base - tall - 5)], fill=t_)
+        x += wide + r.randint(-2, 5)
+    q = (642, base - 15)  # A big wheel that never turned.
+    for a in range(0, 360, 15):
+        d.point([(q[0] + math.cos(math.radians(a)) * 9, q[1] + math.sin(math.radians(a)) * 9)], fill=dark)
+    for a in range(0, 180, 45):
+        d.line([(q[0] - math.cos(math.radians(a)) * 9, q[1] - math.sin(math.radians(a)) * 9), (q[0] + math.cos(math.radians(a)) * 9, q[1] + math.sin(math.radians(a)) * 9)], fill=c)
+    for x in range(330, 580, 7):
+        if r.random() < 0.7:
+            small_trees(d, r, x, up + r.randint(4, 14), 2, r.uniform(2, 3.6), "#6f7a62")
+    for x in range(20, 590, 13):  # The road that the buses took. Some of them still stand there.
+        y = up + 26 - x * 0.022 + math.sin(x * 0.02) * 2
+        d.line([(x, y), (x + 13, y - 0.3)], fill=rgb("#c39a66") + (255,))
+        if 360 < x < 560 and r.random() < 0.6:
+            d.rectangle([x, y - 3, x + 6, y - 1], fill=rgb("#4a625c") + (255,))
+    a = misty(d_, up - 26, up + 10, "#e0b074", 0.62)
+    pack(a, "tower_view_plain", 56)
+
+
+def swamp_view(img, water):
+    """The Quiet Mud: the heron's water, the drowned village, and a greenhouse with one light in it."""
+    y0, up = SHEETS["swamp"], 26
+    tall = 74
+    o = Image.new("RGBA", (VIEW_W, up + tall))
+    o.paste(img.crop((0, y0, VIEW_W, y0 + tall)), (0, up))
+    d = ImageDraw.Draw(o)
+    r = random.Random(17)
+    # An edge of trees, not a ruler's.
+    a = np.array(o)
+    cut = up + (noise(VIEW_W, 1, 60, 1, 9, 4)[0] * 9).astype(int)
+    for x in range(VIEW_W):
+        a[:cut[x], x] = 0
+    o = Image.fromarray(a)
+    d = ImageDraw.Draw(o)
+    c, dark, lit = rgb("#33565a") + (255,), rgb("#22444a") + (255,), rgb("#e9bd74") + (255,)
+    for x in range(-6, VIEW_W, 5):
+        if r.random() < 0.8:
+            small_trees(d, r, x, cut[max(0, min(VIEW_W - 1, x))] + r.randint(1, 6), 2, r.uniform(2.6, 5), r.choice(["#3d5f5b", "#33565a", "#4c6a5c"]))
+
+    def lake(x, y, rx, ry, seed):
+        """A mirror for something to stand in."""
+        q = np.random.default_rng(seed)
+        for k in range(-ry, ry + 1):
+            half = rx * math.sqrt(max(0, 1 - (k / (ry + 0.5)) ** 2)) + q.uniform(-4, 4)
+            near = math.exp(-abs(x - VIEW_SUN) / 90)
+            t_ = np.array(rgb("#c79d68")) * (1 - near) + np.array(rgb("#fbdc9a")) * near
+            t_ = t_ * (1 - 0.22 * (k + ry) / (2 * ry))
+            d.line([(x - half, y + k), (x + half, y + k)], fill=tuple(int(v) for v in t_) + (255,))
+        d.line([(x - rx * 0.8, y - ry), (x + rx * 0.8, y - ry)], fill=dark)
+
+    # The drowned village: seven roofs, and a tower that isn't there any more.
+    lake(398, up + 40, 104, 9, 3)
+    for x, s_, y in ((318, 9, 36), (344, 11, 41), (372, 8, 35), (396, 12, 43), (424, 9, 37), (452, 11, 42), (474, 8, 36)):
+        y += up
+        d.polygon([(x - s_, y), (x, y - s_ * 0.95), (x + s_, y)], fill=c)
+        d.rectangle([x - s_ + 2, y - 1, x + s_ - 2, y + 2], fill=c)
+        d.line([(x, y - s_ * 0.95), (x + s_, y)], fill=lit)
+        for k in range(3, 7):  # Upside down in the water.
+            half = max(0, s_ - (k - 2) * 1.6)
+            d.line([(x - half, y + k), (x + half, y + k)], fill=rgb("#6d7c66") + (255,))
+    d.rectangle([407, up + 27, 411, up + 38], fill=c)
+    d.line([(411, up + 28), (396, up + 39)], fill=c, width=2)
+    # The heron's water. If you look closely, somebody stands in it.
+    lake(566, up + 34, 46, 6, 5)
+    d.line([(571, up + 24), (571, up + 32)], fill=rgb("#4a6064") + (255,))
+    d.point([(570, up + 23), (569, up + 23), (572, up + 28)], fill=rgb("#4a6064") + (255,))
+    # The greenhouse, in the west, in a hollow between the reeds.
+    x, y = 236, up + 46
+    lake(x + 20, y + 5, 40, 4, 8)
+    d.rectangle([x - 11, y - 9, x + 11, y], fill=rgb("#4f7470") + (255,))
+    d.polygon([(x - 13, y - 9), (x, y - 17), (x + 13, y - 9)], fill=rgb("#5d827a") + (255,))
+    for k in range(-11, 12, 4):
+        d.line([(x + k, y - 9 - max(0, 8 - abs(k) * 0.6)), (x + k, y)], fill=dark)
+    d.line([(x - 13, y - 9), (x + 13, y - 9)], fill=dark)
+    d.line([(x, y - 17), (x + 13, y - 9)], fill=lit)
+    small_trees(d, r, x - 26, y + 1, 5, 6, "#22444a"), small_trees(d, r, x + 30, y - 3, 3, 5, "#2b4d50")
+    for i, (px, tall_) in enumerate(((40, 26), (130, 24), (214, 22), (292, 20), (362, 18), (428, 17), (492, 15), (552, 14), (610, 13), (664, 12), (716, 11))):
+        yb = up + 30 - i * 1.6  # Pylons walk from the plant to the city.
+        d.line([(px - tall_ * 0.16, yb), (px, yb - tall_), (px + tall_ * 0.16, yb)], fill=dark)
+        for k in (0.72, 0.86):
+            d.line([(px - tall_ * 0.2, yb - tall_ * k), (px + tall_ * 0.2, yb - tall_ * k)], fill=dark)
+    pack(misty(o, up + 26, up - 14, "#d8a96e", 0.0) if False else o, "tower_view_swamp", 64)
+
+
+def near_view(img, water):
+    """Right under the tower: the basins of the fish ponds, the pump house, and the pipe that J. walked along."""
+    y0, up = SHEETS["near"], 30
+    tall = 104
+    o = Image.new("RGBA", (VIEW_W, up + tall))
+    o.paste(img.crop((0, y0, VIEW_W, y0 + tall)), (0, up))
+    a = np.array(o)
+    cut = up + 4 + (noise(VIEW_W, 1, 80, 1, 21, 4)[0] * 12).astype(int)
+    for x in range(VIEW_W):
+        a[:cut[x], x] = 0
+    o = Image.fromarray(a)
+    d = ImageDraw.Draw(o)
+    r = random.Random(27)
+    dark, lit = rgb("#17343b") + (255,), rgb("#e3b46c") + (255,)
+    for x in range(-6, VIEW_W, 7):
+        if r.random() < 0.85:
+            small_trees(d, r, x, cut[max(0, min(VIEW_W - 1, x))] + r.randint(1, 8), 3, r.uniform(4, 9), r.choice(["#17343b", "#1f4145", "#234a4a"]))
+    # The basins: somebody drew them with a ruler, and the reeds are rubbing them out.
+    vx = 420
+
+    def at(gx, gz):
+        y = up + 14 + 88 / gz
+        return vx + (gx - 0.5) * 560 / gz, y
+
+    for row, (z0, z1) in enumerate(((2.9, 2.25), (2.1, 1.66), (1.56, 1.2))):
+        for k in range(-2, 4):
+            if (row, k) in ((0, 3), (2, -2)):
+                continue
+            pts = [at(k * 0.46 + 0.03, z0), at(k * 0.46 + 0.41, z0), at(k * 0.46 + 0.41, z1), at(k * 0.46 + 0.03, z1)]
+            mid = sum(p[0] for p in pts) / 4
+            near = math.exp(-abs(mid - VIEW_SUN) / 130)
+            t_ = np.array(rgb("#4d6f69")) * (1 - near) + np.array(rgb("#efc27c")) * near
+            d.polygon(pts, fill=tuple(int(v) for v in t_) + (255,))
+            d.line([pts[0], pts[1]], fill=dark, width=2)
+            for _ in range(9):  # The sky in them, in short strokes.
+                u, v = r.random(), r.random()
+                x = pts[0][0] * (1 - u) + pts[1][0] * u
+                x2 = pts[3][0] * (1 - u) + pts[2][0] * u
+                y = pts[0][1] * (1 - v) + pts[3][1] * v
+                x = x * (1 - v) + x2 * v
+                d.line([(x - 5, y), (x + 5, y)], fill=tuple(int(q) for q in np.clip(t_ * 1.22, 0, 255)) + (255,))
+            for _ in range(8):
+                u = r.random()
+                e = r.choice([(0, 1), (3, 2), (0, 3), (1, 2)])
+                x = pts[e[0]][0] * (1 - u) + pts[e[1]][0] * u
+                y = pts[e[0]][1] * (1 - u) + pts[e[1]][1] * u
+                d.line([(x, y + 1), (x + r.randint(-2, 3), y - r.randint(3, 8))], fill=dark)
+    x, y = 206, up + 46
+    d.rectangle([x - 16, y - 16, x + 16, y], fill=rgb("#2a4c50") + (255,))
+    d.polygon([(x - 19, y - 15), (x - 12, y - 24), (x + 12, y - 24), (x + 19, y - 15)], fill=rgb("#1f3f45") + (255,))
+    d.line([(x + 12, y - 24), (x + 19, y - 15)], fill=lit)
+    d.rectangle([x + 6, y - 32, x + 9, y - 22], fill=rgb("#2a4c50") + (255,))
+    d.rectangle([x - 6, y - 11, x - 1, y - 6], fill=dark)
+    pts = [(x + 16, y - 4), (300, up + 40), (352, up + 28), (372, up + 14), (366, up + 4)]
+    d.line(pts, fill=rgb("#2a4c50") + (255,), width=4)
+    d.line([(px, py - 1) for px, py in pts], fill=lit, width=1)
+    for _ in range(420):
+        x = r.gauss(r.choice([30, 120, 300, 560, 690, 760]), 34) % VIEW_W
+        y = up + tall
+        h2 = r.randint(8, 46)
+        lean = r.randint(-7, 8)
+        d.line([(x, y), (x + lean * 0.4, y - h2 * 0.6), (x + lean, y - h2)], fill=rgb(r.choice(["#0f252c", "#132d34"])) + (255,))
+    pack(o, "tower_view_near", 64)
+
+
+def view():
+    far_view()
+    img, d, water = view_sheets()
+    plain_view(img, water)
+    swamp_view(img, water)
+    near_view(img, water)
+
+
 if __name__ == "__main__":
-    steps = [far_village, fore, her, loose_things, houses, boats, piers, turned_boat, shore_things, well, tower, church, bells, hut, sunk]
+    steps = [view, lattice, stack, hide, guard, tower_things, far_village, fore, her, loose_things, houses, boats, piers, turned_boat, shore_things, well, tower, church, bells, hut, sunk]
     for step in steps:
         if len(sys.argv) < 2 or step.__name__ in sys.argv[1:]:
             step()
