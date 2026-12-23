@@ -20,6 +20,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, fftconvolve, sosfilt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -267,7 +268,7 @@ def master(y, loud=-16.0):
         # A limiter with a soft knee that looks a few milliseconds ahead.
         peak = np.abs(y).max(1)
         w = int(SR * 0.004)
-        ahead = np.maximum.accumulate(np.lib.stride_tricks.sliding_window_view(np.pad(peak, (0, w)), w + 1)[:, ::-1], axis=1)[:, -1]
+        ahead = maximum_filter1d(np.pad(peak, (0, w)), w + 1, origin=-((w + 1) // 2))[:len(peak)]
         need = np.minimum(1.0, 0.84 / np.maximum(ahead, 1e-9))
         k = np.exp(-1 / (SR * 0.09))
         g = np.empty(len(need))
