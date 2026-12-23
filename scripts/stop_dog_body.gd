@@ -54,7 +54,7 @@ const POSES := {
 	"down": {"hip": Vector2(-42, -23), "chest": Vector2(30, -27), "rump": Vector2(-19, 5), "brisket": Vector2(22, 5),
 		"front": 72.0, "hind": -14.0, "hock": Vector2(-24, -5), "head": Vector2(37, 6), "look": 0.18, "tail": 0.25},
 	"asleep": {"hip": Vector2(-38, -23), "chest": Vector2(30, -25), "rump": Vector2(-19, 5), "brisket": Vector2(20, 6),
-		"front": 62.0, "hind": -8.0, "hock": Vector2(-24, -5), "head": Vector2(33, -3), "look": 0.1, "tail": 0.5, "curl": 0.62},
+		"front": 50.0, "hind": -8.0, "hock": Vector2(-24, -5), "head": Vector2(32, -12), "look": 0.05, "tail": 0.5, "curl": 0.62},
 	"lie": {"hip": Vector2(-42, -24), "chest": Vector2(30, -31), "rump": Vector2(-19, 5), "brisket": Vector2(22, 6),
 		"front": 70.0, "hind": -14.0, "hock": Vector2(-24, -5), "head": Vector2(30, -20), "look": 0.1, "tail": 0.22},
 }
@@ -420,6 +420,8 @@ func _landed(i: int, hard: float) -> void:
 		Game.sfx_at("dog_step", _feet[i], -9.0 + 6.0 * hard, 0.12)
 		if wet > 0.4:
 			Game.fx.drops(Vector2(_feet[i].x, _here().y - 2.0), int(2 + 5 * hard), 0.45 + 0.6 * hard)
+			if gallop:
+				Game.fx.plume(Vector2(_feet[i].x, _here().y), 24.0, 4.0, 0.0, -signf(vx) * 0.5)
 		elif hard > 0.6:
 			Game.fx.dust(_to[i], 3, Vector2(-vx * 0.1, -16))
 
@@ -730,7 +732,7 @@ func _draw_face(at: Vector2, s: float) -> void:
 	var off := clampf(_turned / 0.45, -1.0, 1.0)
 	var squeeze := 1.0 - 0.14 * absf(off)
 	for side: float in [-1.0, 1.0]:
-		var up := _ear * 0.75
+		var up := _ear * 0.58
 		art.draw_set_transform(at + Vector2(side * 14.0 * squeeze, -11.0 - 2.0 * maxf(0.0, _ear)).rotated(_tilt), _tilt - side * (0.28 + up), Vector2(side, 1.0 - 0.16 * maxf(0.0, _ear)))
 		art.draw_texture(EAR, Vector2(-11, -4), Color(0.92, 1, 1))
 	art.draw_set_transform(at, _tilt, Vector2(s * squeeze, 1))

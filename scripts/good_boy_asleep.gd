@@ -68,7 +68,7 @@ func _near() -> bool:
 func _draw() -> void:
 	var way := float(_body.dir)
 	draw_rect(Rect2(-92, -1, 184, 3), Color(0.02, 0.03, 0.06, 0.4))
-	draw_texture(BALL, Vector2(way * 96.0 - 6.0, -13))
-	draw_set_transform(Vector2(way * 66.0, 0), 0.0, Vector2(way, 1))
+	draw_texture(BALL, Vector2(way * -66.0 - 6.0, -13))
+	draw_set_transform(Vector2(way * 83.0, 0), 0.0, Vector2(way, 1))
 	draw_texture(BOOTS, Vector2(-20, -22))
 	draw_set_transform(Vector2.ZERO)

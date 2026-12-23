@@ -188,13 +188,13 @@ flip = true
 
 [node name="Prop4" type="Node2D" parent="."]
 script = ExtResource("stop_prop")
-position = Vector2(960, 300)
+position = Vector2(936, 300)
 kind = "cases"
 
 [node name="Prop5" type="Node2D" parent="."]
 script = ExtResource("stop_prop")
-position = Vector2(1086, 300)
-kind = "cases"
+position = Vector2(1072, 300)
+kind = "pile"
 flip = true
 
 [node name="Moth4" type="Node2D" parent="."]

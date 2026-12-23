@@ -620,8 +620,8 @@ def stop():
 
     def boots(s):  # His master's. They still smell of the night shift.
         def boot(x, y, m):
-            s.box(x, y, x + 11, y + 14, 5, m, -0.04)
-            s.put((np.hypot((s.xs - x - 14) / 9, (s.ys - y - 12) / 5.6) < 1) & (s.ys < y + 15), 5 - np.abs(s.xs - x - 14) * 0.1, m, 0.02)
+            s.box(x, y, x + 11, y + 14, 5, m, 0.1)
+            s.put((np.hypot((s.xs - x - 14) / 9, (s.ys - y - 12) / 5.6) < 1) & (s.ys < y + 15), 5 - np.abs(s.xs - x - 14) * 0.1, m, 0.16)
             s.box(x, y, x + 11, y + 2, 6, m, 0.1)
             s.box(x - 1, y + 14, x + 23, y + 17, 4, "metal", -0.14)
             for q in (5, 8, 11):

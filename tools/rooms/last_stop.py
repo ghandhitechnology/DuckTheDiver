@@ -34,7 +34,7 @@ moth(520, 96, 14.0); moth(700, 104, 14.0)
 leaves(430, 440, 50); grass(850, 60)
 # --- the queue, still in order
 put("street_lamp", 900, flip=True)
-prop("cases", 960); prop("cases", 1086, flip=True)
+prop("cases", 936); prop("pile", 1072, flip=True)
 moth(900, 92, 12.0); moth(1010, 214, 12.0)
 grass(1010, 150, 9.0); leaves(880, 380, 40)
 prop("shelter", 1196); prop("sign", 1102)

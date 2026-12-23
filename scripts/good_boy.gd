@@ -14,7 +14,7 @@ signal woke
 enum S { SIT, WALK, BOUND, FETCH, SHAKE, DIG, HOWL, RUN, HOPE, HAPPY, REEL, TOTTER, DOWN, CAUGHT, RISE, GIVE, BARE, HEAR, HOME, GONE }
 
 const MAX_HP := 300.0
-const MAX_POISE := 250.0
+const MAX_POISE := 270.0
 const STAGE := MAX_HP / 3.0  ## One fall never breaks more than one stage of the collar.
 const LIMP := 50.0  ## Walking.
 const BOUND_SPEED := 345.0
@@ -340,6 +340,14 @@ func _break() -> void:
 	Game.fx.ring(at, 70.0)
 	Game.fx.sparks(at, Vector2.UP, 26, GOLD)
 	Game.fx.feathers(body.chest(), Vector2(0, -60), 14, FUR)
+	if hp <= 0.0:  # The last one. Every lamp in the street feels it, and then they are all out.
+		Game.slow(1.3, 0.2)
+		Game.shake(0.3)
+		Game.fx.rays(at, 18, 260.0, Color("#fff0c4"), 0.9)
+		Game.fx.shock(at, 460.0, 10.0, 0.9)
+		Game.fx.feathers(body.chest(), Vector2(0, -110), 22, GOLD)
+		for b: StopBus in get_tree().get_nodes_in_group("stop_bus"):
+			b.flicker(1.0)
 	for i in 2 + body.stage:
 		Game.fx.scrap(at, Vector2(randf_range(-150, 150), randf_range(-280, -150)), global_position.y, Color("#8a6242"))
 	Game.burst(at, 150.0, 1.8, Vector2.UP)
@@ -521,13 +529,13 @@ func _sit(_dt: float) -> void:
 	body.pose("sit")
 	body.head_add = Vector2(0, sin(_time * 0.7) * 1.0)
 	var d := _duck_at() - global_position
-	var near := absf(d.x) < 330.0 and absf(d.y) < 200.0
+	var near := absf(d.x) < 285.0 and absf(d.y) < 200.0
 	if near and not _seen_you:
 		_seen_you = true
 		_look_t = 3.4
 		Game.sfx_at("dog_sniff", global_position, -4.0)
 	_look_t -= _dt
-	var close := absf(d.x) < 215.0 and absf(d.y) < 200.0
+	var close := absf(d.x) < 200.0 and absf(d.y) < 200.0
 	if _look_t > 0.0 or close:  # He looks round, just in case. His tail hopes, once.
 		body.turned = 0.0 if absf(d.x) < 70.0 or _look_t > 2.9 else signf(d.x) * dir
 		body.ears = 0.7
@@ -1041,10 +1049,17 @@ func _hope(dt: float) -> void:
 	if phase == 0:
 		body.sad = 1.0
 		body.head_add = Vector2(0, 8)
+		var buses := get_tree().get_nodes_in_group("stop_bus")
+		var nth := int(_next_sound)
+		if nth < buses.size() and t > 0.14 + nth * 0.17:  # It runs along the row, and he looks up.
+			_next_sound += 1.0
+			buses[nth].flicker(0.75)
+		body.ears = 0.5 * minf(1.0, nth)
 		if t > 0.7:
 			hope = true
 			body.limp = 0.4
 			_next()
+			_next_sound = 0.0
 			_runs = 2
 			_light_a_bus()
 			Game.sfx("boom", -6.0, 0.02, 0.6)

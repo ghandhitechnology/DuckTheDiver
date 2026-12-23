@@ -87,6 +87,12 @@ func light_up() -> void:
 	Game.sfx_at("stop_lamp", global_position, 0.0, 0.04)
 
 
+## Power runs through it and is gone again.
+func flicker(much: float) -> void:
+	power = maxf(power, much)
+	Game.sfx_at("stop_lamp", global_position, -6.0, 0.1, 1.3)
+
+
 func go_dark() -> void:
 	if on:
 		Game.sfx_at("stop_lamp", global_position, -4.0, 0.04, 0.7)
