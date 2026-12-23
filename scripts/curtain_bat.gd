@@ -29,6 +29,7 @@ const FUR_LIT := Color("#6e5a5e")
 @export var length := 96.0
 @export_enum("teal", "ochre", "rose", "green") var color := "teal"
 
+var _past: Array[PhysicsBody2D] = []  ## Furniture it slides past while it drops.
 var _drape := Curtain.new()  ## The disguise: a real curtain that nothing moves.
 var _ears := Node2D.new()
 var _wings: Array[Rope] = []  ## Three fingers for each wing, with cloth between them.
@@ -256,6 +257,8 @@ func _physics_process(dt: float) -> void:
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	_squash = _squash.lerp(Vector2.ONE, 1.0 - pow(0.001, dt * 2.4))
 	_was_at = center()
+	if not _past.is_empty() and mood != M.DROP:
+		_solid_again()
 	_act(dt)
 	if not mood in [M.HANG, M.SHIVER, M.WRAP, M.CLIMB]:
 		move_and_slide()
@@ -358,9 +361,33 @@ func _hang(dt: float, duck: Duckling) -> void:
 		Game.sfx_at("bat_shiver", center(), 2.0, 0.03)
 
 
-## Nothing solid between two points.
+## Nothing solid between two points. The tops of furniture don't count: it slides past them.
 func _clear(a: Vector2, b: Vector2) -> bool:
-	return get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(a, b, 1)).is_empty()
+	var past: Array[RID] = []
+	for i in 9:
+		var hit := get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(a, b, 1, past))
+		if hit.is_empty():
+			return true
+		if not (hit.collider as Node).is_in_group("one_way"):
+			return false
+		past.append(hit.rid)
+	return false
+
+
+## Falling on somebody in front of a sofa, it goes past the sofa. Only the ledges above them are let through.
+func _slide_past(feet: float) -> void:
+	for body: PhysicsBody2D in get_tree().get_nodes_in_group("one_way"):
+		var shape: Node2D = body.get_child(0) if body.get_child_count() > 0 else null
+		if shape and absf(shape.global_position.x - global_position.x) < 240.0 and shape.global_position.y < feet - 6.0:
+			add_collision_exception_with(body)
+			_past.append(body)
+
+
+func _solid_again() -> void:
+	for body in _past:
+		if is_instance_valid(body):
+			remove_collision_exception_with(body)
+	_past.clear()
 
 
 func _shiver(duck: Duckling) -> void:
@@ -373,6 +400,7 @@ func _shiver(duck: Duckling) -> void:
 		_by = signf(rail().x - duck.global_position.x)
 		_by = _by if _by != 0.0 else -1.0
 		velocity = Vector2(0, 130.0)
+		_slide_past(duck.global_position.y)
 		go(M.DROP)
 		charging = true
 		look()

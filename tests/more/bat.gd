@@ -265,3 +265,20 @@ func test_bat_lets_go_when_it_is_gone() -> void:
 	t.duck.hp = 1
 	await t.wait(1.7)
 	t.check("losing your last egg in there ends it too", t.duck.hp <= 0 and not t.duck.umbrella.seized and bat.mood != bat.M.WRAP, [t.duck.hp, bat.mood])
+
+
+func test_bat_drops_in_front_of_a_sofa() -> void:
+	await _setup(X - 120.0)
+	var sofa: Node2D = load("res://scripts/furniture.gd").new()
+	sofa.kind = "sofa"
+	sofa.position = Vector2(X, 300)
+	t.room.add_child(sofa)
+	await t.wait(0.1)
+	t.place(X - 6.0, 299)
+	var dropped := await _until(bat.M.DROP)
+	Input.action_press("dash")
+	await t.wait(0.7)
+	Input.action_release("dash")
+	t.check("furniture doesn't stop it", dropped and bat.global_position.y > 285.0, bat.global_position)
+	await t.wait(0.5)
+	t.check("and is solid for it again afterwards", bat._past.is_empty() and bat.get_collision_exceptions().is_empty())
