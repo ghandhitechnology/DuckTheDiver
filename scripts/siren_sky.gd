@@ -124,7 +124,7 @@ func air_at(at: Vector2) -> Vector2:
 func on_burst(at: Vector2, radius: float, power: float, _dir: Vector2) -> void:
 	if power < 0.7 or room.smog_now() <= 0.0:
 		return
-	_holes[_next_hole] = Vector4(at.x, at.y, minf(110.0, radius * 1.45), 1.0)
+	_holes[_next_hole] = Vector4(at.x, at.y, minf(100.0, radius * 1.25), 1.0)
 	_next_hole = (_next_hole + 1) % 4
 
 
@@ -172,7 +172,7 @@ func step(at: Vector2, dt: float) -> void:
 	var rain := room.rain_now()
 	_fall += dt * 520.0
 	for i in 4:
-		_holes[i].w = maxf(0.0, _holes[i].w - dt * 0.62)
+		_holes[i].w = maxf(0.0, _holes[i].w - dt * 0.95)
 	_step_far(dt)
 	for r in _rain:
 		r.visible = rain > 0.0

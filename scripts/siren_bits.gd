@@ -207,7 +207,7 @@ func _drips(dt: float) -> void:
 ## All the birds in the reeds, at once.
 func _fly_up() -> void:
 	var luck := Game.fx.luck
-	for i in 17:
+	for i in 26:
 		var x := sky.corner.x + luck.randf_range(20, 620)
 		var y := sky.map.roof(x)
 		if y > sky.corner.y + 380.0:
