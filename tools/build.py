@@ -3,7 +3,7 @@
     python3 tools/build.py ../build            all of them
     python3 tools/build.py ../build web linux  only some: windows, linux, mac, web
 
-Needs Godot's export templates (Editor > Manage Export Templates).
+Needs Godot's export templates (Editor > Manage Export Templates), and ffmpeg for the browser version.
 """
 import json
 import os
@@ -16,6 +16,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "build"))
 WANT = sys.argv[2:] or ["windows", "linux", "mac", "web"]
 PART = 30_000_000
+WEB_MUSIC = "0"  # Vorbis quality. 0 is about 64 kbit a second.
 HOW = """LAST MIGRATION
 
 Move and aim    Arrows or WASD      Left stick
@@ -31,11 +32,24 @@ Your journey is saved at every nest and every door.
 """
 
 
-def export(preset, file):
+def lighter():
+    """A copy of the game for the browser, with smaller music. Everybody has to download all of it first."""
+    copy = os.path.join(OUT, "web_source")
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "build", "tests", "docs"))
+    for f in os.listdir(os.path.join(copy, "music")):
+        if f.endswith(".ogg"):
+            new = os.path.join(copy, "music", f)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", os.path.join(ROOT, "music", f), "-c:a", "libvorbis", "-q:a", WEB_MUSIC, new], check=True)
+    subprocess.run(["godot", "--headless", "--path", copy, "--import"], capture_output=True)
+    return copy
+
+
+def export(preset, file, root=ROOT):
     path = os.path.join(OUT, file)
     shutil.rmtree(os.path.dirname(path), ignore_errors=True)
     os.makedirs(os.path.dirname(path))
-    run = subprocess.run(["godot", "--headless", "--path", ROOT, "--export-release", preset, path], capture_output=True, text=True)
+    run = subprocess.run(["godot", "--headless", "--path", root, "--export-release", preset, path], capture_output=True, text=True)
     if not os.path.exists(path):
         sys.exit("The %s export failed:\n%s" % (preset, run.stderr[-1500:]))
     return path
@@ -63,7 +77,7 @@ if "linux" in WANT:
 if "mac" in WANT:
     print(export("macOS", "mac/LastMigration-Mac.zip"))
 if "web" in WANT:
-    raw = os.path.dirname(export("Web", "web_raw/index.html"))
+    raw = os.path.dirname(export("Web", "web_raw/index.html", lighter()))
     web = os.path.join(OUT, "web")
     shutil.rmtree(web, ignore_errors=True)
     os.makedirs(web)
@@ -80,4 +94,5 @@ if "web" in WANT:
     page = open(os.path.join(ROOT, "tools", "web", "index.html")).read()
     open(os.path.join(web, "index.html"), "w").write(page.replace("/*PARTS*/[]", json.dumps(parts)).replace("/*SIZES*/{}", json.dumps(sizes)))
     shutil.copy(os.path.join(ROOT, "tools", "web", "cover.png"), web)
+    shutil.rmtree(os.path.join(OUT, "web_source"))
     print("%s  %.0f MB" % (web, sum(os.path.getsize(os.path.join(web, f)) for f in os.listdir(web)) / 1e6))
