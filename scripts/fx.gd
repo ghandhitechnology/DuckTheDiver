@@ -49,6 +49,8 @@ var flat_color := FLAT
 
 ## The stage of a boss fight, if there is one. It brings weather that all of this reacts to.
 var stage: BossStage
+## The sky while the plant's siren sounds. Its wind moves the same things.
+var siren: SirenSky
 ## Smoke and water take on the light of the place.
 var tint := Color.WHITE
 
@@ -308,12 +310,13 @@ func on_burst(center: Vector2, radius: float, power: float, dir: Vector2) -> voi
 
 ## The wind that only things too light to matter feel: the storm of a boss fight. It never moves the duck.
 func breeze(at: Vector2) -> Vector2:
-	return stage.air_at(at) if stage else Vector2.ZERO
+	var wind := stage.air_at(at) if stage else Vector2.ZERO
+	return wind + siren.air_at(at) if siren else wind
 
 
 ## 1 while a boss's entrance holds its breath. Reeds and cloth stand still then.
 func hush() -> float:
-	return stage.hush if stage else 0.0
+	return maxf(stage.hush if stage else 0.0, siren.room.hush_now() if siren else 0.0)
 
 
 ## True if the whole screen may become much brighter now. Lightning, impact frames and the finishing move

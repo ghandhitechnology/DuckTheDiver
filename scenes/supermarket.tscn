@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
 [ext_resource type="Script" path="res://scripts/shop_wall.gd" id="shop_wall"]
@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://scripts/shop_sack.gd" id="shop_sack"]
 [ext_resource type="Script" path="res://scripts/shop_wash.gd" id="shop_wash"]
 [ext_resource type="Script" path="res://scripts/song.gd" id="song"]
+[ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
@@ -880,6 +881,12 @@ howl_from = Vector2(6000, 1020)
 radio_db = 4.0
 howl_db = -1.0
 muffle = 0.45
+
+[node name="HotSpot" type="Node2D" parent="."]
+script = ExtResource("hot_spot")
+position = Vector2(2080, 500)
+radius = 190.0
+power = 0.7
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
 position = Vector2(148, 298)

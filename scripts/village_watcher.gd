@@ -7,7 +7,7 @@ extends Node2D
 
 const FAR := 0.5  ## It moves half as fast as the houses.
 const PICTURE := preload("res://art/vl_watcher.png")
-const STEPS := [Vector2.ZERO, Vector2(0, 0), Vector2(-5, 1), Vector2(-9, 1)]
+const STEPS: Array[Vector2] = [Vector2.ZERO, Vector2(0, 0), Vector2(-5, 1), Vector2(-9, 1)]
 
 @export var camera_x := 3080.0
 

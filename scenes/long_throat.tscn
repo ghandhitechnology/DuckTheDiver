@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://scripts/pipe_backdrop.gd" id="pipe_backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
@@ -29,6 +29,8 @@
 [ext_resource type="Script" path="res://scripts/pipe_room.gd" id="pipe_room"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling_s"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post_s"]
+
+[ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post_s")
@@ -104,6 +106,48 @@ leads_to = "Drain"
 text = "{up}  CLIMB OUT"
 arrive = Vector2(-6, -392)
 arrive_speed = Vector2(0, 40)
+
+[node name="Hot1" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(1100, 322)
+radius = 200.0
+power = 0.9
+
+[node name="Hot2" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(1628, 262)
+radius = 170.0
+power = 0.6
+
+[node name="Hot3" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(2290, 316)
+radius = 180.0
+power = 0.85
+
+[node name="Hot4" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(3050, 322)
+radius = 260.0
+power = 0.75
+
+[node name="Hot5" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(3500, 322)
+radius = 260.0
+power = 0.75
+
+[node name="Hot6" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(3950, 322)
+radius = 260.0
+power = 0.75
+
+[node name="Hot7" type="Node2D" parent="."]
+script = ExtResource("hot")
+position = Vector2(4400, 322)
+radius = 260.0
+power = 0.75
 
 [node name="Note" type="Node2D" parent="."]
 script = ExtResource("note")
