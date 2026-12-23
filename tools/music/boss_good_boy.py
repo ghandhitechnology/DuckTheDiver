@@ -183,6 +183,9 @@ def good_boy_1():
     fl.sing(B(25), "Bb5" + cry.split("| Bb5")[1], (.7, .9), 0)
     low = "C2:3 B1:3 C2:3 Ab1:3 Eb2:3 D2:3 Eb2:3 Db2:3 B1:3 A1:3 E2:3 E2:3"
     cb.sing(B(21), low, (.6, .95), way="strong"); tu.sing(B(24), " ".join(low.split()[3:]), (.55, .92), way="strong")
+    top = "F#5" + cry.split("| F#5")[1]
+    tp.role = "melody"
+    tp.sing(B(29), top, (.8, .95), -12); s.part("piccolo", level=2).sing(B(29), top, (.7, .9), 12)
     # Two against three, all the way up.
     v3 = lead(pain, [("C3", "B3"), ("G3", "F4")], against=[as_line(cry), as_line(low)])
     for v in v3:
@@ -210,7 +213,8 @@ def good_boy_1():
 
     # 33-48 everybody
     s.harmony(B(33), DEEP)
-    vl.sing(B(33), WALTZ, (.95, .97, .95, 1.0, .85), 12); v2.sing(B(33), WALTZ, (.93, .95, .93, 1.0, .8)); fl.sing(B(33), WALTZ, .92, 12)
+    vl.sing(B(33), WALTZ, (1.0, 1.0, .98, 1.02, .88), 12); v2.sing(B(33), WALTZ, (.93, .95, .93, 1.0, .8)); fl.sing(B(33), WALTZ, .92, 12); s.part("piccolo", level=2).sing(B(33), WALTZ, .8, 12)
+    ob.sing(B(33), WALTZ, .9); s.part("clarinets", role="melody").sing(B(33), WALTZ, .85)
     tp.role = "melody"
     tp.sing(B(41), SECOND, (.86, .95, .85))
     hn.role = "counter"
@@ -268,7 +272,7 @@ def hotter(s, hush, pain, cry):
     b = lead(pain, [("B2", "Bb3"), ("G3", "F4"), ("D4", "D5"), ("G4", "Ab5")], against=[as_line(cry)])
     men.lines(B(21), b[:2], (.5, .92)); women.lines(B(21), b[2:], (.5, .97))
     women.sing(B(33), WALTZ, (.95, 1.0, .8)); men.sing(B(33), WALTZ, (.85, .92, .7), -12)
-    for bar, k in ((1, "E4"), (5, "A3"), (9, "E4"), (13, "A3"), (17, "C4"), (33, "E4"), (37, "A3"), (41, "E4"), (45, "A3"), (47, "A3")):
+    for bar, k in ((1, "E4"), (5, "A3"), (9, "E4"), (13, "D4"), (17, "C4"), (33, "E4"), (37, "A3"), (41, "E4"), (45, "D4"), (47, "A3")):
         bell.note(B(bar), k, 5, .62 if bar < 33 else .8)
 
 
@@ -308,7 +312,7 @@ def good_boy_2():
     B = s.bar
     for name, a, b in (("runs", 1, 8), ("gallop", 9, 24), ("climbs", 25, 40), ("stands", 41, 48), ("sings", 49, 64), ("major", 65, 80), ("trumpets", 81, 88), ("nobody", 89, 96)):
         s.section(name, a, b)
-    s.fader = [(1, 1.5), (24, 1), (39, 0), (41, 4), (47.5, 4), (49, 0), (96, 0), (97, 1.5)]
+    s.fader = [(1, -0.5), (8, 0), (24, 0.5), (39, -1), (40.9, -1), (41, 4), (47.5, 4), (49, 0), (64, 0), (66, 1), (88, 0.5), (96, -0.5), (97, -0.5)]
     vl, v2, va, vc, cb = (s.part(n) for n in ("violins", "violins2", "violas", "celli", "basses"))
     vl.role, cb.role = "melody", "bass"
     hn, tp, tb, tu = s.part("horns", role="counter"), s.part("trumpets"), s.part("trombones"), s.part("tuba", role="bass")

@@ -17,6 +17,12 @@ orchestra.
 
 Loudness is written from 0 to 1: .25 pp  .35 p  .45 mp  .55 mf  .7 f  .85 ff  1 fff. Two numbers go from
 one to the other, more numbers are points along the way.
+
+Needs what orchestra.py needs, and also fluid-soundfont-gm (apt). The first run records all tones, which
+takes a few minutes and 1.3 GB in the folder BAND_CACHE; after that a loop takes about a minute.
+    python3 tools/music/boss_heron.py heron_1      one piece, or all of them without a name
+    python3 tools/music/boss_check.py heron_1      reads the score and lists what is wrong with it
+Save a loop before the beginning or turn that leads into it.
 """
 import hashlib
 import itertools
@@ -84,7 +90,7 @@ class Source:
         if not os.path.exists(path):
             os.makedirs(CACHE, exist_ok=True)
             y = _record(self.font, self.bank, self.program, range(self.low, self.high + 1), self.vel, seconds, gap)
-            np.save(path + ".tmp.npy", y)
+            np.save(path + ".tmp.npy", (y / max(1e-9, np.abs(y).max()) * 32000).astype(np.int16))
             os.replace(path + ".tmp.npy", path)
         self.tape = np.load(path, mmap_mode="r")
 
