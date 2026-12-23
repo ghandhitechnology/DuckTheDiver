@@ -1,24 +1,40 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/pump_wall.gd" id="pump_wall"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/pump_thing.gd" id="pump_thing"]
+[ext_resource type="Script" path="res://scripts/pump_coat.gd" id="pump_coat"]
+[ext_resource type="Script" path="res://scripts/pump_chain.gd" id="pump_chain"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/pump_body.gd" id="pump_body"]
+[ext_resource type="Script" path="res://scripts/pump_engine.gd" id="pump_engine"]
+[ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
+[ext_resource type="Script" path="res://scripts/pump_valve.gd" id="pump_valve"]
+[ext_resource type="Script" path="res://scripts/pump_steam.gd" id="pump_steam"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
+[ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/litter.gd" id="litter"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/swamp_room.gd" id="swamp_room"]
+[ext_resource type="Script" path="res://scripts/pump_room.gd" id="pump_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="PumpHouse" type="Node2D"]
-script = ExtResource("swamp_room")
+script = ExtResource("pump_room")
 place = "THE QUIET MUD"
-look_up = 46.0
-bounds = Rect2(0, -660, 900, 1030)
+look_up = 52.0
+bounds = Rect2(0, -36, 1300, 396)
 track = "quiet_mud"
 siren = false
+flood = 152.0
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")
@@ -35,26 +51,217 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(900, -1500)
+position = Vector2(1300, -1500)
 size = Vector2(80, 2100)
 look = "concrete"
 visible = false
 
+[node name="Wall" type="Node2D" parent="."]
+script = ExtResource("pump_wall")
+position = Vector2(0, 300)
+
 [node name="Floor" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(-80, 300)
-size = Vector2(1060, 200)
+size = Vector2(1460, 160)
 look = "concrete"
+
+[node name="Roof" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, -96)
+size = Vector2(1460, 60)
+look = "concrete"
+visible = false
 
 [node name="Out" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(80, 300)
+position = Vector2(66, 300)
 scene = "res://scenes/fish_ponds.tscn"
 leads_to = "Pumps"
 text = "{up}  GO OUT"
 
+[node name="Alarm" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(66, 118)
+kind = "alarm"
+
+[node name="Coat" type="Node2D" parent="."]
+script = ExtResource("pump_coat")
+position = Vector2(124, 168)
+kind = 0
+
+[node name="Coat2" type="Node2D" parent="."]
+script = ExtResource("pump_coat")
+position = Vector2(162, 168)
+kind = 2
+
+[node name="Coat3" type="Node2D" parent="."]
+script = ExtResource("pump_coat")
+position = Vector2(200, 168)
+kind = 1
+
+[node name="Chain" type="Node2D" parent="."]
+script = ExtResource("pump_chain")
+position = Vector2(244, 262)
+long = 296.0
+
+[node name="Stool" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(290, 300)
+kind = "stool"
+
+[node name="Desk" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(326, 300)
+kind = "desk"
+
+[node name="Lamp" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(466, 238)
+kind = "lamp"
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(452, 238)
+text = "If the pumps stop, the low ground drinks first.\nPull the siren, then climb.\nDo not go back for your coat."
+signed_by = "Pump 2"
+
+[node name="Sill" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(248, 175)
+size = Vector2(264, 6)
+one_way = true
+visible = false
+
+[node name="Pump" type="Node2D" parent="."]
+script = ExtResource("pump_body")
+position = Vector2(560, 300)
+number = 1
+
+[node name="Pump2" type="Node2D" parent="."]
+script = ExtResource("pump_body")
+position = Vector2(724, 300)
+number = 2
+
+[node name="Pump3" type="Node2D" parent="."]
+script = ExtResource("pump_body")
+position = Vector2(960, 300)
+number = 3
+
+[node name="Engine" type="Node2D" parent="."]
+script = ExtResource("pump_engine")
+position = Vector2(884, 300)
+
+[node name="HotSpot" type="Node2D" parent="."]
+script = ExtResource("hot_spot")
+position = Vector2(790, 210)
+radius = 210.0
+power = 0.75
+
+[node name="Bulb" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(690, 44)
+kind = "bulb"
+
+[node name="Bulb2" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(1010, 30)
+kind = "bulb"
+
+[node name="Bridge" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(948, 122)
+kind = "bridge"
+width = 116.0
+
+[node name="Valve" type="Node2D" parent="."]
+script = ExtResource("pump_valve")
+position = Vector2(1006, 122)
+flag = "pump_steam"
+text = "{up}  LET THE STEAM OUT"
+
+[node name="Steam" type="Node2D" parent="."]
+script = ExtResource("pump_steam")
+position = Vector2(1082, 22)
+size = Vector2(76, 278)
+wind = Vector2(0, -285)
+fade_at_end = 0.16
+
+[node name="Bridge2" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(1168, 74)
+kind = "bridge"
+width = 132.0
+
+[node name="Valve2" type="Node2D" parent="."]
+script = ExtResource("pump_valve")
+position = Vector2(1244, 74)
+flag = "ponds_low"
+text = "{up}  OPEN THE SLUICE"
+pushes = 3
+high = 28.0
+
+[node name="Cupboard" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(1184, 300)
+kind = "cupboard"
+
+[node name="Lamp2" type="Node2D" parent="."]
+script = ExtResource("pump_thing")
+position = Vector2(1216, 226)
+kind = "lamp"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(1236, 300)
+lamp_on = false
+
+[node name="TinCrab" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(640, 298)
+roam = 60.0
+sight = 100.0
+
+[node name="TinCrab2" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(1040, 298)
+roam = 54.0
+sight = 90.0
+
+[node name="Wasp" type="CharacterBody2D" parent="."]
+script = ExtResource("wasp")
+position = Vector2(704, 96)
+roam = 36.0
+sight = 84.0
+
+[node name="Beetle" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(160, 300)
+kind = "beetle"
+roam = 30.0
+
+[node name="Beetle2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1160, 300)
+kind = "beetle"
+roam = 30.0
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(478, 214)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Leaves" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(20, 300)
+width = 180.0
+count = 12
+random_seed = 20
+
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(66, 298)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")

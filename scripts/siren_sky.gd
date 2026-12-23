@@ -24,6 +24,7 @@ var room: SwampRoom
 var map: SirenMap
 var bits: SirenBits
 var corner := Vector2.ZERO
+var view := Rect2()  ## In the world. Empty outdoors.
 
 var _far: Backdrop
 var _deck: ColorRect
@@ -46,13 +47,16 @@ var _fog_was: Array[Color] = []
 var _luck := RandomNumberGenerator.new()
 
 
-func setup(for_room: SwampRoom) -> void:
+## With a `view` it only happens behind that window, for rooms that you watch it from (scripts/pump_room.gd).
+func setup(for_room: SwampRoom, through := Rect2()) -> void:
 	room = for_room
+	view = through
 	_luck.seed = 11
 	z_as_relative = false
 	add_to_group("airy")
 	add_to_group("lights")
-	map = SirenMap.new(room, room.flood)
+	if not view.has_area():
+		map = SirenMap.new(room, room.flood)
 	if room.backdrop is Backdrop:
 		_far = room.backdrop
 		_deck = _sheet(_far, preload("res://shaders/siren_deck.gdshader"), 0, {"air": AIR, "cloud": PackedColorArray(CLOUDS)})
@@ -72,6 +76,10 @@ func setup(for_room: SwampRoom) -> void:
 		_far.add_child(_flock)
 		for f in _far._fogs:
 			_fog_was.append((f.material as ShaderMaterial).get_shader_parameter("tint"))
+	visible = false
+	if view.has_area():
+		_build_view()
+		return
 	var plan := Vector2(map.from, map.count)
 	for near: float in [0.0, 1.0]:
 		_rain.append(_sheet(self, preload("res://shaders/siren_rain.gdshader"), -11 if near < 0.5 else 19, {"noise": NOISE, "map": map.texture, "plan": plan, "near": near}))
@@ -86,7 +94,16 @@ func setup(for_room: SwampRoom) -> void:
 	add_child(layer)
 	_glass.draw.connect(_draw_glass)
 	layer.add_child(_glass)
-	visible = false
+
+
+## Nothing gets in here: no map, no splashes, and no drops on the picture. The window has its own.
+func _build_view() -> void:
+	var open := Image.create_empty(1, 1, false, Image.FORMAT_RGBAF)
+	open.set_pixel(0, 0, Color(99999.0, 99999.0, 60.0, 1.0))
+	var everywhere := ImageTexture.create_from_image(open)
+	for near: float in [0.0, 1.0]:
+		_rain.append(_sheet(self, preload("res://shaders/siren_rain.gdshader"), -11, {"noise": NOISE, "map": everywhere, "near": near}))
+	_smog.append(_sheet(self, preload("res://shaders/siren_smog.gdshader"), -11, {"noise": NOISE, "map": everywhere, "front": 0.0, "tones": PackedColorArray(SMOG)}))
 
 
 func _sheet(on: Node, shader: Shader, z: int, values: Dictionary) -> ColorRect:
@@ -167,8 +184,9 @@ func step(at: Vector2, dt: float) -> void:
 			_leave()
 	if not on:
 		return
-	Game.fx.siren = self
-	map.refresh(at.x)
+	if map:
+		Game.fx.siren = self
+		map.refresh(at.x)
 	var rain := room.rain_now()
 	_fall += dt * 520.0
 	for i in 4:
@@ -176,6 +194,7 @@ func step(at: Vector2, dt: float) -> void:
 	_step_far(dt)
 	for r in _rain:
 		r.visible = rain > 0.0
+		_fit(r)
 	if rain > 0.0:
 		var dry := Vector3(-999, 0, 0)
 		var u: Umbrella = room.duck.umbrella
@@ -189,9 +208,20 @@ func step(at: Vector2, dt: float) -> void:
 			m.set_shader_parameter("corner", at)
 			m.set_shader_parameter("dry", dry)
 	_step_smog()
+	if map == null:
+		return
 	_step_wet()
 	bits.step(dt)
 	_step_glass(dt, rain)
+
+
+## Behind a window only that much of it is painted.
+func _fit(r: ColorRect) -> void:
+	if view.has_area():
+		var part := Rect2(view.position - corner, view.size).intersection(Rect2(0, 0, 640, 360))
+		r.position = part.position
+		r.size = part.size
+		r.visible = r.visible and part.size.x > 1.0
 
 
 func _step_far(dt: float) -> void:
@@ -241,6 +271,7 @@ func _step_smog() -> void:
 	var y := room.smog_y()
 	for r in _smog:
 		r.visible = much > 0.0 and y - 30.0 < corner.y + 360.0
+		_fit(r)
 		if not r.visible:
 			continue
 		var m: ShaderMaterial = r.material
@@ -280,7 +311,8 @@ func _step_wet() -> void:
 ## Puts back everything that was only borrowed.
 func _leave() -> void:
 	_runs.clear()
-	bits.clear()
+	if bits:
+		bits.clear()
 	_flock_from = Vector2.ZERO
 	if Game.fx.siren == self:
 		Game.fx.siren = null
