@@ -333,8 +333,8 @@ washing = PackedStringArray("sheet 96", "mended 214", "sheet 330")
 
 [node name="Gust2" type="Node2D" parent="."]
 script = ExtResource("lines_gust")
-position = Vector2(930, -760)
-size = Vector2(640, 330)
+position = Vector2(930, -648)
+size = Vector2(640, 218)
 wind = Vector2(280, -95)
 breath = Vector2(3.4, 2.8)
 phase = 0.0

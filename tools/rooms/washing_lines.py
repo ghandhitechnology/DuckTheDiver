@@ -71,7 +71,7 @@ pigeon(560, -574, 130.0); pigeon(676, -570, 130.0)
 
 # --- the last line, and the window
 line("Last", 984, -466, 1396, -376, 18, "sheet 96", "mended 214", "sheet 330")
-gust(930, -760, 640, 330, (280, -95), (3.4, 2.8), 0.0)
+gust(930, -648, 640, 218, (280, -95), (3.4, 2.8), 0.0)
 hint(1010, -560, "{down} + {attack}  THE HIGHEST BOUNCE", 90.0)
 thing("way_in", 1455, -515); thing("slab", 1468, -515)
 curtain(1428, -611, 26, 78, "rose", 0.4)

@@ -309,14 +309,17 @@ func test_lines_top_line_can_be_reached() -> void:
 	t.check("from the old rope with Jump held", there)
 	_line("Rotten")._snap()
 	there = false
-	await _stab(_line("Last"), 30.0, 80.0)
+	var highest: float = await _stab(_line("Last"), 30.0, 80.0)
 	Input.action_press("aim_down")
-	await t.tap("umbrella", 0.1)
-	Input.action_release("aim_down")
+	Input.action_press("umbrella")
 	for i in 200:
 		await t.physics_frame
+		highest = maxf(highest, _over(_line("Last")))
 		there = there or top._mode != 0
-	t.check("without it: a down stab, and a bloom jump at the top", there, t.duck.global_position)
+		if i == 24:
+			Input.action_release("umbrella")
+			Input.action_release("aim_down")
+	t.check("without it: a down stab, and a bloom jump at the top", there, highest)
 
 
 func _glide(from: Vector2, gust: String, way: String, until: float) -> Vector2:

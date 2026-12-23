@@ -32,10 +32,12 @@ func _inside(p: Vector2, soft: float) -> float:
 	return clampf(minf(p.x, size.x - p.x) / soft, 0.0, 1.0) * clampf(minf(p.y, size.y - p.y) / soft, 0.0, 1.0)
 
 
-## It only gets hold of you while your umbrella is open. That keeps every bounce on a line equally high.
+## It only gets hold of you while you hold an open umbrella up to it. That keeps every bounce on a line
+## and every bloom jump as high as in still air.
 func wind_at(point: Vector2) -> Vector2:
 	var duck := Game.player
-	if duck and duck.umbrella.open < 0.12 and point.distance_squared_to(duck.center()) < 4.0:
+	if duck and point.distance_squared_to(duck.center()) < 4.0 \
+			and (duck.umbrella.open < 0.12 or (duck.velocity.y < 0.0 and duck.aim_dir().y > 0.3)):
 		return Vector2.ZERO
 	return wind * _inside(to_local(point), 36.0) * strength
 
