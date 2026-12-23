@@ -338,8 +338,10 @@ func test_reeds_without_a_fight() -> void:
 	for i in 30:
 		await t.process_frame
 	var file: String = t.current_scene.scene_file_path.get_file() if t.current_scene else ""
-	t.check("somebody who never fights gets through", file == "fish_ponds.tscn", [clock, last, t.duck.hp if is_instance_valid(t.duck) else 0])
+	t.check("somebody who never fights gets through", file == "fish_ponds.tscn", [clock, last])
 	await t.wait(0.6)
+	t.room = t.current_scene
+	t.duck = t.room.duck
 
 
 func test_reeds_survives_random_buttons() -> void:
