@@ -66,6 +66,7 @@ var _decks: Array[Deck] = []
 var _held := {}  ## Pieces that are kept loaded, so that a fight never starts with a hiccup.
 var _waiting: Deck  ## The turn waits until this loop has come to _turn_at.
 var _turn_at := 0.0
+var _turn_ready: AudioStream
 var _hush := 0.0  ## Seconds left of being quieter, for a hit or a whisper.
 var _hush_db := 0.0
 var _bus := 0
@@ -93,6 +94,7 @@ class Deck:
 	var leave := -1.0
 	var next := ""  ## What follows at the joint, and the deck that already plays it in silence.
 	var follower: Deck
+	var ready: AudioStream  ## The next piece, loaded in time.
 	var tied := false  ## This deck is such a follower.
 	var layers: AudioStreamSynchronized
 	var dry := false
@@ -110,6 +112,7 @@ class Deck:
 		piece = ""
 		next = ""
 		follower = null
+		ready = null
 		layers = null
 		tied = false
 		gain = 0.0
@@ -184,6 +187,7 @@ func turn() -> void:
 	if _waiting == null:  # Beaten half to death before its music had begun.
 		_start_turn(0.0)
 		return
+	_turn_ready = _stream(BOSSES[fight].turn)
 	var p: Dictionary = PIECES.get(playing, {})
 	var beat: float = 60.0 / p.get("bpm", 120.0)
 	var bar: float = beat * p.get("beats", 4)
@@ -251,6 +255,7 @@ func _calm() -> void:
 	fight = ""
 	half = 0
 	_waiting = null
+	_turn_ready = null
 	for d in _decks:
 		d.next = ""
 		d.follower = null
@@ -260,7 +265,7 @@ func _calm() -> void:
 
 func _all_quiet(seconds: float) -> void:
 	for d in _decks:
-		if d.on():
+		if d.on() and not PIECES.get(d.piece, {}).get("over", false):
 			d.next = ""
 			d.follower = null
 			if d.tied:
@@ -285,8 +290,9 @@ func _room_music(seconds: float) -> void:
 
 
 ## Starts a piece on a free deck. Returns null if there is no such piece.
-func _begin(piece: String, gain: float, seconds: float, from := 0.0) -> Deck:
-	var s := _stream(piece)
+func _begin(piece: String, gain: float, seconds: float, from := 0.0, s: AudioStream = null) -> Deck:
+	if s == null:
+		s = _stream(piece)
 	if s == null:
 		return null
 	var d := _decks[0]
@@ -338,19 +344,21 @@ func _stream(piece: String) -> AudioStream:
 
 
 func _follow_with(d: Deck, piece: String) -> void:
-	d.next = piece if exists(piece) else ""
+	d.ready = _stream(piece)
+	d.next = piece if d.ready else ""
 	if d.joint < 0.0:
 		d.joint = d.length
 
 
-## The next piece is started before anybody can hear it, at the place where it meets the joint.
+## The next piece is started before anybody can hear it, at the place where it meets the joint. The
+## sound must not move on while two places are compared, so AudioServer is locked around this.
 func _lead_over(d: Deck) -> void:
 	var here := d.at()
 	if d.follower == null:
 		if here < d.joint - EARLY:
 			return
 		var was := playing
-		d.follower = _begin(d.next, 0.0, 1.0, here - d.joint)
+		d.follower = _begin(d.next, 0.0, 1.0, here - d.joint, d.ready)
 		playing = was
 		if d.follower == null:
 			d.next = ""
@@ -360,9 +368,9 @@ func _lead_over(d: Deck) -> void:
 		return
 	var f := d.follower
 	var past := here - d.joint
-	if past < SHARED.x * 0.7:  # Still silent, so there is time to put it right.
+	if past < SHARED.x * 0.5:  # Still silent, so there is time to put it right.
 		var apart := wrapf(f.at() - past, -f.length * 0.5, f.length * 0.5)
-		if absf(apart) > 0.004 and is_equal_approx(here, d.at()):
+		if absf(apart) > 0.002:
 			f.start(fposmod(past, f.length))
 	elif past >= SHARED.x:
 		f.gain = clampf((past - SHARED.x) / (SHARED.y - SHARED.x), 0.0, 1.0)
@@ -379,7 +387,8 @@ func _start_turn(from: float) -> void:
 	_waiting = null
 	var b: Dictionary = BOSSES[fight]
 	_all_quiet(0.12)
-	var d := _begin(b.turn, 1.0, 0.0, from)
+	var d := _begin(b.turn, 1.0, 0.0, from, _turn_ready)
+	_turn_ready = null
 	if d:
 		_follow_with(d, b.second)
 	else:
@@ -400,9 +409,11 @@ func _process(dt: float) -> void:
 	_watch_scene()
 	_hush = maxf(0.0, _hush - real)
 	if _waiting:
+		AudioServer.lock()
 		var left := wrapf(_turn_at - _waiting.at(), -_waiting.length * 0.5, _waiting.length * 0.5)
 		if left <= BREATH:
 			_start_turn(clampf(BREATH - left, 0.0, BREATH))
+		AudioServer.unlock()
 	for d in _decks:
 		if d.on() and d.dry:
 			d.clock = fposmod(d.clock + real, d.length) if d.loops else d.clock + real
@@ -410,7 +421,9 @@ func _process(dt: float) -> void:
 		if not d.on():
 			continue
 		if d.next != "":
+			AudioServer.lock()
 			_lead_over(d)
+			AudioServer.unlock()
 		if not d.tied:
 			d.gain = move_toward(d.gain, d.goal, d.speed * real)
 		_loudness(d)

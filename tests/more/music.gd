@@ -208,6 +208,23 @@ func test_music_quick_doors() -> void:
 	_end()
 
 
+## The room names itself first and asks for its music right after.
+func test_music_a_new_place_has_its_sound() -> void:
+	_begin()
+	if music.exists("place"):
+		music.enter("heron_1")
+		_run(4.0)
+		music.chime("place")
+		music.enter("heron_2")
+		_run(2.0)
+		var chime: Array = music._decks.filter(func(d): return d.piece == "place")
+		t.check("the new room's music doesn't push it away", chime.size() == 1 and chime[0].gain == 1.0)
+		t.check("and it doesn't pretend to be the music", music.playing == "heron_2", music.playing)
+		_run(8.0)
+		t.check("it ends by itself", _is(["heron_2"]) and _on() == 1, music.sounding())
+	_end()
+
+
 func test_music_random_buttons() -> void:
 	_begin()
 	var rng := RandomNumberGenerator.new()
