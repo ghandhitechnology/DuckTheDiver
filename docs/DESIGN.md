@@ -14,7 +14,8 @@ whether to follow the flock or heal the valley so it can come back.
 - PC, made in Godot. 2D pixel art with rich lighting and depth.
 - A metroidvania with one connected world and steady progress.
 - Survival about as harsh as Rain World, with much more satisfying combat.
-- One deep weapon: a child's broken umbrella that behaves like a real one.
+- One deep weapon: a child's broken umbrella that behaves like a real one. It belonged to the owner of
+  the golden retriever in Empty Windows.
 - The duck visibly grows up, in three stages.
 - **The theme:** the factory is a nuclear plant that failed, like Chernobyl. That is why the people
   and the birds left. Mutated animals and human bones return in every part of the world.
@@ -56,6 +57,9 @@ The rest of this section is suggested.
   the first time in all those years it was properly warm.
 - **When the notes were written.** In the days around the accident. J. and M. were there when it
   happened, so every note is as old as the bones.
+- **One family.** The girl's father was M., the night-shift worker who left your lamp on. The greenhouse
+  roof was broken, so he opened her umbrella over your egg to keep the rain off. Then he went to find
+  her dog, and never came back.
 - **Who is left to follow.** Nobody who left you is still alive. The ducks across the ocean are their
   great-grandchildren, and they still sing the same song.
 - **One thing wrong.** Every changed animal has one clear thing wrong with it, such as extra eyes, too
@@ -259,6 +263,7 @@ every grate is a safe place to breathe. They are rare. Mostly you only hear them
 ### Empty Windows
 
 **Agreed:** the boss is a golden retriever, still waiting for his owner and in pain after all those years.
+The umbrella you carry belonged to that owner.
 
 The rest is suggested. The full draft, room by room, is in Notion.
 
@@ -266,7 +271,7 @@ The rest is suggested. The full draft, room by room, is in Notion.
   buses, so a girl told him to stay at the bus stop. He has never left it.
 - **His pain.** He kept growing and his collar didn't. You never fight him, you fight the collar. Hit
   the buckle three times and it breaks.
-- **He knows your umbrella.** It was the girl's. When you open it he stops for a second.
+- **He knows your umbrella.** When you open it he stops for a second.
 - **The radio flat.** Her father came back for the dog and looked for him at home. He left the radio on,
   because the dog always came home for that song. They waited for each other a few streets apart.
 - **One song in two halves.** The radio plays a waltz with gaps in it. The howl from the bus stop fits
@@ -301,6 +306,7 @@ need a yes.
 
 - **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
   surge of power.
+- **Was the girl's father M., who left your lamp on?** Suggested: yes. See "One family".
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
 - Does the duck ever meet another bird before the ending?
 - **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
