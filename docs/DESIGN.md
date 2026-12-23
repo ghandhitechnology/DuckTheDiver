@@ -144,15 +144,42 @@ Each stage changes how you look, how heavy you feel and where you can go.
 
 ## World
 
-| Area | Idea | Animal |
-|---|---|---|
-| The nest | A greenhouse, the lamp and a safe start | |
-| Dry marsh | Dead reeds, wind and shallow water | Heron |
-| Flooded town (underwater) | Rooftops, a school, drowned streets | Otter |
-| Storm drains | Dark and tight, where the smog collects | Frog |
-| Scrapyard | Falling metal, magnets and fires | Turtle |
-| Reservoir (underwater) | Deep, open and quiet | **Open** |
-| The plant | Machines still working for nobody | Hawk, at the chimney |
+The world has two roads. The flock's way runs over the top, from the swamp to the mountains. The
+poison's way runs underneath, from the factory to the ocean.
+
+```
+                                                 The First Tree        The Green
+                                                        |                  |
+The Hum -- The Quiet Mud -- Empty Windows -- The Tall Lights -- The Thin Air
+   |          (start)             |               |                 |
+Under the Hum                 The Belly ----------+            The Old Dark
+   |                              |                                 |
+   |                          The Knots                       (part of the ocean)
+   |
+The Long Throat ================================================> The Far Blue
+```
+
+**Every place has two names.** The screen shows the duck's own simple name, because it can't read.
+Rusty signs show what people called it: "The Hum" to the duck is "Harrow Works" on its gate.
+
+| On the map | Name on screen | Feels like | Sounds like |
+|---|---|---|---|
+| The start | The Warm Place | A lamp in the dark, the only safe corner | The lamp's soft buzz |
+| Ruined swamp | The Quiet Mud | Lonely, soft, golden | Wind, reeds, one slow piano |
+| City | Empty Windows | Homes left mid-meal | Dripping, a radio still on |
+| City 2 | The Tall Lights | Bright, high, dangerous | Buzzing cables, nervous strings |
+| Wasteplant | The Belly | Hot, green, sickly | Slow pumps, like a heartbeat |
+| Pipe maze | The Knots | Lost and squeezed | Your own footsteps echoing |
+| Caves | The Old Dark | Ancient, untouched by people | Water drops that form a tune |
+| Mountains | The Thin Air | Cold, huge, brave | Wind, and almost no music |
+| Big tree and nest | The First Tree | Coming home too late | The flock's song, nearly whole |
+| Forest | The Green | What the valley used to be | Real birdsong, for the first time |
+| Wastepipe | The Long Throat | Heavy, no way back | One deep note that never stops |
+| Factory | The Hum | Machines working for nobody | Hard, steady rhythm |
+| Hidden basement | Under the Hum | A secret someone meant to keep | The hum, close enough to feel |
+| Ocean | The Far Blue | Endless, bright, a little frightening | Waves, and the song from far away |
+
+The heron rules The Quiet Mud. The other animals still need a place on this map.
 
 ## Look and sound
 
@@ -162,16 +189,26 @@ Each stage changes how you look, how heavy you feel and where you can go.
   always find them against the layered, hazy backgrounds.
 - Animals and the umbrella move by physics, so nothing looks canned.
 - Grass, water, dust and feathers react to every bloom, wingbeat and gust.
+- **The factory's hum is faintly under every area** and fades with distance. If you shut the factory
+  off, the game goes truly silent for the first time.
+- **The flock's song** is a short tune. Each area gives you one more note of it.
 
 ## Build order
 
 1. **Test room:** the duckling, the umbrella and one heron. Get the feel right first.
-2. **Dry marsh:** siren, smog, food, sleeping, and three animals that hunt each other.
+2. **The Quiet Mud:** siren, smog, food, sleeping, and three animals that hunt each other.
 3. **Second stage of growth** and the first underwater area.
 4. The rest of the world.
 
 ## Open questions
 
 - Does the duck ever meet another bird before the ending?
-- Which animal rules the reservoir?
+- **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
+  Throat. Right leads to the ocean and the flock, left leads up to the factory's off switch.
+- **The First Tree.** Suggested: it is the nest your egg came from, and somebody carried you down
+  to the swamp to keep you warm.
+- **The electrical lines** between the two cities. Suggested: live cables you ride by hooking the
+  umbrella's handle over them.
+- **A button to call out.** Suggested: nothing answers for the whole game, until the end.
+- The scrapyard and the reservoir from the first plan are not on the map. Suggested: drop them.
 - Is there a gentler difficulty for players who want the story?
