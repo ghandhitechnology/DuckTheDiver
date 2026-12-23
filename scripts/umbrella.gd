@@ -70,6 +70,7 @@ var hooking := false
 var hook := 0.0  ## 0 is held as usual, 1 is hooked on.
 var hook_at := Vector2.ZERO  ## What the handle holds on to, in this node's own space.
 var strain := 0.0  ## 0 to 1: how hard it is being pulled. The shaft trembles.
+var wet := 0.0  ## 0 to 1: how much black rain runs down it.
 
 var _driven := false  ## A swing is moving it by hand this step.
 var _armed := false
@@ -257,6 +258,20 @@ func canopy_radius() -> float:
 	return RIB * 0.92 * clampf(open, 0.0, 1.15)
 
 
+## The end of a rib, where water drips off.
+func rim(i: int) -> Vector2:
+	var n := Vector2.from_angle(angle)
+	return _rib_point(i, 1.0, n, n.orthogonal(), n * (SHAFT + extend))
+
+
+## The end of the handle, where the counter hangs.
+func handle_end() -> Vector2:
+	if boat or hooking or not (open > 0.3 or extend > 1.0):
+		return Vector2.ZERO
+	var n := Vector2.from_angle(angle)
+	return n * (minf(extend, 4.0) - 4.0) - n.orthogonal() * 4.0
+
+
 # --------------------------------------------------------------------------- drawing
 
 func _rib_point(i: float, part: float, n: Vector2, side: Vector2, apex: Vector2) -> Vector2:
@@ -347,6 +362,14 @@ func _draw() -> void:
 		if sin(spin + (i + 0.5) * TAU / RIBS) >= 0.0:
 			_panel(i, n, side, apex, flipped)
 	draw_line(apex - n, apex + n * 4.0, Color("#f4f7ee"), 1.5)
+	if wet > 0.05 and open > 0.4 and not flipped and not boat:  # Black threads that run down to the end of every rib.
+		for i in RIBS:
+			if sin(spin + i * TAU / RIBS) < -0.2:
+				continue
+			for k in 2:
+				var f := fposmod(_time * 1.35 + i * 0.37 + k * 0.5, 1.0)
+				if fposmod(i * 0.61 + k * 0.43, 1.0) < wet:
+					draw_line(_rib_point(i, maxf(0.0, f - 0.22), n, side, apex), _rib_point(i, f, n, side, apex), Color("#0b1013"), 1.0)
 	if tension > 0:
 		for i in RIBS:
 			var p := _rib_point(i, 1.0, n, side, apex)

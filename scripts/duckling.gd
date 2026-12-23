@@ -25,6 +25,7 @@ const DIVE_START := 250.0
 const DIVE_ACCEL := 1500.0
 const DIVE_MAX := 640.0
 const SHIELD_WALK := 0.5
+const RAIN_WALK := 0.74  ## The same with the umbrella overhead, where it catches less air.
 
 # --- Combat
 const MAX_HP := 5
@@ -77,6 +78,9 @@ const TOUCH_GRACE := 0.05  ## Brushing past an animal for less than this does no
 const SWIM := 62.0
 const FLOAT_DEPTH := 7.0  ## How deep a floating duck sits.
 const BOAT_DEPTH := -6.0
+
+const BURN_FOOD := 1.25  ## Seeds a second that black rain and smog cost,
+const BURN_EGG := 0.5  ## and eggs a second once there are none left.
 
 const FLOAT_TIME := 1.1  ## Seconds of slow falling that air attacks can spend per jump.
 
@@ -156,8 +160,10 @@ var _safe := 0.0  ## Seconds in which touching an animal does nothing, after bou
 var _touch_for := 0.0
 var _braking := false  ## Opened out of a dive: stay overhead until Down is let go.
 
-# Water and poison
+# Water, poison and the black rain (swamp_room.gd sets the last two)
 var afloat := false
+var rained_on := false  ## It rains here, or will in a moment: an open umbrella goes up by itself.
+var burning := 0  ## 1 is rain on its back, 2 is smog. Food goes first, then eggs.
 var spring := 1.0  ## Set by whatever you bounce off, for the next bounce only.
 var boating := false  ## Sitting in the upside-down umbrella.
 var sick := 0.0  ## 0 to 1, for looks: how poisoned it is right now.
@@ -177,6 +183,7 @@ var _ghosts: Array[Dictionary] = []
 @onready var umbrella: Umbrella = $Rig/Umbrella
 
 var trail := Trail.new()
+var box := CounterBox.new()  ## Feels radiation, and clicks once the duck has found the counter.
 
 
 func _ready() -> void:
@@ -186,6 +193,8 @@ func _ready() -> void:
 	respawn_at = global_position
 	body.setup(self, $Rig/Front)
 	add_child(trail)
+	box.duck = self
+	add_child(box)
 	var inside := Node2D.new()
 	rig.add_child(inside)
 	rig.move_child(inside, 0)
@@ -390,9 +399,10 @@ func face(dir: int) -> void:
 
 func _free(dt: float) -> void:
 	var open := umbrella.open > 0.35 and not umbrella.flipped
-	if ix != 0.0 and (boating or not (on_floor and open)):
+	var overhead := open and on_floor and umbrella_goes_up()
+	if ix != 0.0 and (boating or overhead or not (on_floor and open)):
 		face(int(ix))
-	_walk_control(dt, SHIELD_WALK if (open and on_floor) else 1.0)
+	_walk_control(dt, 1.0 if not (open and on_floor) else RAIN_WALK if overhead else SHIELD_WALK)
 	_umbrella_control()
 	_aim_free()
 	_try_jump()
@@ -428,7 +438,11 @@ func _feel_water(dt: float) -> void:
 				foul = maxf(foul, 1.5 if under > 3.0 else 0.8)
 	for g: Gas in get_tree().get_nodes_in_group("gas"):
 		foul = maxf(foul, g.thickness(center()) * 1.1)
-	if foul > 0.25 and not state in [S.DEAD, S.REST]:
+	if burning > 0:
+		foul = maxf(foul, 0.85)
+	if burning > 0 and not state in [S.DEAD, S.REST]:
+		sicken(dt * (BURN_FOOD if food > 0 else BURN_EGG))
+	elif foul > 0.25 and not state in [S.DEAD, S.REST]:
 		sicken(foul * dt)
 	else:
 		_toxin = maxf(0.0, _toxin - dt * 0.5)
@@ -535,6 +549,9 @@ func _aim_free() -> void:
 			a = 90.0 + sin(_drift * 1.7) * 4.0
 		elif on_floor:
 			a = -14.0
+			if umbrella_goes_up():
+				umbrella.aim = deg_to_rad(-90.0 if ix == 0.0 else -83.0)
+				return
 			var warm := last_wind.y < -150.0 and absf(last_wind.x) < 40.0  # Standing on a grate, it reaches up.
 			if iy < 0.0 or (warm and ix == 0.0):
 				a = -90.0 if ix == 0.0 else -52.0
@@ -551,6 +568,23 @@ func _aim_free() -> void:
 	elif absf(velocity.x) > 30.0:
 		a = -146.0 + sin(body.walk * 2.0) * 5.0
 	umbrella.aim = deg_to_rad(a)
+
+
+## In the rain you hold it over your head, unless something is about to charge at you.
+func umbrella_goes_up() -> bool:
+	if not rained_on or umbrella.flipped or boating or afloat:
+		return false
+	for foe in get_tree().get_nodes_in_group("touchy"):
+		if foe.touch_hit().strike and absf(foe.global_position.y - global_position.y) < 60.0:
+			var away: float = (foe.global_position.x - global_position.x) * facing
+			if away > -10.0 and away < 120.0:
+				return false
+	return true
+
+
+## True while the open umbrella is really over it. Held forwards, it leaves the back wet.
+func under_umbrella() -> bool:
+	return umbrella.open > 0.5 and not umbrella.flipped and not boating and aim_dir().y < -0.8
 
 
 func _try_jump() -> void:

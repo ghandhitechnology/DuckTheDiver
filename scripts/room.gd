@@ -201,6 +201,7 @@ func _screen() -> void:
 	m.set_shader_parameter("hurt", _hurt)
 	m.set_shader_parameter("storm", smoothstep(0.0, 1.0, _storm) * (stage.look.grade if stage else 1.0))
 	m.set_shader_parameter("impact", 1.0 if Game.impact_left > 0.0 else 0.0)
+	m.set_shader_parameter("specks", smoothstep(0.08, 0.9, duck.box.heat))
 	var corner := camera.position - Vector2(320, 180)
 	_cuts(m, corner)
 	for i in Fx.MAX_WAVES:
@@ -290,9 +291,14 @@ func _draw_rain(corner: Vector2) -> void:
 		front.draw_line(corner + Vector2(x, y) - d, corner + Vector2(x, y) + d, Color(0.09, 0.13, 0.16, 0.8 * _storm), 1.0)
 
 
+## How far the evening light is gone, from 0 to 1. A boss takes it, and so does the siren.
+func _gloom() -> float:
+	return stage.dark if stage else 0.0
+
+
 func _draw_front() -> void:
 	var corner := camera.position - Vector2(320, 180)
-	var calm := 1.0 - (stage.dark if stage else 0.0)
+	var calm := 1.0 - _gloom()
 	# Sunbeams.
 	for i in 5:
 		var x := 420.0 + i * 74.0 + sin(_shake_t * 0.13 + i) * 16.0 - fposmod(corner.x * 0.12, 120.0)

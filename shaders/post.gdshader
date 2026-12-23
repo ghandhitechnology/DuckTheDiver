@@ -29,11 +29,34 @@ uniform vec3 ambient = vec3(0.05, 0.075, 0.09);
 uniform float mist = 0.12;   // How much the air itself catches the light.
 uniform vec2 view_corner = vec2(0.0);
 uniform float sick = 0.0;    // Poison closes in from the edges.
+// The plant's siren (scripts/swamp_room.gd). The light drains away as a front that spreads from the plant and
+// comes back from the sun: x and y are where, z how far. Under the umbrella it never left.
+uniform float drain = 0.0;
+uniform vec3 drain_from = vec3(320.0, 200.0, 0.0);
+uniform vec3 drain_back = vec3(320.0, 200.0, 0.0);
+uniform vec3 under = vec3(-999.0, 0.0, 0.0);
+uniform float specks = 0.0;  // Radiation on the film.
 const float BAYER[16] = {0.0, 0.5, 0.125, 0.625, 0.75, 0.25, 0.875, 0.375, 0.1875, 0.6875, 0.0625, 0.5625, 0.9375, 0.4375, 0.8125, 0.3125};
 
 vec3 bright(vec2 uv, float lod) {
 	vec3 c = textureLod(screen_texture, uv, lod).rgb;
 	return max(c - vec3(0.62), vec3(0.0)) * 1.5;
+}
+
+float dice(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// What is left of a colour under the black rain. Red stays red, and what glows with poison still does.
+vec3 drained(vec3 c, float l) {
+	vec3 d = mix(vec3(0.018, 0.042, 0.05), vec3(0.17, 0.24, 0.22), smoothstep(0.0, 0.34, l));
+	d = mix(d, vec3(0.55, 0.57, 0.38), smoothstep(0.3, 0.62, l));
+	d = mix(d, vec3(0.95, 0.94, 0.78), smoothstep(0.6, 0.94, l));
+	float red = smoothstep(0.24, 0.4, c.r - max(c.g, c.b));
+	float toxic = smoothstep(-0.02, 0.05, c.g - c.r) * smoothstep(0.16, 0.34, c.g - c.b);
+	return mix(d, c, max(red, toxic * 0.8) * 0.9 + 0.08);
 }
 
 vec2 push(vec2 at, vec4 wave) {
@@ -112,6 +135,19 @@ void fragment() {
 	c = mix(c * vec3(0.92, 1.0, 1.06), c * vec3(1.05, 1.0, 0.94), smoothstep(0.15, 0.75, l));
 	c = mix(vec3(l), c, 1.1);
 	c = (c - 0.5) * 1.05 + 0.505;
+	if (drain > 0.0) {
+		ivec2 cell = ivec2(mod(floor(at), 4.0));
+		float rag = (texture(noise, at * 0.0055).r - 0.5) * 150.0 + BAYER[cell.y * 4 + cell.x] * 34.0;
+		float on = step(length((at - drain_from.xy) * vec2(0.9, 1.15)) + rag, drain_from.z);
+		on *= step(drain_back.z, length((at - drain_back.xy) * vec2(0.9, 1.15)) + rag + 60.0 * step(0.001, drain_back.z));
+		if (under.z > 0.0) {  // Your own small dry circle.
+			vec2 o = (at - under.xy - vec2(0.0, 13.0)) / vec2(under.z + 7.0, 29.0);
+			float in_it = 1.0 - smoothstep(0.62, 1.12, length(o) + (BAYER[cell.y * 4 + cell.x] - 0.5) * 0.3);
+			c = mix(c, c * vec3(1.16, 1.06, 0.88) + vec3(0.05, 0.03, 0.0), in_it * on);
+			on *= 1.0 - in_it;
+		}
+		c = mix(c, drained(c, l), drain * on);
+	}
 	// A storm drains the warm middle tones and leaves only the brightest lights.
 	vec3 dark = mix(vec3(0.02, 0.035, 0.075), vec3(0.95, 0.5, 0.42), smoothstep(0.1, 0.95, l));
 	c = mix(c, mix(c * vec3(0.62, 0.66, 0.84), dark, 0.42) + c * smoothstep(0.78, 1.0, l) * 0.45, storm);
@@ -122,6 +158,19 @@ void fragment() {
 	if (sick > 0.0) {
 		float ooze = texture(noise, SCREEN_UV * vec2(1.4, 0.9) + vec2(TIME * 0.05, TIME * 0.09)).r;
 		c = mix(c, vec3(0.32, 0.5, 0.1) * (0.35 + l), sick * smoothstep(0.32, 0.72, length(v) + (ooze - 0.5) * 0.3) * 0.75);
+	}
+	if (specks > 0.0) {  // A few at a time, never where they were before, like dust on an old film.
+		float beat = floor(TIME * 11.0);
+		vec2 grain = floor(at / 9.0);
+		float k = dice(grain + beat * vec2(17.0, 31.0));
+		if (k > 1.0 - 0.026 * specks) {
+			vec2 in_cell = at - grain * 9.0;
+			vec2 spot = floor(vec2(dice(grain + beat), dice(grain - beat)) * 7.0);
+			float hair = step(0.997, k) * step(abs(in_cell.x - spot.x), 0.5) * step(in_cell.y, spot.y + 1.0);
+			if ((abs(in_cell.x - spot.x) < 0.6 && abs(in_cell.y - spot.y) < 0.6) || hair > 0.0) {
+				c = mix(c, vec3(0.93, 0.95, 0.88), 0.55);
+			}
+		}
 	}
 	if (seam != 0.0) {
 		c = seam > 0.0 ? vec3(1.0, 0.97, 0.88) : vec3(0.03, 0.04, 0.08);
