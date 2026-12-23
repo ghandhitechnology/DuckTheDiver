@@ -20,6 +20,7 @@ var _deep := 0.0
 var _flood := 0.0
 var _down := PhysicsRayQueryParameters2D.new()
 var _under := PhysicsRayQueryParameters2D.new()
+var _back := PhysicsRayQueryParameters2D.new()
 var _dirty := false
 var _next := 0
 var _waters: Array[Node] = []
@@ -43,6 +44,8 @@ func _init(room: Node2D, flood: float) -> void:
 	_down.collision_mask = 1
 	_under.collision_mask = 1
 	_under.hit_from_inside = true
+	_back.collision_mask = 1
+	_back.hit_from_inside = true
 	lowest = flood
 	for i in count:
 		look(i)
@@ -96,9 +99,11 @@ func look(i: int) -> void:
 				break
 		else:
 			bottom = hit.position.y
-		if _tall(hit) > 24.0:
+		var thin := _tall(hit)
+		if thin > 30.0:
 			break
-		_under.from.y = hit.position.y + 10.0
+		bottom = _deep
+		_under.from.y = hit.position.y + thin + 1.0
 	for w in _waters:
 		if is_instance_valid(w) and x > w.global_position.x and x < w.global_position.x + w.width:
 			var y: float = w.global_position.y
@@ -120,16 +125,16 @@ func look(i: int) -> void:
 		_dirty = true
 
 
-## How thick the thing is that a ray has hit. Whatever you can jump through from below is only a board.
+## How thick the thing is that a ray has hit, felt from below. Whatever you can jump through is only a board.
 func _tall(hit: Dictionary) -> float:
 	var on := hit.collider as CollisionObject2D
-	if on == null:
-		return 60.0
-	var part := on.shape_find_owner(hit.shape)
-	if on.is_shape_owner_one_way_collision_enabled(part):
+	if on and on.is_shape_owner_one_way_collision_enabled(on.shape_find_owner(hit.shape)):
 		return 7.0
-	var box := on.shape_owner_get_shape(part, 0) as RectangleShape2D
-	return box.size.y if box else 60.0
+	var at: Vector2 = hit.position
+	_back.from = at + Vector2(0, 26)
+	_back.to = at
+	var end := _room.get_world_2d().direct_space_state.intersect_ray(_back)
+	return 60.0 if end.is_empty() or end.normal == Vector2.ZERO else maxf(2.0, end.position.y - at.y)
 
 
 ## Looks again at a few places on the screen.
