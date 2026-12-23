@@ -9,6 +9,7 @@ var player: Duckling
 var fx: Fx
 var trauma := 0.0
 var muted := false
+var shaking := 1.0  ## 0 turns screen shake off.
 
 ## What the duck carries from one room into the next.
 var _carry := {}

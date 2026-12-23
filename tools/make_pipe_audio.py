@@ -164,6 +164,17 @@ def loops():
     wet = space(y, 3.4, 1300, 8)
     save("above_mud", wrap(np.pad(y, (0, len(wet) - len(y))) * 0.45 + wet, 24), 0.5, fade=False)
 
+    # The same song without the stone, for the title screen. It breaks off before its last note.
+    y = np.zeros(int(SR * 36))
+    for i, (k, at, loud) in enumerate(((SONG[0], 0.4, 0.8), (SONG[1], 2.6, 0.7), (SONG[2], 4.8, 0.85), (SONG[1], 9.2, 0.5), (SONG[0], 11.4, 0.7), (-5, 13.6, 0.5),
+                                       (SONG[2], 18.0, 0.7), (SONG[3], 20.2, 0.85), (SONG[1], 22.4, 0.6), (SONG[2], 26.8, 0.6), (SONG[3], 29.0, 0.5))):
+        place(y, piano(k, 6) * loud, at)
+        if i % 3 == 0:
+            place(y, piano(k - 24, 7, 1.6) * 0.7, at)
+            place(y, piano(k - 12, 6, 1.4) * 0.3, at + 1.1)
+    wet = space(y, 2.8, 2600, 12)
+    save("title_theme", wrap(np.pad(y, (0, len(wet) - len(y))) * 0.75 + wet * 0.7, 36), 0.55, fade=False)
+
     # Under the waste plant: pumps, slow as a heartbeat.
     y = np.zeros(int(SR * 6.4))
     x = t(0.9)

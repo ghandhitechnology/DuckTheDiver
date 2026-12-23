@@ -686,6 +686,31 @@ def street():
         letters(img, lines)
         save(img, name)
 
+    def hut(s):  # Where the guard sat. One small room with a big window.
+        s.box(6, 22, 118, 134, 2, "wood", -0.24)  # The inside, seen through the missing front.
+        s.box(12, 40, 60, 78, 1, "glass", 0.1)
+        for x, y, w, h in ((10, 38, 52, 2), (10, 78, 52, 3), (10, 38, 2, 42), (60, 38, 2, 42), (35, 40, 2, 38)):
+            s.box(x, y, x + w, y + h, 4, "china", -0.1)
+        s.box(6, 92, 66, 97, 6, "wood", 0.04)  # A desk under it, with a telephone nobody answers.
+        s.box(12, 97, 16, 134, 4, "wood", -0.1)
+        s.box(18, 84, 32, 92, 6, "metal", -0.12)
+        s.box(15, 81, 35, 85, 7, "metal", 0)
+        for y in range(48, 84, 9):  # Hooks with keys, and a coat somebody left.
+            s.box(74, y, 76, y + 4, 4, "metal", 0.1)
+        wide = 6 + (s.ys - 52) * 0.17  # A coat on its hook, with its sleeves hanging down.
+        s.put((np.abs(s.xs - 95) < wide) & (s.ys > 52) & (s.ys < 100), 5, "green", -0.12)
+        for side in (-1, 1):
+            s.put((np.abs(s.xs - 95 - side * (8 + (s.ys - 54) * 0.1)) < 3) & (s.ys > 54) & (s.ys < 88), 6, "green", -0.06)
+        s.box(94, 54, 96, 100, 4, "green", -0.3)
+        s.box(92, 48, 98, 54, 6, "green", -0.2)
+        s.box(94, 45, 96, 49, 6, "metal", 0.1)
+        s.box(0, 18, 7, 134, 6, "teal", -0.06)
+        s.box(117, 18, 124, 60, 6, "teal", -0.02)
+        s.box(117, 124, 124, 134, 6, "teal", -0.1)
+        s.box(-4, 8, 132, 20, 8, "metal", 0.02)
+        s.box(6, 3, 126, 9, 7, "metal", 0.08)
+    thing("s_hut", 128, 134, hut, 31, 0.42, 26)
+
     def barrier(s):  # The end of the road, as far as the army was concerned.
         for x in (8, 146):
             s.box(x, 22, x + 9, 76, 4, "metal", -0.06)

@@ -1,0 +1,51 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/title.gd" id="title"]
+[ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
+[ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
+[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duck"]
+
+[node name="Title" type="Node2D"]
+script = ExtResource("title")
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("backdrop")
+
+[node name="Stage" type="Node2D" parent="."]
+
+[node name="Hill" type="StaticBody2D" parent="Stage"]
+position = Vector2(-60, 310)
+script = ExtResource("solid")
+size = Vector2(760, 120)
+
+[node name="Grass" type="Node2D" parent="Stage"]
+position = Vector2(-40, 310)
+script = ExtResource("grass")
+width = 720.0
+
+[node name="Duckling" parent="." instance=ExtResource("duck")]
+position = Vector2(492, 310)
+
+[node name="Fx" type="Node2D" parent="."]
+script = ExtResource("fx")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+
+[node name="Over" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="View" type="Control" parent="Over"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+volume_db = -9.0
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+volume_db = -20.0

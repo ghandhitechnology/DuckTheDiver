@@ -2,12 +2,16 @@
 from kit import *
 
 begin("LongStreet")
-street(0, 3700)
+street(-420, 3700)
 
 # --- arriving
 house("Behind1",-60,560,2,["shut"]*3,[0]*3,[0]*3,only_front=True,random_seed=5)
+put("hut", -150); nest(-128, G)
+note(-186, G-46, "PASS. One man. One hour.\\nReason for entry: dog.\\n\\nIN 02:10      OUT", "Evacuation office, gate 3")
+grass(-420, 210, 14.0); grass(-70, 130, 13.0); leaves(-400, 330, 40)
+put("street_lamp", -300)
 put("barrier",96); put("town_sign",212)
-door("Mud", 46, G, "test_room", "Road", "{up}  BACK TO THE MUD", arrive=(8, -2))
+door("Mud", -384, G, "test_room", "Road", "{up}  BACK TO THE MUD", arrive=(8, -2))
 put("car_tree",372); put("car",360)
 rat(330,G,0,60.0)
 hint(300,176,"{open}  BLOWS THE CAP OFF",95.0)
@@ -63,4 +67,4 @@ door("StairwellDoor", 3455, G, "stairwell", "Street", "{up}  GO UPSTAIRS", after
 door("Shop", 3565, G, "supermarket", "Front", "{up}  CRAWL UNDER THE SHUTTER", reach=(30, 26))
 door("OverRubble", 3672, 184, "playground", "Street", "{up}  OVER THE RUBBLE", reach=(26, 30), arrive=(-12, -2))
 
-finish("long_street", start=(60, 298), bounds=(0, -660, 3700, 1030))
+finish("long_street", start=(-340, 298), bounds=(-420, -660, 4120, 1030))

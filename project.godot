@@ -11,8 +11,9 @@ config_version=5
 [application]
 
 config/name="Last Migration"
-run/main_scene="res://scenes/test_room.tscn"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/version="0.2"
 boot_splash/bg_color=Color(0.07, 0.17, 0.22, 1)
 boot_splash/show_image=false
 config/icon="res://icon.png"
@@ -20,6 +21,7 @@ config/icon="res://icon.png"
 [autoload]
 
 Game="*res://scripts/game.gd"
+Pause="*res://scripts/pause.gd"
 
 [display]
 
@@ -106,6 +108,13 @@ restart={
 , Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":4,"pressure":0.0,"pressed":false,"script":null)
 ]
 }
+pause={
+"deadzone": 0.4,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194305,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+, Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":80,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":6,"pressure":0.0,"pressed":false,"script":null)
+]
+}
 
 [physics]
 
@@ -115,5 +124,6 @@ common/physics_ticks_per_second=120
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.01, 0.015, 0.02, 1)

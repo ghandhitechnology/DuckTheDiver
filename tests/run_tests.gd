@@ -808,7 +808,7 @@ func test_street_random_buttons_never_break_it() -> void:
 			var p: Vector2 = duck.global_position
 			if not p.is_finite() or not is_finite(duck.umbrella.angle):
 				broken += 1
-			if p.x < -2.0 or p.x > 3702.0 or p.y > 306.0 or p.y < -900.0:
+			if p.x < -422.0 or p.x > 3702.0 or p.y > 306.0 or p.y < -900.0:
 				lost += 1
 	check("the numbers stay sane in the street", broken == 0, broken)
 	check("the duck never falls out of the street", lost == 0, lost)

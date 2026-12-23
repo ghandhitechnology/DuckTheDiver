@@ -122,9 +122,9 @@ func _process(dt: float) -> void:
 	_cam = _cam.lerp(_wanted(), 1.0 - pow(0.004, dt))
 	var real := minf(dt / maxf(Engine.time_scale, 0.001), 0.05)
 	_shake_t += real
-	var s := Game.trauma * Game.trauma * 9.0
+	var s := Game.trauma * Game.trauma * 9.0 * Game.shaking
 	# Hits push the camera and it springs back.
-	_kick_vel += Game.kick * 60.0
+	_kick_vel += Game.kick * 60.0 * Game.shaking
 	Game.kick = Vector2.ZERO
 	_kick_vel += (-_kick * 700.0 - _kick_vel * 34.0) * real
 	_kick = (_kick + _kick_vel * real).limit_length(9.0)

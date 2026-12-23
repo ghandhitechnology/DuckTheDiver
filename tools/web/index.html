@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Migration</title>
+<meta name="claude:search" content="A playable pixel art adventure game that runs in the browser. You are a small white duckling with a broken red umbrella in a valley that everyone left. Glide on warm air, fight with the umbrella, explore a flooded swamp and an empty city at dusk. A metroidvania for keyboard, gamepad or touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b1a22;color:#f3efe2;font:20px/1.35 VT323,ui-monospace,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#cover{position:fixed;inset:0;background:#12303b url(cover.png) 50% 55%/cover;image-rendering:pixelated;display:grid;align-content:end;transition:opacity .8s}
+#cover.off{opacity:0;pointer-events:none}
+#panel{background:#0b1a22;padding:20px clamp(16px,5vw,64px) 24px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
+button{font:400 22px Silkscreen,monospace;color:#0b1a22;background:#ffd98a;border:0;padding:12px 30px 15px;min-height:52px;cursor:pointer;box-shadow:0 4px 0 #b8743a}
+button:hover{background:#ffe6ae}button:active{transform:translateY(3px);box-shadow:0 1px 0 #b8743a}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}button[disabled]{background:#6f8a8c;box-shadow:none;cursor:default}
+#keys{display:flex;flex-wrap:wrap;gap:2px 26px;margin:0;color:#b9cfc9}
+#keys b{font-weight:400;color:#ffd98a}
+#load{flex:1 1 240px;height:10px;background:#1d3a42;display:none}#load i{display:block;height:100%;width:0;background:#e2463f}
+#note{flex-basis:100%;margin:0;color:#ffb59a}#note:empty{display:none}
+#game{position:fixed;inset:0;display:none;background:#030405}
+canvas{display:block;width:100%;height:100%;outline:0;image-rendering:pixelated}
+#touch{display:none}
+@media(pointer:coarse){#game.on #touch{display:block}#keys{display:none}}
+#touch b{position:fixed;width:58px;height:58px;border-radius:50%;background:#f3efe226;border:2px solid #f3efe266;display:grid;place-items:center;font:400 11px Silkscreen,monospace;color:#f3efe2cc}
+#touch b.on{background:#f3efe266}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="canvas" tabindex="0">This browser cannot show the game.</canvas><div id="touch"></div></div>
+<main id="cover">
+  <div id="panel">
+    <button id="play">Play</button>
+    <div id="load"><i></i></div>
+    <p id="keys"><span><b>Arrows</b> move and aim</span><span><b>Z</b> jump</span><span><b>X</b> attack</span><span><b>C</b> umbrella</span><span><b>Shift</b> dash</span><span><b>V</b> eat to heal</span><span><b>Up</b> read, sleep, doors</span><span><b>Esc</b> pause</span></p>
+    <p id="note" role="status"></p>
+  </div>
+</main>
+<script src="game.js"></script>
+<script>
+{
+  // The engine is one big file. It is stored in parts, because no single file may be larger than 32 MB.
+  const PARTS = /*PARTS*/[], SIZES = /*SIZES*/{};
+  const $ = id => document.getElementById(id), total = Object.values(SIZES).reduce((a, b) => a + b, 0);
+  let got = 0;
+  const bytes = async name => {
+    const r = await fetch(name);
+    if (!r.ok) throw new Error('Could not load ' + name + ' (' + r.status + ')');
+    const reader = r.body.getReader(), out = [];
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      out.push(value); got += value.length;
+      $('load').firstChild.style.width = Math.min(100, got / total * 100) + '%';
+    }
+    return out;
+  };
+  const say = e => { $('note').textContent = String(e && e.message || e); $('play').disabled = false; $('play').textContent = 'Try again'; };
+  const real = window.fetch.bind(window);
+  $('play').onclick = async () => {
+    $('play').disabled = true; $('play').textContent = 'Loading'; $('load').style.display = 'block'; $('note').textContent = ''; got = 0;
+    try {
+      const [engine, game] = await Promise.all([Promise.all(PARTS.map(bytes)), bytes('game.data')]);
+      const wasm = new Blob(engine.flat()), pack = await new Blob(game).arrayBuffer();
+      window.fetch = (url, o) => String(url.url || url).includes('game.wasm') ? Promise.resolve(new Response(wasm, {headers: {'Content-Type': 'application/wasm'}})) : real(url, o);
+      const run = new Engine({args: ['--main-pack', 'game.pck'], canvasResizePolicy: 2, executable: 'game', focusCanvas: true, fileSizes: {}, gdextensionLibs: [], canvas: $('canvas')});
+      $('game').style.display = 'block'; $('game').className = 'on';
+      await run.init('game');
+      await run.preloadFile(pack, 'game.pck');
+      await run.start({});
+      $('cover').className = 'off'; $('canvas').focus();
+    } catch (e) { $('game').style.display = 'none'; say(e); }
+  };
+  // Losing the keyboard to the page around the game is confusing, so any click gives it back.
+  addEventListener('pointerdown', () => { if ($('cover').className) $('canvas').focus(); });
+  // Fingers press the same keys.
+  const pads = [['<', 'ArrowLeft', 14, null, 22], ['>', 'ArrowRight', 142, null, 22], ['^', 'ArrowUp', 78, null, 76], ['v', 'ArrowDown', 78, null, 8],
+    ['Jump', 'KeyZ', null, 84, 8], ['Hit', 'KeyX', null, 14, 22], ['Open', 'KeyC', null, 84, 76], ['Dash', 'ShiftLeft', null, 14, 92], ['Eat', 'KeyV', null, 154, 22], ['II', 'Escape', null, 14, null]];
+  const KEY = {KeyZ: 'z', KeyX: 'x', KeyC: 'c', KeyV: 'v', ShiftLeft: 'Shift'};
+  for (const [text, code, left, right, bottom] of pads) {
+    const b = document.createElement('b'); b.textContent = text; b.dataset.code = code;
+    if (left !== null) b.style.left = left + 'px'; else b.style.right = right + 'px';
+    if (bottom === null) b.style.top = '14px'; else b.style.bottom = bottom + 'px';
+    $('touch').append(b);
+  }
+  const held = new Map();
+  const key = (code, down) => $('canvas').dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code, key: KEY[code] || code, bubbles: true, cancelable: true}));
+  const feel = e => {
+    e.preventDefault();
+    const now = new Map();
+    for (const f of e.touches) { const b = document.elementFromPoint(f.clientX, f.clientY); if (b && b.dataset && b.dataset.code) now.set(b.dataset.code, b); }
+    for (const [c, b] of held) if (!now.has(c)) { key(c, false); b.className = ''; }
+    for (const [c, b] of now) if (!held.has(c)) { key(c, true); b.className = 'on'; }
+    held.clear(); for (const [c, b] of now) held.set(c, b);
+  };
+  for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) $('touch').addEventListener(n, feel, {passive: false});
+}
+</script>
+</body>
+</html>

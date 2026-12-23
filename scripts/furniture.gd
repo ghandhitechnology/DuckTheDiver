@@ -31,6 +31,7 @@ const KINDS := {
 	"bus_sign": [preload("res://art/s_sign_bus.png"), [[0, 130, 0]]],
 	"rubble": [preload("res://art/s_rubble.png"), [[116, 214, 14], [62, 116, 62], [20, 70, 100]]],
 	"barrier": [preload("res://art/s_barrier.png"), [[6, 164, 26]]],
+	"hut": [preload("res://art/s_hut.png"), [[0, 128, 6], [6, 66, 92]]],
 	"grate": [preload("res://art/s_grate.png"), []],
 	"car_tree": [preload("res://art/t_car.png"), []],
 	"house_tree": [preload("res://art/t_house.png"), []],
