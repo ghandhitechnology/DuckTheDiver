@@ -23,9 +23,19 @@ var _fore: Texture2D = preload("res://art/bg_fore.png")
 var _motes: Array[Dictionary] = []
 var _storm := 0.0  ## 0 is the calm evening. A boss at half health brings it to 1.
 var _golden := 0.0  ## Seconds left of golden feathers falling after a win.
+## The boss in this room, or null. A boss is a scene in the group "boss" with:
+##   id, title      its name in Game.done, and on screen
+##   hp, max_hp, poise, max_poise, marks    for its health bar. marks are places on it, 0 to 1
+##   active(), awake(), storm()             still fighting; has noticed you; weather from 0 to 1
+##   woke, beaten   signals
+##   reward(duck)   what it teaches you
+var boss: Node2D
+var _boss_at := Vector2.ZERO
+## The heron was the first, and its tests still call it that.
+var heron: Node2D:
+	get: return boss
 
 @onready var duck: Duckling = $Duckling
-@onready var heron: Heron = get_node_or_null("Heron")
 @onready var camera: Camera2D = $Camera
 @onready var backdrop: Node2D = $Backdrop
 @onready var front: Node2D = $Foreground
@@ -46,13 +56,15 @@ func _ready() -> void:
 	camera.position = _cam
 	if wall_shape:
 		wall_shape.set_deferred("disabled", true)
-	if heron and Game.done.has("heron"):
-		heron.free()
-		heron = null
-	if heron:
-		heron.woke.connect(_on_woke)
-		heron.beaten.connect(_on_beaten)
-	duck.learned.connect(func(what: String): hud.banner("YOU LEARNED: " + what, "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER"))
+	for b in get_tree().get_nodes_in_group("boss"):
+		if not is_ancestor_of(b):
+			continue
+		if Game.done.has(b.id):
+			b.free()
+		else:
+			_boss_at = b.position
+			_meet(b)
+	duck.learned.connect(func(what: String, how: String): hud.banner("YOU LEARNED: " + what, how))
 	for i in 46:
 		_motes.append({"p": Vector2(randf() * 640, randf() * 360), "d": randf_range(0.5, 1.5), "w": randf() * 9.0})
 	if not Game.muted:
@@ -60,28 +72,34 @@ func _ready() -> void:
 	music.finished.connect(music.play)
 
 
+func _meet(b: Node2D) -> void:
+	boss = b
+	boss.woke.connect(_on_woke)
+	boss.beaten.connect(_on_beaten)
+
+
 func _on_woke() -> void:
 	_locked = true
-	wall_shape.set_deferred("disabled", false)
+	if wall_shape:
+		wall_shape.set_deferred("disabled", false)
 
 
 func _on_beaten() -> void:
-	Game.done["heron"] = true
+	Game.done[boss.id] = true
 	_golden = 6.0
 	await get_tree().create_timer(4.0).timeout
 	if not is_inside_tree():
 		return
 	_locked = false
-	wall_shape.set_deferred("disabled", true)
-	duck.learn_long_thrust()
+	if wall_shape:
+		wall_shape.set_deferred("disabled", true)
+	boss.reward(duck)
+	Game.save_game()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
-		Game.reset()
-		Game.done.clear()
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+		Game.restart_room()
 	elif event.is_action_pressed("aim_up") and duck.state == Duckling.S.FREE and duck.on_floor and not duck.umbrella.wants_open:
 		for thing in get_tree().get_nodes_in_group("usable"):
 			if thing.in_reach(duck.global_position):
@@ -93,7 +111,7 @@ func _wanted() -> Vector2:
 	var goal := duck.global_position + Vector2(_look, -look_up)
 	if _locked:
 		# Keep both of them in view.
-		var middle := (duck.global_position.x + heron.global_position.x) * 0.5 if heron.active() else duck.global_position.x
+		var middle := (duck.global_position.x + boss.global_position.x) * 0.5 if boss and boss.active() else duck.global_position.x
 		goal.x = arena.get_center().x + clampf((middle - arena.get_center().x) * 0.5, -110, 90)
 	return Vector2(clampf(goal.x, bounds.position.x + 320, bounds.end.x - 320),
 			clampf(goal.y, bounds.position.y + 180, bounds.end.y - 180))
@@ -126,7 +144,7 @@ func _process(dt: float) -> void:
 
 ## Half beaten, a boss drags a storm in with it: dark sky, driving rain and a howling wind.
 func _weather(dt: float) -> void:
-	var goal := heron.storm() if heron else 0.0
+	var goal: float = boss.storm() if boss else 0.0
 	_storm = move_toward(_storm, goal, dt * (1.6 if goal > _storm else 0.45))
 	music.volume_db = lerpf(-20.0, -10.0, _storm)
 	music.pitch_scale = 1.0 + 0.35 * _storm
@@ -176,16 +194,15 @@ func _on_pixels() -> Vector2:
 func _back_to_nest() -> void:
 	duck.revive()
 	hud.banner("YOU WAKE UP HUNGRY", "TODAY'S FOOD IS GONE")
-	if heron and heron.active():
+	if boss and boss.active():
 		_locked = false
-		wall_shape.set_deferred("disabled", true)
-		heron.queue_free()
-		var fresh: Heron = load("res://scenes/heron.tscn").instantiate()
-		fresh.position = Vector2(1330, 300)
+		if wall_shape:
+			wall_shape.set_deferred("disabled", true)
+		var fresh: Node2D = load(boss.scene_file_path).instantiate()
+		fresh.position = _boss_at
+		boss.queue_free()
 		add_child(fresh)
-		heron = fresh
-		heron.woke.connect(_on_woke)
-		heron.beaten.connect(_on_beaten)
+		_meet(fresh)
 	_cam = _wanted()
 
 

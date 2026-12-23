@@ -4,6 +4,7 @@ extends Node2D
 
 @export_multiline var text := ""
 @export var signed_by := ""
+@export var picture: Texture2D  ## A drawing on the paper. The text becomes a line under it.
 
 var read := false
 var _time := randf() * 6.0
@@ -32,7 +33,7 @@ func in_reach(p: Vector2) -> bool:
 
 func use() -> void:
 	read = true
-	get_tree().call_group("hud", "show_note", text, signed_by)
+	get_tree().call_group("hud", "show_note", text, signed_by, picture)
 
 
 func _process(dt: float) -> void:

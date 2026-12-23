@@ -2,6 +2,8 @@ extends Node
 ## Shared helpers: hit stop, slow motion, camera shake, wind, shoves of air and sound.
 
 const SOUND_DIR := "res://audio/"
+const SAVE := "user://last_migration.json"
+const FIRST_ROOM := "res://scenes/test_room.tscn"
 
 var player: Duckling
 var fx: Fx
@@ -10,11 +12,15 @@ var muted := false
 
 ## What the duck carries from one room into the next.
 var _carry := {}
+var _entered := {}  ## The same, as it was when you came into this room.
+var _wake_at := Vector2.INF  ## Set while a saved game loads.
+var saving := false  ## Only a game started from the title screen is saved.
+var minutes := 0.0
 var _arriving := ""
 var _travelling := false
 var time := 0.0  ## Seconds of game time. Slows down with everything else.
 var siren := false  ## The factory is about to flush its waste.
-var done := {}  ## Bosses you have beaten.
+var done := {}  ## Everything that stays changed: bosses you have beaten, doors you have opened.
 var _seen := {}  ## Places whose names have been shown.
 
 ## Seconds left of an impact frame: the picture turns into two flat colours for an instant.
@@ -65,6 +71,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	minutes += delta / 60.0
 
 
 func _process(delta: float) -> void:
@@ -220,7 +227,7 @@ func travel(scene: String, door: String) -> void:
 	if _travelling:
 		return
 	_travelling = true
-	_carry = {"hp": player.hp, "food": player.food, "knows_long_thrust": player.knows_long_thrust}
+	_carry = _pack()
 	_arriving = door
 	get_tree().paused = true
 	get_tree().call_group("hud", "fade", 1.0)
@@ -231,20 +238,95 @@ func travel(scene: String, door: String) -> void:
 	get_tree().change_scene_to_file(scene)
 
 
+func _pack() -> Dictionary:
+	var bag := {}
+	for key: String in Duckling.CARRIED:
+		bag[key] = player.get(key)
+	return bag
+
+
 ## Every room calls this once it is ready.
 func settle_in(place: String) -> void:
+	_entered = {}
 	if not _carry.is_empty():
+		_entered = _carry
 		for key: String in _carry:
 			player.set(key, _carry[key])
 		_carry = {}
-		for door in get_tree().get_nodes_in_group("doors"):
-			if String(door.name) == _arriving:
-				door.welcome(player)
-				player.respawn_at = player.global_position
+		if _wake_at != Vector2.INF:
+			player.global_position = _wake_at
+			player.respawn_at = _wake_at
+			_wake_at = Vector2.INF
+		else:
+			for door in get_tree().get_nodes_in_group("doors"):
+				if String(door.name) == _arriving:
+					door.welcome(player)
+					player.respawn_at = player.global_position
 		get_tree().call_group("hud", "fade", 0.0)
+		save_game()
 	if place != "" and not _seen.has(place):
 		_seen[place] = true
 		get_tree().call_group("hud", "place_card", place)
+
+
+## Starts this room again the way you came in, with every egg. What you have done stays done.
+func restart_room() -> void:
+	reset()
+	get_tree().paused = false
+	if not saving:  # Trying out one room in the editor: everything is new again.
+		done.clear()
+	if not _entered.is_empty():
+		_carry = _entered
+		_carry.hp = Duckling.MAX_HP
+	get_tree().reload_current_scene()
+
+
+# --------------------------------------------------------------------------- saving
+
+## Saves at every nest, every door and every beaten boss. You go on from the last safe place.
+func save_game() -> void:
+	if not saving or player == null or get_tree().current_scene == null:
+		return
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	if f == null:
+		push_warning("Could not save: %s" % error_string(FileAccess.get_open_error()))
+		return
+	f.store_string(JSON.stringify({"scene": get_tree().current_scene.scene_file_path, "x": player.respawn_at.x, "y": player.respawn_at.y,
+			"duck": _pack(), "done": done, "seen": _seen, "minutes": minutes}))
+
+
+## The saved game, or an empty dictionary if there is none that can be read.
+func read_save() -> Dictionary:
+	if not FileAccess.file_exists(SAVE):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if d is Dictionary and d.has("scene") and d.has("duck") and ResourceLoader.exists(d.scene):
+		return d
+	return {}
+
+
+func new_game() -> void:
+	done = {}
+	_seen = {}
+	minutes = 0.0
+	saving = true
+	get_tree().change_scene_to_file(FIRST_ROOM)
+
+
+func continue_game() -> void:
+	var d := read_save()
+	if d.is_empty():
+		new_game()
+		return
+	done = d.done
+	_seen = d.seen
+	minutes = d.get("minutes", 0.0)
+	saving = true
+	_carry = d.duck
+	for key: String in ["hp", "food"]:  # JSON only knows fractions.
+		_carry[key] = int(_carry[key])
+	_wake_at = Vector2(d.x, d.y)
+	get_tree().change_scene_to_file(d.scene)
 
 
 ## Shortest distance from a point to a line segment.

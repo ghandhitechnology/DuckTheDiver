@@ -27,6 +27,10 @@ const FURY := Color("#ff5c38")
 const GOLD := Color("#ffdf8a")
 const LINKS := {S.PECK: S.SWEEP, S.TRIPLE: S.LEAP, S.SWEEP: S.PECK, S.GUST: S.LEAP, S.LEAP: S.SWEEP}
 
+const id := "heron"
+const title := "THE HERON"
+const marks := [0.5]
+
 @export var arena_left := 970.0
 @export var arena_right := 1530.0
 @export var asleep := true
@@ -34,6 +38,8 @@ const LINKS := {S.PECK: S.SWEEP, S.TRIPLE: S.LEAP, S.SWEEP: S.PECK, S.GUST: S.LE
 var state := S.WALK
 var phase := 0
 var t := 0.0
+var max_hp := MAX_HP
+var max_poise := MAX_POISE
 var hp := MAX_HP
 var poise := MAX_POISE
 var dir := -1
@@ -104,6 +110,7 @@ var _face: Texture2D = preload("res://art/heron_head.png")
 
 
 func _ready() -> void:
+	add_to_group("boss")
 	add_to_group("hittable")
 	add_to_group("wind")
 	add_to_group("touchy")
@@ -153,6 +160,14 @@ func phase_two() -> bool:
 
 func active() -> bool:
 	return not state in [S.LEAVE, S.GONE]
+
+
+func awake() -> bool:
+	return state != S.SLEEP
+
+
+func reward(duck: Duckling) -> void:
+	duck.learn_long_thrust()
 
 
 func hit_segment(a: Vector2, b: Vector2, r: float) -> Vector2:

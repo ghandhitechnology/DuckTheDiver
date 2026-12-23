@@ -33,8 +33,11 @@ func _ready() -> void:
 		p.bus = bus
 		add_child(p)
 		_voices.append(p)
-	for p in _voices:
-		p.play()
+	if Game.done.has("good_boy"):  # He is home. Nobody has to call for anybody any more.
+		_voices[0].volume_db = -80.0
+		_voices[1].volume_db = -80.0
+	for p in _voices:  # Goes on where it was in the last room.
+		p.play(fposmod(Game.minutes * 60.0, _voices[0].stream.get_length()))
 
 
 func _process(_dt: float) -> void:

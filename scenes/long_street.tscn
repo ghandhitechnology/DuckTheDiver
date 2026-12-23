@@ -15,11 +15,11 @@
 [ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
 [ext_resource type="Script" path="res://scripts/lit_window.gd" id="lit_window"]
 [ext_resource type="Script" path="res://scripts/song.gd" id="song"]
+[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
-[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
-[ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
@@ -44,15 +44,15 @@ look = "road"
 
 [node name="LeftEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(-80, -900)
-size = Vector2(80, 1200)
+position = Vector2(-80, -1500)
+size = Vector2(80, 1800)
 look = "concrete"
 visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(3700, -900)
-size = Vector2(120, 1200)
+position = Vector2(3700, -1500)
+size = Vector2(120, 1800)
 look = "concrete"
 visible = false
 
@@ -220,7 +220,7 @@ kind = "lamp"
 
 [node name="Clock" type="Node2D" parent="."]
 script = ExtResource("furniture")
-position = Vector2(880, 4480)
+position = Vector2(880, -22)
 kind = "clock"
 
 [node name="Curtain" type="Node2D" parent="."]
@@ -259,7 +259,7 @@ kind = "radiator"
 
 [node name="Picture" type="Node2D" parent="."]
 script = ExtResource("furniture")
-position = Vector2(850, 36400)
+position = Vector2(850, -190)
 kind = "picture"
 
 [node name="Cases2" type="Node2D" parent="."]
@@ -385,7 +385,7 @@ kind = "house_tree"
 
 [node name="Post" type="Node2D" parent="."]
 script = ExtResource("furniture")
-position = Vector2(1372, -46440)
+position = Vector2(1372, 246)
 kind = "post"
 
 [node name="Boxes" type="Node2D" parent="."]
@@ -792,7 +792,7 @@ kind = "chair"
 
 [node name="Lamp2" type="Node2D" parent="."]
 script = ExtResource("furniture")
-position = Vector2(2990, 37920)
+position = Vector2(2990, -198)
 kind = "lamp"
 
 [node name="Curtain11" type="Node2D" parent="."]
@@ -867,6 +867,9 @@ visible = false
 [node name="Song" type="Node2D" parent="."]
 script = ExtResource("song")
 position = Vector2(3444, -178)
+howl_from = Vector2(1900, 380)
+radio_db = 2.0
+howl_db = 1.0
 
 [node name="Grate6" type="Node2D" parent="."]
 script = ExtResource("furniture")
@@ -942,14 +945,29 @@ random_seed = 49
 [node name="StairwellDoor" type="Node2D" parent="."]
 script = ExtResource("door")
 position = Vector2(3455, 300)
-text = "BOLTED FROM THE INSIDE"
+scene = "res://scenes/stairwell.tscn"
+leads_to = "Street"
+text = "{up}  GO UPSTAIRS"
+after = "stairs_open"
+shut_text = "BOLTED FROM THE INSIDE"
 reach = Vector2(18, 26)
 
 [node name="Shop" type="Node2D" parent="."]
 script = ExtResource("door")
 position = Vector2(3565, 300)
-text = "SHUT FOR NOW"
+scene = "res://scenes/supermarket.tscn"
+leads_to = "Front"
+text = "{up}  CRAWL UNDER THE SHUTTER"
 reach = Vector2(30, 26)
+
+[node name="OverRubble" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(3672, 184)
+scene = "res://scenes/playground.tscn"
+leads_to = "Street"
+text = "{up}  OVER THE RUBBLE"
+reach = Vector2(26, 30)
+arrive = Vector2(-12, -2)
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
 position = Vector2(60, 298)

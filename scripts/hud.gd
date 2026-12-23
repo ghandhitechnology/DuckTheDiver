@@ -9,6 +9,7 @@ static var on_pad := false
 var room: Node2D
 var _note := ""
 var _signed := ""
+var _picture: Texture2D
 var _note_t := 0.0
 var _note_open := false
 var _banner := ""
@@ -72,7 +73,8 @@ static func label(on: CanvasItem, at: Vector2, text: String, color: Color, font:
 		on.draw_string(f, p, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
-func show_note(text: String, signed_by: String) -> void:
+func show_note(text: String, signed_by: String, picture: Texture2D = null) -> void:
+	_picture = picture
 	_note = text
 	_signed = signed_by
 	_note_open = true
@@ -223,8 +225,8 @@ func _seed(p: Vector2, full: bool, pop: float, sick := 0.0) -> void:
 
 
 func _draw_boss() -> void:
-	var foe: Heron = room.heron if room else null
-	var on := foe != null and foe.active() and foe.state != Heron.S.SLEEP
+	var foe: Node2D = room.boss if room else null
+	var on: bool = foe != null and foe.active() and foe.awake()
 	_boss_shown = move_toward(_boss_shown, 1.0 if on else 0.0, 0.05)
 	if _boss_shown <= 0.0 or foe == null:
 		_boss_lag = 1.0
@@ -235,18 +237,19 @@ func _draw_boss() -> void:
 	_boss_hp = foe.hp
 	var rattle := Vector2(sin(_title_t * 90.0), cos(_title_t * 77.0)) * 2.4 * _boss_shake
 	var r := Rect2(Vector2(200, 340) + rattle.round(), Vector2(240, 4))
-	var f := clampf(foe.hp / Heron.MAX_HP, 0.0, 1.0)
+	var f := clampf(foe.hp / foe.max_hp, 0.0, 1.0)
 	_boss_lag = maxf(f, _boss_lag - 0.004)
 	view.draw_rect(r.grow(1), Color(0.03, 0.09, 0.12, 0.85 * a))
 	view.draw_rect(Rect2(r.position, Vector2(r.size.x * _boss_lag, 4)), Color(1.0, 0.92, 0.75, a))
 	view.draw_rect(Rect2(r.position, Vector2(r.size.x * f, 4)), Color(0.86, 0.3, 0.26, a).lerp(Color(1.0, 0.55, 0.3, a), foe.storm() * (0.5 + 0.5 * sin(_title_t * 7.0))))
 	view.draw_rect(Rect2(r.position + Vector2(0, 0), Vector2(r.size.x * f, 1)), Color(1.0, 0.75, 0.65, 0.5 * a))
-	view.draw_rect(Rect2(r.position + Vector2(119, -1), Vector2(1, 6)), Color(0.03, 0.09, 0.12, 0.9 * a))  # Half way.
-	# Balance. When it runs out the heron falls over.
-	var b := clampf(foe.poise / Heron.MAX_POISE, 0.0, 1.0)
+	for mark: float in foe.marks:
+		view.draw_rect(Rect2(r.position + Vector2(roundf(240 * mark) - 1, -1), Vector2(1, 6)), Color(0.03, 0.09, 0.12, 0.9 * a))
+	# Balance. When it runs out the boss falls over.
+	var b := clampf(foe.poise / foe.max_poise, 0.0, 1.0)
 	view.draw_rect(Rect2(260, 347, 120, 2), Color(0.03, 0.09, 0.12, 0.85 * a))
 	view.draw_rect(Rect2(320 - 60 * b, 347, 120 * b, 2), Color(1.0, 0.82, 0.38, a))
-	label(view, Vector2(320, 336), "THE HERON", Color(0.93, 0.95, 0.9, a))
+	label(view, Vector2(320, 336), foe.title, Color(0.93, 0.95, 0.9, a))
 
 
 func _draw_use(duck: Duckling) -> void:
@@ -270,6 +273,15 @@ func _draw_use(duck: Duckling) -> void:
 func _draw_note() -> void:
 	var f := minf(1.0, _note_t * 7.0)
 	view.draw_rect(Rect2(0, 0, 640, 360), Color(0.01, 0.05, 0.07, 0.62 * f))
+	if _picture:  # A drawing fills the paper, with a line of text under it.
+		var size := _picture.get_size()
+		var sheet := Rect2((Vector2(320, 172) - size * 0.5 - Vector2(12, 12)).round() + Vector2(0, roundf((1.0 - f) * 24.0)), size + Vector2(24, 24 if _note == "" else 44))
+		view.draw_rect(Rect2(sheet.position + Vector2(4, 5), sheet.size), Color(0, 0, 0, 0.4 * f))
+		view.draw_rect(sheet, Color("#e9dfc2", f))
+		view.draw_rect(Rect2(sheet.position, Vector2(sheet.size.x, 2)), Color("#fbf5de", f))
+		view.draw_texture(_picture, sheet.position + Vector2(12, 12), Color(1, 1, 1, f))
+		view.draw_string(body, sheet.position + Vector2(14, size.y + 32), _note, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#2d3a40", f))
+		return
 	var lines := _note.split("\n")
 	var h := 62.0 + lines.size() * 17.0
 	var r := Rect2(174, roundf(180 - h / 2 + (1.0 - f) * 24.0), 292, h)

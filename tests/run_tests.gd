@@ -4,6 +4,12 @@ extends SceneTree
 ##   godot --headless --path . --fixed-fps 120 -s tests/run_tests.gd
 ##   godot --headless --path . --fixed-fps 120 -s tests/run_tests.gd -- glide parry
 ##
+## More tests are in tests/more, one file for every room or animal. Start a new one like this:
+##   extends RefCounted
+##   var t: SceneTree  # this script: t.duck, t.room, t.check, t.wait, t.tap, t.place ...
+##   func test_something() -> void:
+##       await t.enter("stairwell", 100, 298)
+##
 ## Names after -- run only the tests whose name contains one of them.
 
 const ACTIONS := ["move_left", "move_right", "aim_up", "aim_down", "jump", "attack", "umbrella", "dash", "eat"]
@@ -34,6 +40,21 @@ func _run() -> void:
 		await _fresh()
 		ran += 1
 		await call(n)
+	for file in DirAccess.get_files_at("res://tests/more"):  # One file for every room or animal.
+		if not file.ends_with(".gd"):
+			continue
+		var part: RefCounted = load("res://tests/more/" + file).new()
+		part.t = self
+		for m in part.get_method_list():
+			var n: String = m.name
+			if not n.begins_with("test_") or (not only.is_empty() and not only.any(func(o): return o in n)):
+				continue
+			seed(7)
+			for a in ACTIONS:
+				Input.action_release(a)
+			game.done.clear()
+			ran += 1
+			await part.call(n)
 	for a in ACTIONS:
 		Input.action_release(a)
 	print("%d tests, %d failed checks" % [ran, failed])
@@ -59,9 +80,46 @@ func _fresh(scene := "res://scenes/test_room.tscn") -> void:
 	current_scene = room
 	duck = room.duck
 	heron = room.heron
-	for m in get_nodes_in_group("mobs") if heron else []:  # Only the tests about mobs want them around.
+	for m in get_nodes_in_group("mobs") if scene.ends_with("test_room.tscn") else []:  # Only the tests about mobs want them around.
 		m.free()
 	await wait(0.2)
+
+
+## A room with the duck standing in it, fed, and with the mobs gone unless you want them.
+func enter(file: String, x: float, y: float, keep_mobs := false) -> void:
+	var done: Dictionary = game.done.duplicate()
+	await _fresh("res://scenes/%s.tscn" % file)
+	if not done.is_empty():  # Whatever the test marked as done has to be so before the room starts.
+		game.done.merge(done)
+		room.queue_free()
+		await process_frame
+		room = load("res://scenes/%s.tscn" % file).instantiate()
+		root.add_child(room)
+		current_scene = room
+		duck = room.duck
+		await wait(0.1)
+	if not keep_mobs:
+		for m in get_nodes_in_group("mobs"):
+			m.free()
+	place(x, y)
+	duck.food = 6
+	await wait(0.1)
+
+
+## Goes through a door by pressing Up at it, and waits until the other room is there.
+func through(door: String, to: String) -> bool:
+	var d: Node2D = room.get_node(door)
+	place(d.global_position.x, d.global_position.y - 2.0)
+	await wait(0.15)
+	press_event("aim_up")
+	for i in 900:
+		await process_frame
+		if current_scene and current_scene.scene_file_path.get_file() == to + ".tscn":
+			room = current_scene
+			duck = room.duck
+			await wait(0.3)
+			return true
+	return false
 
 
 func wait(seconds: float) -> void:

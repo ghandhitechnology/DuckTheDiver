@@ -2,7 +2,7 @@ class_name Duckling
 extends CharacterBody2D
 ## The hero, stage one: tiny, light and stubborn.
 
-signal learned(text: String)
+signal learned(text: String, how: String)
 signal died
 
 enum S { FREE, SWING, THRUST, DOWN_STAB, COIL, LUNGE, SPIN, SNAP, FLIPBACK, DASH, DIVE, HURT, EAT, FINISH, REST, DEAD }
@@ -29,6 +29,8 @@ const SHIELD_WALK := 0.5
 const MAX_HP := 5
 const MAX_FOOD := 10
 const HEAL_COST := 3
+## Everything that goes along from room to room and into a saved game.
+const CARRIED := ["hp", "food", "knows_long_thrust", "knows_tug", "grown"]
 const COIL_TIME := 0.34
 
 ## Every swing starts from wherever the last move left the umbrella, so linked swings are one
@@ -71,6 +73,8 @@ var facing := 1
 var hp := MAX_HP
 var food := 4
 var knows_long_thrust := false
+var knows_tug := false
+var grown := false  ## Stage two: half grown.
 var respawn_at := Vector2.ZERO
 
 var ix := 0.0
@@ -1398,6 +1402,7 @@ func _rest(_dt: float) -> void:
 			umbrella.unflip()
 		Game.sfx("heal", -3.0)
 		get_tree().call_group("mobs", "come_back")
+		Game.save_game()
 	if state_t > 0.8 and (ix != 0.0 or jump_buf > 0.0 or attack_buf > 0.0):
 		go(S.FREE)
 
@@ -1428,7 +1433,12 @@ func feed(amount: int) -> void:
 
 func learn_long_thrust() -> void:
 	knows_long_thrust = true
-	learned.emit("LONG THRUST")
+	learned.emit("LONG THRUST", "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER")
+
+
+func learn_tug() -> void:
+	knows_tug = true
+	learned.emit("TUG", "HOOK THE HANDLE ON SOMETHING WITH {up}, THEN WALK AWAY FROM IT")
 
 
 # --------------------------------------------------------------------------- looks

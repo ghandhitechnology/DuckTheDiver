@@ -1,0 +1,86 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
+[ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
+[ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
+
+[sub_resource type="ShaderMaterial" id="postmat"]
+shader = ExtResource("post")
+
+[node name="School" type="Node2D"]
+script = ExtResource("city_room")
+place = "EMPTY WINDOWS"
+look_up = 58.0
+bounds = Rect2(0, -660, 720, 1030)
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("city_backdrop")
+
+[node name="Ground" type="Node2D" parent="."]
+z_index = -10
+
+[node name="Street" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, 300)
+size = Vector2(920, 180)
+look = "road"
+
+[node name="LeftEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, -1500)
+size = Vector2(80, 1800)
+look = "concrete"
+visible = false
+
+[node name="RightEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(720, -1500)
+size = Vector2(120, 1800)
+look = "concrete"
+visible = false
+
+[node name="Gate" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(60, 300)
+scene = "res://scenes/playground.tscn"
+leads_to = "School"
+text = "{up}  OUT TO PLAY"
+
+[node name="Duckling" parent="." instance=ExtResource("duckling")]
+position = Vector2(60, 298)
+
+[node name="Fx" type="Node2D" parent="."]
+script = ExtResource("fx")
+
+[node name="Foreground" type="Node2D" parent="."]
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+
+[node name="Post" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Rect" type="ColorRect" parent="Post"]
+material = SubResource("postmat")
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("hud")
+
+[node name="View" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+volume_db = -15.0

@@ -1,0 +1,9 @@
+"""School."""
+from kit import *
+
+begin("School")
+street(0, 720)
+# Stand-in. The real room replaces everything between begin and finish, but keeps the doors' names.
+door("Gate", 60, G, "playground", "School", "{up}  OUT TO PLAY")
+
+finish("school", start=(60, 298), bounds=(0, -660, 720, 1030))
