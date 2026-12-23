@@ -42,7 +42,8 @@ Notes stay short, sound like real people and never explain the plot outright.
 ### The accident
 
 **Agreed:** the factory was a nuclear plant. It failed, the people left, and the birds left. The
-animals that stayed are mutated, and some of the people never got out.
+animals that stayed are mutated, and some of the people never got out. The duck is one of the changed
+animals too: it is white, and the rest of its flock was brown.
 
 The rest of this section is suggested.
 
@@ -58,7 +59,11 @@ The rest of this section is suggested.
   for: under it you are safe.
 - **Remains are quiet.** Clean bones in work clothes, never gore. Every person you find tells one small
   story. Only adults. The children got out on the buses, and their things show it.
-- **The duck is changed too.** The rest of its flock was brown.
+- **The duck glows a little.** That is why it can see in The Long Throat. Nobody explains it.
+- **The player works it out slowly.** A brown feather beside the first nest. The glow in the pipe. A
+  child's drawing of the flock, every duck brown. Then The First Tree: brown feathers in every nest,
+  and pale eggshell in one.
+- **The last picture.** Spring, brown ducks landing, and one of their chicks is white.
 - **The ending.** Workers built a giant lid to seal the plant and never finished closing it. Shutting
   the plant off means closing the lid.
 
@@ -267,6 +272,7 @@ The heron rules The Quiet Mud. The other animals still need a place on this map.
 
 ## Open questions
 
+- **Why was the egg left behind?** An accident, or because it was different?
 - Does the duck ever meet another bird before the ending?
 - **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
   Throat. Right leads to the ocean and the flock, left leads up to the factory's off switch.
