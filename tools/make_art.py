@@ -70,61 +70,25 @@ def grid(rows, pal, name):
     save(img, name)
 
 
-# --------------------------------------------------------------------------- the duckling
-DUCK = {
-    "Y": "#f8cc46", "L": "#ffe994", "D": "#d99430", "B": "#6b452c", "b": "#94623a",
-    "K": "#1d1520", "W": "#ffffff", "R": "#f58b3a", "r": "#c75f28", "P": "#f3a56a",
-}
-
-
-def duck():
-    grid([
-        "...BBBb....",
-        "..BBBBbbY..",
-        ".BBBBbYYYY.",
-        ".BBbYYYYLLY",
-        "bBbYYYWKYLY",
-        "bbBBBBKKYYY",
-        "YYYYYYYYYYY",
-        "DYYYYYPPYY.",
-        ".DYYYYYYY..",
-        "..DDYYYD...",
-    ], DUCK, "duck_head")
-    grid([
-        "...BBBb....",
-        "..BBBBbbY..",
-        ".BBBBbYYYY.",
-        ".BBbYYYYLLY",
-        "bBbYYYYYYLY",
-        "bbBBBBKKKYY",
-        "YYYYYYYYYYY",
-        "DYYYYYPPYY.",
-        ".DYYYYYYY..",
-        "..DDYYYD...",
-    ], DUCK, "duck_head_blink")
-    grid(["RRR..", "RRRRR", "rrrr."], DUCK, "duck_beak")
-    grid(["RRRR.", "RRRRR", ".....", "rrrr."], DUCK, "duck_beak_open")
-    grid([
-        ".......YYYYY...",
-        "B...bbYYYYYYY..",
-        "BB.BBBbYYYYLLY.",
-        ".BBBBBBbYYYLLLY",
-        ".bBBBBBbYYYLLLY",
-        "..BBBBBbYYYYLLY",
-        "..bBBBbYYYYYYLY",
-        "..DbbbYYYYYYYYY",
-        "...DYYYYYYYYYD.",
-        "....DDYYYYYDD..",
-        "......DDDDD....",
-    ], DUCK, "duck_body")
-    grid([
-        "bbBBb...",
-        "BBBBBbY.",
-        ".BBBbYYY",
-        "..bbYYY.",
-        "...DDY..",
-    ], DUCK, "duck_wing")
-    grid(["RR...", "RRRR.", "rRRRR"], DUCK, "duck_foot")
+# --------------------------------------------------------------------------- the icon
+def icon():
+    """The duckling itself has no art files. scripts/duck_body.gd draws it."""
+    img = Image.new("RGBA", (32, 32), rgb("#2f5d66") + (255,))
+    d = ImageDraw.Draw(img)
+    dark, red, deep = rgb("#10181f"), rgb("#e2463f"), rgb("#b52b34")
+    d.pieslice([2, 1, 30, 25], 180, 360, fill=dark)
+    d.pieslice([3, 2, 29, 24], 180, 360, fill=red)
+    d.pieslice([11, 2, 21, 24], 180, 360, fill=deep)
+    d.line([(16, 13), (16, 18)], fill=dark, width=3)
+    d.line([(16, 13), (16, 18)], fill=rgb("#c9d3d0"))
+    d.ellipse([8, 15, 24, 31], fill=dark)
+    d.rectangle([7, 25, 25, 31], fill=dark)
+    d.ellipse([9, 16, 23, 30], fill=rgb("#f3efe2"))
+    d.rectangle([8, 26, 24, 31], fill=rgb("#f3efe2"))
+    d.rectangle([23, 23, 28, 26], fill=dark)
+    d.rectangle([23, 24, 27, 25], fill=rgb("#f08a3e"))
+    d.rectangle([19, 21, 20, 23], fill=dark)
+    img.resize((128, 128), 0).save(os.path.join(OUT, "..", "icon.png"))
 
 
 # --------------------------------------------------------------------------- the heron
@@ -511,6 +475,6 @@ def props():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for step in (duck, heron, sky, far, mid, near, fore, tiles, props):
+    for step in (icon, heron, sky, far, mid, near, fore, tiles, props):
         step()
     print("Wrote", len(os.listdir(OUT)), "files to", os.path.normpath(OUT))

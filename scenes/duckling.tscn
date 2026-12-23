@@ -1,12 +1,15 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/duckling.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/umbrella.gd" id="2"]
 [ext_resource type="Shader" path="res://shaders/outline.gdshader" id="3"]
 
+[ext_resource type="Script" path="res://scripts/duck_body.gd" id="4"]
+
 [sub_resource type="ShaderMaterial" id="mat"]
 resource_local_to_scene = true
 shader = ExtResource("3")
+shader_parameter/rim_amount = 0.2
 
 [sub_resource type="RectangleShape2D" id="box"]
 size = Vector2(10, 18)
@@ -27,6 +30,7 @@ fit_margin = 24.0
 clear_margin = 24.0
 
 [node name="Back" type="Node2D" parent="Rig"]
+script = ExtResource("4")
 
 [node name="Umbrella" type="Node2D" parent="Rig"]
 script = ExtResource("2")

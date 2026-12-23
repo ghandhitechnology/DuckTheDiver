@@ -78,27 +78,14 @@ var _jumping := false
 var _since_parry := 9.0
 var _braking := false  ## Opened out of a dive: stay overhead until Down is let go.
 
-# Looks
-var _squash := Vector2.ONE
-var _squash_vel := Vector2.ZERO
-var _head := Vector2.ZERO
-var _head_vel := Vector2.ZERO
-var _swing := 0.0
-var _swing_vel := 0.0
-var _walk := 0.0
-var _blink := 2.0
+# Looks. The body itself is in duck_body.gd.
 var _flash := 0.0
 var _hand := Vector2(-1, -9)
-var _beak_open := 0.0
-var _step_side := 0
 var _ghosts: Array[Dictionary] = []
 
 @onready var rig: CanvasGroup = $Rig
-@onready var back: Node2D = $Rig/Back
+@onready var body: DuckBody = $Rig/Back
 @onready var umbrella: Umbrella = $Rig/Umbrella
-@onready var front: Node2D = $Rig/Front
-
-var _tex := {}
 
 
 func _ready() -> void:
@@ -106,10 +93,7 @@ func _ready() -> void:
 	add_to_group("player")
 	facing = spawn_facing
 	respawn_at = global_position
-	for n in ["head", "head_blink", "beak", "beak_open", "body", "wing", "foot"]:
-		_tex[n] = load("res://art/duck_%s.png" % n)
-	back.draw.connect(_draw_back)
-	front.draw.connect(_draw_front)
+	body.setup(self, $Rig/Front)
 	umbrella.bloomed.connect(_on_bloom)
 	umbrella.flipped_out.connect(_on_flipped_out)
 	rig.scale.x = facing
@@ -119,6 +103,11 @@ func _ready() -> void:
 
 func center() -> Vector2:
 	return global_position + Vector2(0, -10)
+
+
+## Where the wing holds the umbrella, in facing space.
+func hand_offset() -> Vector2:
+	return _hand
 
 
 func hand() -> Vector2:
@@ -318,7 +307,7 @@ func _aim_free() -> void:
 	elif not on_floor:
 		a = -140.0 if velocity.y < 0.0 else -112.0
 	elif absf(velocity.x) > 30.0:
-		a = -146.0 + sin(_walk * 2.0) * 5.0
+		a = -146.0 + sin(body.walk * 2.0) * 5.0
 	umbrella.aim = deg_to_rad(a)
 
 
@@ -332,7 +321,7 @@ func _try_jump() -> void:
 		coyote = 0.0
 		velocity.y = -JUMP
 		_jumping = true
-		_squash_vel += Vector2(-5.0, 8.0)
+		body.squash_vel += Vector2(-5.0, 8.0)
 		Game.sfx("jump", -7.0)
 		Game.fx.dust(global_position, 4)
 
@@ -363,7 +352,7 @@ func _try_dash() -> bool:
 	dash_wait = 0.42
 	iframes = DASH_TIME + 0.03
 	velocity = Vector2(facing * DASH_SPEED, 0.0)
-	_squash = Vector2(1.35, 0.7)
+	body.squash = Vector2(1.35, 0.7)
 	Game.sfx("dash", -3.0)
 	Game.fx.dust(global_position, 6, Vector2(-facing * 70, -20))
 	go(S.DASH)
@@ -406,7 +395,7 @@ func _air(dt: float) -> void:
 
 func _land() -> void:
 	var hard := clampf(_fall_speed / MAX_FALL, 0.0, 1.5)
-	_squash = Vector2(1.0 + 0.35 * hard, 1.0 - 0.3 * hard)
+	body.squash = Vector2(1.0 + 0.35 * hard, 1.0 - 0.3 * hard)
 	if state == S.DIVE:
 		_dive_impact()
 	elif hard > 0.25:
@@ -423,7 +412,7 @@ func _on_bloom(strength: float) -> void:
 	Game.sfx("bloom_big" if strength > 1.45 else "bloom", -3.0 + minf(strength, 2.0) * 2.0)
 	Game.burst(at, 34.0 + 20.0 * strength, strength, dir)
 	Game.fx.bloom_ring(at, dir, reach, strength)
-	_squash_vel += Vector2(6.0, -7.0) * strength
+	body.squash_vel += Vector2(6.0, -7.0) * strength
 	var landed := false
 	for foe in get_tree().get_nodes_in_group("hittable"):
 		var p: Vector2 = foe.hit_circle(at, reach)
@@ -605,7 +594,7 @@ func _bounce(strength: float) -> void:
 	_jumping = false
 	air_dash = true
 	bloom_jump = true
-	_squash_vel += Vector2(-4.0, 7.0)
+	body.squash_vel += Vector2(-4.0, 7.0)
 
 
 func _coil(dt: float) -> void:
@@ -928,11 +917,11 @@ func _take_damage(amount: int, dir: Vector2) -> void:
 	umbrella.tension = 0
 	velocity = Vector2((signf(dir.x) if dir.x != 0.0 else -facing) * 185.0, -185.0)
 	_jumping = false
-	_beak_open = 0.35
+	body.beak_open = 0.35
 	Game.sfx("hurt", 0.0)
 	Game.hitstop(0.13)
 	Game.shake(0.5)
-	Game.fx.feathers(center(), Vector2(velocity.x * 0.3, -60), 9, Color("#f8cc46"))
+	Game.fx.feathers(center(), Vector2(velocity.x * 0.3, -60), 9, DuckBody.SKIN)
 	if hp <= 0:
 		go(S.DEAD)
 		Game.slow(0.7, 0.3)
@@ -953,7 +942,7 @@ func _eat(dt: float) -> void:
 	if not Input.is_action_pressed("eat") or not on_floor or dash_buf > 0.0:
 		go(S.FREE)
 		return
-	_beak_open = 0.1 if fmod(state_t, 0.22) < 0.11 else 0.0
+	body.beak_open = 0.1 if fmod(state_t, 0.22) < 0.11 else 0.0
 	if state_t > 0.75:
 		food -= HEAL_COST
 		hp = mini(MAX_HP, hp + 1)
@@ -1002,8 +991,8 @@ func revive() -> void:
 
 func feed(amount: int) -> void:
 	food = mini(MAX_FOOD, food + amount)
-	_beak_open = 0.14
-	_squash_vel += Vector2(3.0, -4.0)
+	body.beak_open = 0.14
+	body.squash_vel += Vector2(3.0, -4.0)
 	Game.sfx("eat", -4.0, 0.1)
 
 
@@ -1018,53 +1007,21 @@ func _ghost(dt: float) -> void:
 	_tick -= dt
 	if _tick <= 0.0:
 		_tick = 0.028
-		_ghosts.append({"p": global_position, "f": facing, "t": 0.16})
+		_ghosts.append({"p": body.snapshot(), "t": 0.16})
 
 
 func _process(dt: float) -> void:
 	_since_parry += dt
-	var speed := absf(velocity.x)
-	var before := _walk
-	if on_floor and speed > 8.0:
-		_walk += dt * speed * 0.15
-		if int(_walk / PI) != int(before / PI):
-			_step_side = 1 - _step_side
-			Game.sfx("step", -6.0, 0.2)
-			if speed > 90.0:
-				Game.fx.dust(global_position, 1)
-	else:
-		_walk = lerpf(_walk, roundf(_walk / PI) * PI, minf(1.0, dt * 12.0))
-
-	# The body squashes, the head trails and the whole duck swings under an open canopy.
-	_squash_vel += ((Vector2.ONE - _squash) * 520.0 - _squash_vel * 24.0) * dt
-	_squash += _squash_vel * dt
-	_squash = _squash.clamp(Vector2(0.6, 0.6), Vector2(1.5, 1.5))
-	var pull := Vector2(-velocity.x * facing * 0.012, -clampf(velocity.y, -300, 300) * 0.009)
-	_head_vel += ((pull - _head) * 420.0 - _head_vel * 26.0) * dt
-	_head += _head_vel * dt
-	var hang := 0.0
-	if not on_floor and umbrella.area() > 0.4 and umbrella.aim < 0.0:
-		hang = clampf(velocity.x * facing * -0.0036, -0.7, 0.7)
-	elif state == S.DASH or state == S.LUNGE:
-		hang = 0.45
-	elif state == S.DIVE:
-		hang = 1.5
-	elif on_floor:
-		hang = clampf(velocity.x * facing * 0.0011, -0.15, 0.15)
-	_swing_vel += ((hang - _swing) * 190.0 - _swing_vel * 13.0) * dt
-	_swing += _swing_vel * dt
+	_step_feet(dt)
+	body.tick(dt)
 
 	var n := Vector2.from_angle(umbrella.angle)
-	var goal := Vector2(1, -9) + n * Vector2(5.5, 5.0)
+	var goal := Vector2(1, -9.5) + n * Vector2(5.5, 5.0)
 	if state == S.FREE and not umbrella.wants_open and on_floor:
 		goal = Vector2(-1, -9)
 	_hand = _hand.lerp(goal, 1.0 - pow(0.0001, dt * 4.0))
 	umbrella.position = _hand
 
-	_blink -= dt
-	if _blink < -0.12:
-		_blink = randf_range(1.2, 4.5)
-	_beak_open -= dt
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	var m: ShaderMaterial = rig.material
 	m.set_shader_parameter("flash_amount", _flash)
@@ -1073,73 +1030,26 @@ func _process(dt: float) -> void:
 	for g in _ghosts:
 		g.t -= dt
 	_ghosts = _ghosts.filter(func(g): return g.t > 0.0)
-	back.queue_redraw()
-	front.queue_redraw()
 	umbrella.queue_redraw()
 	queue_redraw()
 
 
+func _step_feet(dt: float) -> void:
+	var speed := absf(velocity.x)
+	var before := body.walk
+	if on_floor and speed > 8.0:
+		body.walk += dt * speed * 0.15
+		if int(body.walk / PI) != int(before / PI):
+			Game.sfx("step", -6.0, 0.2)
+			if speed > 90.0:
+				Game.fx.dust(global_position, 1)
+	else:
+		body.walk = lerpf(body.walk, roundf(body.walk / PI) * PI, minf(1.0, dt * 12.0))
+
+
 func _draw() -> void:
+	draw_set_transform(-global_position)
 	for g in _ghosts:
+		var p: PackedVector2Array = g.p
 		var a: float = g.t / 0.16
-		draw_set_transform(g.p - global_position, 0.0, Vector2(g.f, 1))
-		draw_texture(_tex.body, Vector2(-8, -14), Color(1.0, 0.75, 0.35, a * 0.4))
-		draw_texture(_tex.head, Vector2(-1, -23), Color(1.0, 0.75, 0.35, a * 0.4))
-
-
-func _part(node: Node2D, tex: Texture2D, at: Vector2, pivot: Vector2, rot := 0.0, scl := Vector2.ONE) -> void:
-	node.draw_set_transform(at, rot, scl)
-	node.draw_texture(tex, -pivot)
-
-
-func _pose() -> Dictionary:
-	var bob := absf(sin(_walk)) * (1.4 if on_floor else 0.0)
-	var low := 0.0
-	var turn := _swing + sin(_walk) * 0.07
-	if state == S.REST:
-		low = 3.0
-	if state == S.DEAD:
-		turn = -1.5 if on_floor else _swing + state_t * -6.0
-		low = 2.0
-	return {"at": Vector2(0, -8.0 - bob + low), "turn": turn}
-
-
-func _draw_back() -> void:
-	var p := _pose()
-	var foot: Texture2D = _tex.foot
-	if state != S.REST:
-		for side in 2:
-			var ph := _walk + side * PI
-			var at := Vector2(-3.0 + side * 4.0, -3.0)
-			var rot := 0.0
-			if on_floor:
-				at += Vector2(cos(ph) * minf(absf(velocity.x) * 0.045, 4.5), -maxf(0.0, sin(ph)) * minf(absf(velocity.x) * 0.03, 3.0))
-			else:
-				var pivot: Vector2 = p.at
-				at = pivot + (at + Vector2(-1, 1 + side) - pivot).rotated(p.turn)
-				rot = p.turn + 0.5
-			if state != S.DEAD:
-				_part(back, foot, at.round(), Vector2(1, 0), rot)
-	var breathe := sin(Time.get_ticks_msec() * 0.004) * 0.025
-	_part(back, _tex.body, p.at, Vector2(8, 6), p.turn, _squash * Vector2(1.0 - breathe, 1.0 + breathe))
-
-
-func _draw_front() -> void:
-	var p := _pose()
-	var at: Vector2 = p.at
-	var turn: float = p.turn
-	var up := Vector2(0, -1).rotated(turn)
-	var ahead := Vector2(1, 0).rotated(turn)
-	var head: Vector2 = at + up * (10.0 * _squash.y) + ahead * 4.0 + _head
-	var nod := turn * 0.45 + _head.y * 0.05
-	if state == S.REST:
-		head += Vector2(-1, 4)
-		nod = 0.2
-	var shut := _blink < 0.0 or state in [S.REST, S.DEAD, S.HURT] or (state == S.EAT)
-	_part(front, _tex.head_blink if shut else _tex.head, head.round(), Vector2(5, 5), nod)
-	var open_beak := _beak_open > 0.0
-	_part(front, _tex.beak_open if open_beak else _tex.beak, (head + Vector2(5, 0).rotated(nod)).round(), Vector2(0, 0), nod)
-	# The wing holds the umbrella.
-	var shoulder := at + ahead * -1.0 + up * 2.0
-	var reach := _hand - shoulder
-	_part(front, _tex.wing, shoulder, Vector2(1, 2), reach.angle(), Vector2(clampf(reach.length() / 7.0, 0.7, 1.25), 1.0))
+		DuckBody.shape(self, p[0], p[1], p[2], p[3], Color(1.0, 0.93, 0.74, a * 0.3))

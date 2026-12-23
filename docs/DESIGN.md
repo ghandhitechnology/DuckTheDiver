@@ -87,9 +87,9 @@ Each stage changes how you look, how heavy you feel and where you can go.
 
 | Stage | Body | Umbrella |
 |---|---|---|
-| **Duckling** | Tiny. Fits in small gaps. Weak and light, so wind throws you around. | Bigger than you. Opening it kicks you back. |
-| **Juvenile** | Scruffy, half feathers. Can dive underwater. Steadier on its feet. | The right size. More tension, longer glides. |
-| **Grown duck** | Full feathers. Short flight, then real flight. | Used one-handed. You can flap while gliding. |
+| **Duckling** | Tiny and round, mostly head. Fits in small gaps. Weak and light, so wind throws you around. | Bigger than you. Opening it kicks you back. |
+| **Juvenile** | Longer neck and legs, a scruffy outline. Can dive underwater. Steadier on its feet. | The right size. More tension, longer glides. |
+| **Grown duck** | Long and sleek, with real wings. Short flight, then real flight. | Used one-handed. You can flap while gliding. |
 
 **Moves are learned from animals.** Watch one use a move, then beat it.
 
@@ -115,8 +115,10 @@ Each stage changes how you look, how heavy you feel and where you can go.
 
 ## Look and sound
 
-- Small bright characters on layered, hazy backgrounds. The duckling is the only yellow thing
-  and the umbrella is the only strong red.
+- **The duck is as simple as possible:** one soft white shape, a dot for an eye, a small beak and
+  two thin legs. No markings. Its personality comes from how it bends, leans and flops.
+- It is the only white thing and the umbrella is the only strong red, both plain, so you can
+  always find them against the layered, hazy backgrounds.
 - Animals and the umbrella move by physics, so nothing looks canned.
 - Grass, water, dust and feathers react to every bloom, wingbeat and gust.
 

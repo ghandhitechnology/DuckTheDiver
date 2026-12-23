@@ -35,7 +35,7 @@ const RIBS := 8
 const TILT := 0.26
 
 const REDS: Array[Color] = [Color("#7d1f2c"), Color("#b52b34"), Color("#e2463f"), Color("#ff7a5c")]
-const CREAMS: Array[Color] = [Color("#8d7a68"), Color("#c4ab86"), Color("#efdcb4"), Color("#fff4d6")]
+const DEEP_REDS: Array[Color] = [Color("#6d1a28"), Color("#9c2530"), Color("#c23838"), Color("#e8584a")]
 const INSIDES: Array[Color] = [Color("#4c1a2a"), Color("#6b2432")]
 
 var open := 0.0
@@ -243,7 +243,7 @@ func _rib_point(i: float, part: float, n: Vector2, side: Vector2, apex: Vector2)
 
 func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool) -> void:
 	var phi := spin + (i + 0.5) * TAU / RIBS
-	var pale := i % 2 == 1
+	var odd := i % 2 == 1
 	var torn := i == 6
 	# Light comes from above, a little to one side.
 	var facing_light := (n * 0.55 + side * cos(phi) * 0.75).dot(Vector2(0.35, -0.94))
@@ -259,7 +259,7 @@ func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool) -> v
 			col = INSIDES[1 if b == 0 else 0]
 		else:
 			var step_tone := clampi(tone + (1 if b == 0 else 0), 0, 3)
-			col = CREAMS[step_tone] if pale else REDS[step_tone]
+			col = DEEP_REDS[step_tone] if odd else REDS[step_tone]
 		var m1 := (a1 + b1) * 0.5
 		if b == 1:
 			m1 = m1.lerp((a0 + b0) * 0.5, 0.2)  # Cloth curves in between the ribs.
@@ -278,11 +278,12 @@ func _draw() -> void:
 		if sin(spin + (i + 0.5) * TAU / RIBS) < 0.0:
 			_panel(i, n, side, apex, not flipped)
 	# Handle: a hook, a grip, a thin shaft and a blunt metal point.
-	var grip := Color("#f0b24a")
-	var hook := base - n * 4.0
-	draw_line(hook, hook - side * 3.0 - n * 1.5, grip, 2.0)
-	draw_line(hook - side * 4.0 - n * 0.5, hook - side * 4.0 + n * 2.0, grip, 2.0)
-	draw_line(hook, base + n * 3.0, grip, 2.0)
+	var grip := Color("#33434c")
+	if open > 0.3 or extend > 1.0:  # Tucked under the wing when it is just being carried.
+		var hook := base - n * 4.0
+		draw_line(hook, hook - side * 3.0 - n * 1.5, grip, 2.0)
+		draw_line(hook - side * 4.0 - n * 0.5, hook - side * 4.0 + n * 2.0, grip, 2.0)
+		draw_line(hook, base + n * 3.0, grip, 2.0)
 	draw_line(base + n * 3.0, apex, Color("#c9d3d0"), 1.0)
 	for i in RIBS:
 		if sin(spin + (i + 0.5) * TAU / RIBS) >= 0.0:
