@@ -13,11 +13,16 @@ var _vel := 0.0
 var _shine := 0.0
 var _bubble := 0.0
 var _water: VillageWater
+var _shimmer := Node2D.new()  ## What you see of it through the water.
 
 
 func _ready() -> void:
 	add_to_group("village_deep_bell")
 	z_index = -4
+	_shimmer.z_as_relative = false
+	_shimmer.z_index = 16
+	_shimmer.draw.connect(_draw_shimmer)
+	add_child(_shimmer)
 	await get_tree().process_frame
 	_water = get_tree().get_first_node_in_group("village_water")
 	for w: VillageWind in get_tree().get_nodes_in_group("village_wind"):
@@ -60,12 +65,15 @@ func _process(dt: float) -> void:
 		var x := global_position.x + randf_range(-20, 20)
 		_water.poke(x, -4.0)
 		Game.fx.bubble(Vector2(x, _water.global_position.y - 1.0), Color("#e8e0b8"))
-	queue_redraw()
+	_shimmer.queue_redraw()
 
 
-func _draw() -> void:
+## In rows, and every row a little beside the last one, because the water never quite lies still.
+func _draw_shimmer() -> void:
 	var beat := 0.8 + 0.2 * sin(Game.time * 1.7)
-	draw_texture_rect(GLOW, Rect2(-70, -48, 140, 120), false, Color(1.0, 0.8, 0.42, 0.24 * beat + 0.55 * _shine))
-	draw_set_transform(Vector2.ZERO, _a)
-	draw_line(Vector2(0, -14), Vector2.ZERO, Color("#17272e"), 2.0)
-	draw_texture(BELL, Vector2(-23, 0), Color(1.0, 1.0, 1.0).lerp(Color(1.6, 1.5, 1.2), _shine * 0.7))
+	_shimmer.draw_texture_rect(GLOW, Rect2(-62, -34, 124, 108), false, Color(1.0, 0.78, 0.4, 0.13 * beat + 0.5 * _shine))
+	var size := BELL.get_size()
+	for y in range(0, int(size.y), 2):
+		var bend := sin(Game.time * 1.9 + y * 0.32) * (0.8 + 1.8 * _shine) + _a * y * 0.8
+		var there := (0.4 + 0.45 * _shine) * (1.0 - 0.45 * y / size.y)
+		_shimmer.draw_texture_rect_region(BELL, Rect2(roundf(-size.x * 0.5 + bend), y, size.x, 2), Rect2(0, y, size.x, 2), Color(1.0, 0.94, 0.74, there))

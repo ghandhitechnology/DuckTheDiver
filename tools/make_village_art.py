@@ -716,6 +716,69 @@ def shore_things():
     pack(s.image(0.4, 0.14, rim=0.95), "vl_cock")
 
 
+def watcher():
+    """The heron from far away, twice: looking over the water, and looking at you."""
+    img = Image.new("RGBA", (56, 50))
+    d = ImageDraw.Draw(img)
+    c, lit, dark = rgb("#3a5058") + (255,), rgb("#d9b67a") + (255,), rgb("#26383f") + (255,)
+    for k, x in ((0, 14), (1, 42)):
+        d.line([(x - 1, 33), (x - 1, 41), (x - 2, 48)], fill=dark)
+        d.line([(x + 2, 33), (x + 3, 40), (x + 2, 48)], fill=dark)
+        d.polygon([(x - 4, 23), (x + 1, 21), (x + 5, 24), (x + 8, 32), (x + 10, 36), (x + 4, 34), (x - 1, 34), (x - 4, 29)], fill=c)
+        d.line([(x + 5, 26), (x + 9, 36)], fill=dark)
+        neck = [(x - 2, 25), (x - 4, 20), (x - 2, 15), (x, 11), (x - 1, 7)] if k == 0 else [(x - 2, 25), (x - 3, 19), (x - 1, 14), (x - 1, 7)]
+        d.line(neck, fill=c, width=2)
+        d.line([(px - 1, py) for px, py in neck], fill=lit)
+        if k == 0:
+            d.rectangle([x - 2, 5, x + 1, 7], fill=c)
+            d.line([(x - 2, 6), (x - 10, 7)], fill=dark)
+            d.line([(x + 1, 5), (x + 5, 7)], fill=dark)  # Its crest.
+        else:
+            d.rectangle([x - 2, 4, x + 1, 7], fill=c)
+            d.line([(x - 1, 8), (x - 1, 11)], fill=dark)  # The beak points straight at you.
+        d.line([(x - 4, 24), (x - 5, 28)], fill=lit)
+    pack(img, "vl_watcher")
+
+
+def far_shore():
+    s = Paint(44, 74, 56)  # The children painted it once: this is where he lives, be quiet.
+    s.line(20, 74, 22, 24, 2.6, 3, "log", 0.0)
+    q = (s.xs - 22) * 0.1
+    s.put((s.xs > 3) & (s.xs < 41) & (s.ys > 6 + q) & (s.ys < 36 + q), 5, "wood", 0.04)
+    s.s -= ((s.xs > 3) & (s.xs < 41) & (np.abs(s.ys - 16 - q) < 0.7) | (np.abs(s.ys - 26 - q) < 0.7)) * 0.2
+    s.oval(20, 24, 5, 3.4, 6, "white", -0.14, 0)
+    s.line(23, 22, 25, 13, 1.1, 6, "white", -0.14, 0.9, 0.1, 0)
+    s.line(25, 13, 33, 14, 0.9, 6, "white", -0.14, 0.5, 0.1, 0)
+    s.line(18, 27, 18, 33, 0.6, 6, "white", -0.14, None, 0.1, 0)
+    s.line(21, 27, 22, 33, 0.6, 6, "white", -0.14, None, 0.1, 0)
+    for k in range(3):  # Something has sharpened its beak on it.
+        s.line(30 + k * 3, 8, 26 + k * 3, 35, 0.8, 2, "dark", 0.15, None, 0.1, 0)
+    s.moss(0.4, 5)
+    pack(s.image(0.42, 0.15, rim=0.95), "vl_heron_sign")
+    s = Paint(74, 52, 57)  # A bench, a milk can, and a rod that is still waiting for a bite.
+    s.box(4, 28, 50, 32, 5, "wood", 0.08)
+    for x in (8, 42):
+        s.box(x, 32, x + 5, 52, 4, "log", 0.0)
+    s.box(56, 30, 70, 52, 4, "iron", 0.02)
+    s.put((s.xs > 58) & (s.xs < 68) & (s.ys > 22) & (s.ys <= 31), 4 - np.abs(s.xs - 63) * 0.1, "iron", 0.04)
+    s.box(57, 20, 69, 23, 6, "iron", 0.14)
+    s.s += (s.m == ID["iron"]) * (np.abs(s.xs - 66) < 1.4) * 0.16
+    s.line(12, 28, 50, 3, 0.9, 7, "wood", 0.12, 0.5)
+    s.moss(0.4, 5)
+    pack(s.image(0.42, 0.15, rim=0.95), "vl_bench")
+    s = Paint(120, 44, 58)  # A fence that walks into the water.
+    r = random.Random(3)
+    for k in range(7):
+        x = 6 + k * 18
+        up = 8 + k * 2 + r.randint(-3, 3)
+        s.line(x, 44, x + r.uniform(-3, 3), up, 2, 4, "log", 0.0, 1.6)
+        if k < 6 and k != 3:
+            s.line(x, up + 8, x + 18, up + 10 + r.uniform(-2, 2), 1.2, 3, "wood", 0.02)
+            s.line(x, up + 18, x + 18, up + 20 + r.uniform(-2, 2), 1.2, 3, "wood", -0.02)
+    s.moss(0.5, 5)
+    pack(s.image(0.42, 0.15, rim=0.9), "vl_fence")
+
+
 def well():
     s = Paint(60, 56, 61)
     in_ = (s.xs > 6) & (s.xs < 54) & (s.ys > 14)
@@ -2002,7 +2065,7 @@ def view():
 
 
 if __name__ == "__main__":
-    steps = [view, lattice, stack, hide, guard, tower_things, far_village, fore, her, loose_things, houses, boats, piers, turned_boat, shore_things, well, tower, church, bells, hut, sunk]
+    steps = [view, lattice, stack, hide, guard, tower_things, far_village, fore, her, loose_things, houses, boats, piers, turned_boat, shore_things, watcher, far_shore, well, tower, church, bells, hut, sunk]
     for step in steps:
         if len(sys.argv) < 2 or step.__name__ in sys.argv[1:]:
             step()

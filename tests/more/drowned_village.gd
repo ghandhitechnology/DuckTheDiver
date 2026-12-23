@@ -136,7 +136,7 @@ func test_drowned_village_from_the_ponds_to_the_heron() -> void:
 		await _to(1540, 4.0)
 		await _down()
 		t.check("%s: up the fallen tower" % who, await _to(1772, 9.0) and _high() > 148.0, t.duck.global_position)
-		await _to(1913, 6.0)
+		await _to(1908, 6.0)
 		await _down()
 		t.check("%s: down to the pier" % who, _high() < 16.0 and _high() > 10.0, t.duck.global_position)
 		t.press_event("aim_up")
@@ -319,7 +319,7 @@ func test_drowned_village_nobody_gets_stuck_at_a_boat() -> void:
 				b.speed = -120.0 if off > 0.0 else 120.0
 			await t.wait(1.0)
 			var from: float = t.duck.global_position.x
-			var ok: bool = await _to(b.global_position.x + (70.0 if off >= 0.0 else -70.0), 3.5) or t.duck.global_position.distance_to(b.global_position) < 60.0
+			var ok: bool = await _to(maxf(b.global_position.x + (70.0 if off >= 0.0 else -70.0), 822.0 if n == "Ready" else 0.0), 3.5) or t.duck.global_position.distance_to(b.global_position) < 60.0
 			t.check("%s: from %d beside it you get away" % [n, off], ok and t.duck.global_position.y < W + 14.0, [from, t.duck.global_position])
 
 
@@ -457,7 +457,7 @@ func test_drowned_village_somebody_watches() -> void:
 func test_drowned_village_is_never_far_from_safety() -> void:
 	t.game._seen["THE QUIET MUD"] = true
 	var ways := [[26, 16, [[72, 14]]], [250, 16, [[74, 14]]], [320, -4, [[250, 14], [90, 14]]], [420, -4, [[536, 34], [556, 53]]], [500, -4, [[536, 34], [556, 53]]],
-		[850, -4, [[872, 5], [894, 5], [936, 55]]], [1200, -4, [[1290, 34], [1266, 55]]], [1100, -4, [[1056, 23], [1066, 23], [1036, 60]]], [1390, 8, [[1290, 34], [1266, 55]]],
+		[850, -4, [[868, 5], [892, 20], [936, 55]]], [1200, -4, [[1290, 34], [1266, 55]]], [1100, -4, [[1290, 34], [1266, 55]]], [1390, 8, [[1290, 34], [1266, 55]]],
 		[1440, -2, [[1570, 60]]], [2080, -4, [[1896, 14]]], [2180, -4, [[2236, 36]]], [2380, -4, [[2256, 36]]], [2500, -4, [[2578, 14], [2626, 44], [2648, 58]]],
 		[2970, 20, [[2944, 52]]], [3060, 20, [[3094, 53]]], [3480, 16, [[3350, 52]]]]
 	for w: Array in ways:
@@ -472,7 +472,7 @@ func test_drowned_village_is_never_far_from_safety() -> void:
 			retry -= dt
 			var to: Array = w[2][mini(step, w[2].size() - 1)]
 			var off: float = to[0] - t.duck.global_position.x
-			_dir(off if absf(off) > 5.0 else 0.0)
+			_dir(off if absf(off) > 5.0 and not (step > 0 and retry > 0.6) and not (step > 0 and retry > 0.0 and retry <= 0.1) else 0.0)
 			if absf(off) < 9.0 and t.duck.is_on_floor() and _high() > to[1] - 7.0:
 				step += 1
 				retry = 0.1

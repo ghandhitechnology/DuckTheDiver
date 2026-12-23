@@ -101,7 +101,7 @@ size = Vector2(3520, 530)
 [node name="Lake" type="Node2D" parent="."]
 script = ExtResource("village_water")
 position = Vector2(136, 312)
-width = 3250.0
+width = 3235.0
 depth = 100.0
 deep = true
 
@@ -212,13 +212,18 @@ per_pixel = 0.24
 random_seed = 20
 z_index = 12
 
+[node name="Thing2" type="Node2D" parent="."]
+script = ExtResource("village_thing")
+position = Vector2(6, 300)
+kind = "fence"
+
 [node name="Beetle" type="Node2D" parent="."]
 script = ExtResource("critter")
 position = Vector2(92, 297)
 kind = "beetle"
 roam = 24.0
 
-[node name="Thing2" type="Node2D" parent="."]
+[node name="Thing3" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(130, 312)
 kind = "jetty"
@@ -248,7 +253,7 @@ kind = "moth"
 roam = 34.0
 regrow = 22.0
 
-[node name="Thing3" type="Node2D" parent="."]
+[node name="Thing4" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(534, 312)
 kind = "firewood"
@@ -309,12 +314,12 @@ script = ExtResource("village_cock")
 position = Vector2(685, 154)
 tall = 14.0
 
-[node name="Thing4" type="Node2D" parent="."]
+[node name="Thing5" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(848, 312)
 kind = "wash_pole"
 
-[node name="Thing5" type="Node2D" parent="."]
+[node name="Thing6" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(904, 312)
 kind = "wash_pole"
@@ -387,7 +392,7 @@ look = "iron"
 one_way = true
 visible = false
 
-[node name="Thing6" type="Node2D" parent="."]
+[node name="Thing7" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(992, 252)
 kind = "crate"
@@ -412,7 +417,7 @@ position = Vector2(1180, 252)
 roam = 26.0
 sight = 90.0
 
-[node name="Thing7" type="Node2D" parent="."]
+[node name="Thing8" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1282, 312)
 kind = "firewood"
@@ -450,7 +455,7 @@ per_pixel = 0.2
 random_seed = 51
 z_index = 12
 
-[node name="Thing8" type="Node2D" parent="."]
+[node name="Thing9" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1340, 304)
 kind = "well"
@@ -471,7 +476,7 @@ position = Vector2(1392, 303)
 kind = "beetle"
 roam = 14.0
 
-[node name="Thing9" type="Node2D" parent="."]
+[node name="Thing10" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1268, 262)
 kind = "wasp_nest"
@@ -487,7 +492,7 @@ script = ExtResource("spitfish")
 position = Vector2(1450, 312)
 sight = 190.0
 
-[node name="Thing10" type="Node2D" parent="."]
+[node name="Thing11" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1436, 312)
 kind = "tower"
@@ -501,7 +506,7 @@ script = ExtResource("village_ramp")
 position = Vector2(1436, 312)
 points = PackedVector2Array(0, 6, 284, -150, 284, 100, 0, 100)
 
-[node name="Thing11" type="Node2D" parent="."]
+[node name="Thing12" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1720, 312)
 kind = "church"
@@ -519,7 +524,7 @@ position = Vector2(1786, 162)
 roam = 34.0
 sight = 110.0
 
-[node name="Thing12" type="Node2D" parent="."]
+[node name="Thing13" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1840, 312)
 kind = "porch"
@@ -529,12 +534,12 @@ script = ExtResource("shelter")
 position = Vector2(1840, 244)
 size = Vector2(58, 60)
 
-[node name="Thing13" type="Node2D" parent="."]
+[node name="Thing14" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1840, 312)
 kind = "pier"
 
-[node name="Thing14" type="Node2D" parent="."]
+[node name="Thing15" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1862, 298)
 kind = "barrel"
@@ -551,7 +556,7 @@ from_x = 1920.0
 to_x = 2562.0
 look = "blue"
 
-[node name="Thing15" type="Node2D" parent="."]
+[node name="Thing16" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(2236, 312)
 kind = "hut"
@@ -581,12 +586,12 @@ position = Vector2(2330, 202)
 roam = 60.0
 sight = 105.0
 
-[node name="Thing16" type="Node2D" parent="."]
+[node name="Thing17" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(2564, 312)
 kind = "pier"
 
-[node name="Thing17" type="Node2D" parent="."]
+[node name="Thing18" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(2622, 298)
 kind = "barrel"
@@ -627,7 +632,7 @@ run = 83.0
 script = ExtResource("village_her")
 position = Vector2(2804, 250)
 
-[node name="Thing18" type="Node2D" parent="."]
+[node name="Thing19" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(2696, 250)
 kind = "bowl"
@@ -697,12 +702,12 @@ steep = 0.7
 way = -1
 run = 73.0
 
-[node name="Thing19" type="Node2D" parent="."]
+[node name="Thing20" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(3296, 230)
 kind = "bindweed"
 
-[node name="Thing20" type="Node2D" parent="."]
+[node name="Thing21" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(3304, 254)
 kind = "crate"
@@ -752,6 +757,16 @@ per_pixel = 0.2
 random_seed = 29
 z_index = 12
 
+[node name="Thing22" type="Node2D" parent="."]
+script = ExtResource("village_thing")
+position = Vector2(3456, 298)
+kind = "bench"
+
+[node name="Thing23" type="Node2D" parent="."]
+script = ExtResource("village_thing")
+position = Vector2(3490, 298)
+kind = "heron_sign"
+
 [node name="Beetle3" type="Node2D" parent="."]
 script = ExtResource("critter")
 position = Vector2(3420, 297)
@@ -760,7 +775,7 @@ roam = 30.0
 
 [node name="Watcher" type="Node2D" parent="."]
 script = ExtResource("village_watcher")
-position = Vector2(3428, 299)
+position = Vector2(3392, 300)
 camera_x = 3200.0
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]

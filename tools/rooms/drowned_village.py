@@ -62,7 +62,7 @@ edge("Water", 3508, h(14), "heron_water", "Village", 1)
 
 # --- air and water
 node("Gusts", "Node2D", "village_wind", position=(0, h(520)), size=(3520, 530))
-node("Lake", "Node2D", "village_water", position=(136, W), width=3250.0, depth=100.0, deep=True)
+node("Lake", "Node2D", "village_water", position=(136, W), width=3235.0, depth=100.0, deep=True)
 node("MistBehind", "ColorRect", "village_mist", z_index=-16, strength=0.5, near=0.8, high=76.0)
 node("MistBefore", "ColorRect", "village_mist", z_index=17, strength=0.26, near=1.25, high=34.0)
 
@@ -77,6 +77,7 @@ mud("Shore", -80, h(14), 216, 200)
 thing("turned_boat", 72, 14)
 shelter(28, h(70), 88, 58)
 reeds(-20, 60, 22, h(14)), reeds(100, 40, 16, h(14)), reeds(108, 40, 10, h(12), 0.24, front=True)
+thing("fence", 6, 12)
 beetle(92, h(15), 24.0)
 
 # --- the jetty and the first sail
@@ -167,7 +168,8 @@ moth(l + 130, h(80), 16.0)
 # --- the heron's shore
 mud("FarShore", 3370, h(14), 260, 200)
 reeds(3376, 50, 12, h(14)), reeds(3420, 160, 26, h(14)), reeds(3410, 150, 12, h(12), 0.2, front=True)
+thing("bench", 3456, 14), thing("heron_sign", 3490, 14)
 beetle(3420, h(15), 30.0)
-node("Watcher", "Node2D", "village_watcher", position=(3428, h(13)), camera_x=3200.0)
+node("Watcher", "Node2D", "village_watcher", position=(3392, h(12)), camera_x=3200.0)
 
 finish("drowned_village", start=(60, h(16)), bounds=(0, -420, 3520, 800), room="village_room", place="THE QUIET MUD", track="drowned", flood=float(h(50)))

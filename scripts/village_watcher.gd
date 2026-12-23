@@ -6,9 +6,8 @@ extends Node2D
 ## Its position is where it stands when the camera is as far to the right as it goes.
 
 const FAR := 0.5  ## It moves half as fast as the houses.
-const GREY := Color("#43595f")
-const PALE := Color("#8a9a94")
-const STEPS := [Vector2.ZERO, Vector2(0, 0), Vector2(-11, 1), Vector2(-24, 2), Vector2(-38, 3)]
+const PICTURE := preload("res://art/vl_watcher.png")
+const STEPS := [Vector2.ZERO, Vector2(0, 0), Vector2(-5, 1), Vector2(-9, 1)]
 
 @export var camera_x := 3080.0
 
@@ -20,7 +19,7 @@ var _quiet := 0.0
 
 
 func _ready() -> void:
-	z_index = -19
+	z_index = -15
 	if Game.done.has("heron"):
 		queue_free()
 
@@ -56,20 +55,8 @@ var _slide := 0.0
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2(_slide, 0) + STEPS[step], 0.0, Vector2.ONE)
-	var back := step > 0  # Looking at you.
-	draw_rect(Rect2(-1, -13, 1, 13), GREY)
-	draw_rect(Rect2(2, -13, 1, 13), GREY)
-	for r: Rect2 in [Rect2(-4, -19, 9, 6), Rect2(-3, -21, 7, 3), Rect2(4, -17, 4, 3)]:
-		draw_rect(r, GREY)
-	draw_rect(Rect2(-3, -30, 2, 11), GREY)
-	draw_rect(Rect2(-4, -36, 2, 8), GREY)
-	draw_rect(Rect2(-5, -39, 4, 3), GREY)
-	if back:
-		draw_rect(Rect2(-12, -38, 7, 1), GREY)
-	else:
-		draw_rect(Rect2(-1, -38, 7, 1), GREY)
-	draw_rect(Rect2(-3, -21, 7, 1), PALE)
-	draw_rect(Rect2(-5, -39, 4, 1), PALE)
+	var at := Vector2(_slide, 0) + STEPS[step]
+	draw_texture_rect_region(PICTURE, Rect2(at - Vector2(14, 48), Vector2(28, 50)), Rect2(28 if step > 0 else 0, 0, 28, 50))
 	if _eye > 0.0:
-		draw_rect(Rect2(-5, -38, 1, 1), Color("#ffd34d", minf(1.0, _eye * 1.6)))
+		draw_rect(Rect2(at + Vector2(-2, -43), Vector2.ONE), Color("#ffd34d", minf(1.0, _eye * 1.6)))
+		draw_rect(Rect2(at + Vector2(1, -43), Vector2.ONE), Color("#ffd34d", minf(1.0, _eye * 1.6)))
