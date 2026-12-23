@@ -708,6 +708,29 @@ func test_rat_cap_throws_you_high() -> void:
 	check("and never costs an egg", duck.hp == 5, duck.hp)
 
 
+func loudness(file: String, from: float, to: float) -> float:
+	var wav := AudioStreamWAV.load_from_file("res://audio/%s.wav" % file)
+	var step := 4 if wav.stereo else 2
+	var sum := 0.0
+	var n := 0
+	for i in range(int(from * wav.mix_rate), int(to * wav.mix_rate), 8):
+		sum += pow(wav.data.decode_s16(i * step) / 32768.0, 2.0)
+		n += 1
+	return sqrt(sum / n)
+
+
+func test_street_song_has_two_halves() -> void:
+	var radio := AudioStreamWAV.load_from_file("res://audio/radio_waltz.wav")
+	var howl := AudioStreamWAV.load_from_file("res://audio/howl.wav")
+	check("both halves are equally long, so they never drift apart", radio.get_length() == howl.get_length(), [radio.get_length(), howl.get_length()])
+	var bar := radio.get_length() / 16.0
+	var answers := true
+	for b: int in [4, 8, 12, 15]:
+		answers = answers and loudness("howl", (b - 0.8) * bar, (b - 0.2) * bar) > 2.0 * loudness("radio_waltz", (b - 0.8) * bar, (b - 0.2) * bar)
+	check("the howl answers where the radio is silent", answers)
+	check("and stays quiet while it plays", loudness("howl", bar, bar * 2.0) < 0.4 * loudness("radio_waltz", bar, bar * 2.0))
+
+
 func test_street_random_buttons_never_break_it() -> void:
 	var lost := 0
 	var broken := 0
