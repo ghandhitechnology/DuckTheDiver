@@ -46,6 +46,9 @@ func _ready() -> void:
 		add_child(n[0])
 	if attic:
 		_front.material = _cut
+		var roofed := VillageDry.new()
+		roofed.house = self
+		add_child(roofed)
 	if not Engine.is_editor_hint():
 		_build()
 

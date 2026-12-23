@@ -26,7 +26,7 @@ BELOW = 100  # and this far down into the water.
 # attic: you can go in. loose: shingles that slide off, holes: gaps in the roof, both from x to x, seen from the left wall.
 HOUSES = {
     "blue": dict(x=560, w=250, eaves=56, rise=88, over=16, paint="blue", seed=11, loose=[(28, 74), (152, 198)], holes=[], attic=False, chimney=(104, 34)),
-    "green": dict(x=940, w=320, eaves=60, rise=112, over=16, paint="green", seed=23, loose=[], holes=[(24, 64), (262, 298)], attic=True, gives_way=(118, 204)),
+    "green": dict(x=940, w=320, eaves=60, rise=112, over=16, paint="green", seed=23, loose=[], holes=[(24, 64), (262, 298)], attic=True, gives_way=(104, 190)),
     "four": dict(x=2640, w=300, eaves=62, rise=118, over=16, paint="ochre", seed=37, loose=[(44, 90)], holes=[(226, 266)], attic=True),
     "last": dict(x=3100, w=240, eaves=58, rise=84, over=16, paint="blue", seed=41, loose=[(34, 80)], holes=[(176, 212)], attic=True),
 }
@@ -416,10 +416,10 @@ def stove(s, x, top):
 
 def green_rooms(s, h):
     f = s.floor
-    s.box(s.x0 + 70, f - 24, s.x0 + 112, f, 4, "wood", 0.02)  # A trunk, and nets that were to be mended.
+    s.box(s.x0 + 68, f - 24, s.x0 + 102, f, 4, "wood", 0.02)  # A trunk, and nets that were to be mended.
     for y in (f - 24, f - 15, f - 3):
-        s.box(s.x0 + 70, y, s.x0 + 112, y + 2, 5, "iron", 0.02)
-    s.box(s.x0 + 88, f - 18, s.x0 + 94, f - 12, 6, "iron", 0.15)
+        s.box(s.x0 + 68, y, s.x0 + 102, y + 2, 5, "iron", 0.02)
+    s.box(s.x0 + 82, f - 18, s.x0 + 88, f - 12, 6, "iron", 0.15)
     for k in range(9):
         x = s.x0 + 212 + k * 5
         s.line(x, f - 58 + k * 1.6 + abs(k - 4) * 2, x + math.sin(k) * 5, f - 6, 0.7, 4, "straw", -0.1)
@@ -430,11 +430,13 @@ def green_rooms(s, h):
     for k in range(6):  # Fish that have been drying for thirty years.
         s.line(s.x0 + 122 + k * 9, f - 62, s.x0 + 122 + k * 9, f - 50, 2, 3, "bone", -0.18, 0.8)
     s.line(s.x0 + 112, f - 63, s.x0 + 176, f - 63, 0.8, 4, "straw", 0.0)
-    stove(s, s.x0 + 26, 30)
+    stove(s, s.x0 + 26, 23)
+    s.box(s.x0 + 95, s.sea - 23, s.x0 + 128, s.sea - 18, 6, "wood", 0.08)  # and beside it the bench where the old people slept.
+    s.box(s.x0 + 120, s.sea - 18, s.x0 + 125, s.sea + BELOW, 4, "wood", -0.08)
     door_inside(s, s.x0 + 214, False)
-    s.box(s.x0 + 116, s.sea - 40, s.x0 + 176, s.sea - 36, 5, "wood", 0.06)  # A shelf with jars.
+    s.box(s.x0 + 142, s.sea - 40, s.x0 + 202, s.sea - 36, 5, "wood", 0.06)  # A shelf with jars.
     for k in range(6):
-        s.box(s.x0 + 119 + k * 9, s.sea - 48 + (k % 3), s.x0 + 125 + k * 9, s.sea - 40, 6, "glass", 0.06 - (k % 2) * 0.12)
+        s.box(s.x0 + 145 + k * 9, s.sea - 48 + (k % 3), s.x0 + 151 + k * 9, s.sea - 40, 6, "glass", 0.06 - (k % 2) * 0.12)
     s.box(s.x1 - 12, s.sea - 38, s.x1, s.sea + 42, 0, "dark", -0.2)
 
 
@@ -1626,6 +1628,7 @@ def tower_things():
 VIEW_W = 780  # A little wider than the screen, because it slides.
 VIEW_SUN = 512  # Under the sun, in these paintings: 452 on the screen, and they start 60 further left.
 # Where each sheet of land begins, in pixels below the horizon.
+LIT_WINDOW = [0, 0]
 SHEETS = {"plain": 0, "swamp": 24, "near": 66}
 
 
@@ -1657,7 +1660,7 @@ def view_sheets():
     wet, lump, gx, gz = ground_colours(ys, xs)
     river = np.abs(gx - 10 * np.sin(gz * 0.045 + 0.6) - 5 * np.sin(gz * 0.013) + 6)  # It winds from here to the sea.
     wide = 0.9 + gz * 0.022
-    water = (wet > 0.535) | (river < wide)
+    water = (wet > 0.512) | (river < wide)
     far = np.clip(1 - ys / 90, 0, 1)
     sun = np.exp(-np.abs(xs - VIEW_SUN) / (40 + ys * 0.9))
     # Water: the sky lies in it, brightest under the sun.
@@ -1685,10 +1688,45 @@ INK = {"far": "#7f8268", "mid": "#33565a", "near": "#17343b"}
 
 
 def small_trees(d, r, x, y, n, size, color):
+    """Willows, poplars, spruces and dead ones, a few pixels each. The side that looks at the sun is lit."""
+    base = np.array(rgb(color), float)
     for _ in range(n):
-        q = r.uniform(-size * 2, size * 2)
-        s_ = r.uniform(0.5, 1.0) * size
-        d.ellipse([x + q - s_ * 0.6, y - s_, x + q + s_ * 0.6, y + 1], fill=rgb(color) + (255,))
+        q = x + r.uniform(-size * 2, size * 2)
+        s_ = r.uniform(0.6, 1.1) * size
+        way = 1 if q < VIEW_SUN else -1
+        near = math.exp(-abs(q - VIEW_SUN) / 170)
+        lit = tuple(int(v) for v in base * (1 - 0.3 - 0.4 * near) + np.array(rgb("#f0c078")) * (0.3 + 0.4 * near)) + (255,)
+        c = tuple(int(v) for v in base) + (255,)
+        kind = r.random()
+        if kind < 0.42:  # A round one, in a few lumps.
+            for k in range(5):
+                a = r.uniform(0, math.tau)
+                cx, cy, rad = q + math.cos(a) * s_ * 0.5, y - s_ * 0.62 + math.sin(a) * s_ * 0.3, s_ * r.uniform(0.26, 0.44)
+                d.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=c)
+                if way * math.cos(a) > 0.2 and rad > 1:
+                    d.point([(cx + way * rad * 0.7, cy - rad * 0.6), (cx + way * rad * 0.9, cy)], fill=lit)
+            d.line([(q, y - s_ * 0.4), (q, y)], fill=c)
+        elif kind < 0.66:  # A poplar.
+            tall = s_ * r.uniform(1.5, 2.1)
+            for k in range(int(tall)):
+                half = max(0.4, math.sin((k + 1) / (tall + 1) * math.pi) ** 0.7 * s_ * 0.24) + r.choice([0, 0, 0.6])
+                d.line([(q - half, y - k), (q + half, y - k)], fill=c)
+                if half > 0.9 and k % 2:
+                    d.point([(q + way * half, y - k)], fill=lit)
+        elif kind < 0.9:  # A spruce.
+            tall = s_ * r.uniform(1.2, 1.8)
+            for k in range(int(tall)):
+                half = (1 - k / tall) * s_ * 0.44 * (0.7 + 0.3 * (k % 3) / 2)
+                d.line([(q - half, y - k), (q + half, y - k)], fill=c)
+                if k % 3 == 2 and half > 1:
+                    d.point([(q + way * half, y - k)], fill=lit)
+        else:
+            d.line([(q, y), (q + s_ * 0.1, y - s_ * 1.3)], fill=c)
+            d.line([(q, y - s_ * 0.6), (q + s_ * 0.4, y - s_ * 1.1)], fill=c)
+            d.line([(q, y - s_ * 0.8), (q - s_ * 0.35, y - s_ * 1.2)], fill=c)
+
+
+BAYER4 = ((0, 0.5, 0.125, 0.625), (0.75, 0.25, 0.875, 0.375), (0.1875, 0.6875, 0.0625, 0.5625), (0.9375, 0.4375, 0.8125, 0.3125))
 
 
 def far_view():
@@ -1700,21 +1738,36 @@ def far_view():
     r = random.Random(15)
     n1, n2, n3 = (noise(w, 1, c, 1, k, 5)[0] for c, k in ((150, 3), (70, 5), (220, 8)))
 
-    def ridge_(f, high, color, noise_, lit):
-        pts = [(x, up - max(0.0, f(x) * high * (0.45 + noise_[x] * 1.1))) for x in range(w)]
-        d.polygon([(0, h_)] + pts + [(w, h_)], fill=rgb(color) + (255,))
-        for x in range(1, w):  # The side that looks at the sun.
-            if (pts[x][1] - pts[x - 1][1]) * (1 if x < VIEW_SUN else -1) < -0.05 and f(x) > 0.05:
-                d.line([(x, pts[x][1]), (x, pts[x][1] + 2)], fill=rgb(lit) + (255,))
-    ridge_(lambda x: max(0, 1 - abs(x - 700) / 190) ** 0.8, 74, "#8f8f86", n1, "#e2bd86")
-    ridge_(lambda x: max(0, 1 - abs(x - 640) / 130) ** 0.9 * 0.7, 62, "#7c857f", n2, "#d3ae7c")
-    ridge_(lambda x: max(0, 1 - abs(x - 120) / 260) * 0.36, 60, "#8a8a74", n3, "#d9b27c")
+    def ridge_(f, high, color, noise_, lit, snow=None):
+        """Rock with a lit and a dark side to every fold."""
+        top = [up - max(0.0, f(x) * high * (0.45 + noise_[x] * 1.1)) for x in range(w)]
+        fold = noise(w, h_, 34, 60, int(high) + 3, 4)
+        c0, c1 = np.array(rgb(color), float), np.array(rgb(lit), float)
+        for x in range(w):
+            if top[x] > up - 1:
+                continue
+            for y in range(int(top[x]), h_):
+                deep = (y - top[x]) / max(6.0, up - top[x])
+                lean = (fold[y % h_, x] - fold[y % h_, (x + 3) % w]) * (9 if x < VIEW_SUN else -9)
+                k = 0.18 + lean * (1.0 - deep * 0.7)
+                if y - top[x] < 1.2:
+                    k += 0.5
+                k = math.floor(max(0.0, min(1.0, k)) * 4 + BAYER4[y % 4][x % 4]) / 4
+                t_ = c0 * (1 - k * 0.7) + c1 * k * 0.7
+                if snow and y - top[x] < snow * (0.4 + noise_[x]) and lean > -0.1:
+                    t_ = np.array(rgb("#f6e3b8")) * 0.8 + t_ * 0.2
+                air = min(1.0, max(0.0, (y - up + 26) / 26)) * 0.55  # Mist at their feet.
+                t_ = t_ * (1 - air) + np.array(rgb("#e6b877")) * air
+                img.putpixel((x, y), tuple(int(v) for v in t_) + (255,))
+    ridge_(lambda x: max(0, 1 - abs(x - 716) / 170) ** 0.7, 92, "#87908c", n1, "#ecc68c", 15)
+    ridge_(lambda x: max(0, 1 - abs(x - 640) / 120) ** 0.85 * 0.7, 74, "#76837e", n2, "#e0b67c", 5)
+    ridge_(lambda x: max(0, 1 - abs(x - 96) / 270) * 0.42, 60, "#84866f", n3, "#d9b27c")
     for y, c in ((up - 3, "#fdeab8"), (up - 2, "#fffbe4"), (up - 1, "#f8d48c")):  # The sea.
         d.line([(360, y), (566, y)], fill=rgb(c) + (255,))
     for x in range(364, 566, 3):
         if r.random() < 0.4:
             d.point([(x, up - 4)], fill=rgb("#fff6d4") + (255,))
-    pack(img, "tower_view_far", 40)
+    pack(img, "tower_view_far", 64)
 
 
 def plain_view(img, water):
@@ -1767,22 +1820,28 @@ def plain_view(img, water):
             if r.random() < 0.3:
                 d.point([(q, base - tall + 3 + r.randint(0, max(1, tall - 6)))], fill=rgb("#ffd98a") + (255,))
         x += wide + r.randint(-3, 4)
-    # Harrow New Town.
-    x = 590
+    # Harrow New Town. One window in it is lit.
+    x = 566
+    k = 0
     while x < VIEW_W:
-        wide = r.randint(8, 15)
-        tall = int(r.randint(13, 34) * (1.0 - abs(x - 690) / 260))
-        t_ = r.choice([c, dark, dark])
+        wide = r.randint(9, 16)
+        tall = int((14 + 32 * math.exp(-((x - 640) / 62) ** 2)) * r.uniform(0.62, 1.12))
+        if k == 5:
+            wide, tall = 15, 46
+            LIT_WINDOW[:] = [x + 6, up - 84 + base - 33]
+        t_ = r.choice([c, dark, dark]) if k != 5 else dark
         d.rectangle([x, base - tall, x + wide, base + 2], fill=t_)
         d.line([(x, base - tall), (x, base)], fill=lit)  # The sun is on their left.
+        d.line([(x, base - tall), (x + wide, base - tall)], fill=lit)
         for wy in range(base - tall + 3, base - 2, 3):
-            for wx in range(x + 2, x + wide - 1, 3):
-                if r.random() < 0.55:
-                    d.point([(wx, wy)], fill=rgb("#36504f") + (255,))
-        if r.random() < 0.4:
-            d.line([(x + wide // 2, base - tall), (x + wide // 2, base - tall - 5)], fill=t_)
-        x += wide + r.randint(-2, 5)
-    q = (642, base - 15)  # A big wheel that never turned.
+            for wx in range(x + 3, x + wide - 1, 3):
+                if r.random() < 0.62:
+                    d.point([(wx, wy)], fill=rgb("#31494a") + (255,))
+        if r.random() < 0.5:
+            d.line([(x + wide // 2, base - tall), (x + wide // 2, base - tall - 6)], fill=t_)
+        x += wide + r.randint(-1, 6)
+        k += 1
+    q = (584, base - 13)  # A big wheel that never turned.
     for a in range(0, 360, 15):
         d.point([(q[0] + math.cos(math.radians(a)) * 9, q[1] + math.sin(math.radians(a)) * 9)], fill=dark)
     for a in range(0, 180, 45):
@@ -1796,7 +1855,8 @@ def plain_view(img, water):
         if 360 < x < 560 and r.random() < 0.6:
             d.rectangle([x, y - 3, x + 6, y - 1], fill=rgb("#4a625c") + (255,))
     a = misty(d_, up - 26, up + 10, "#e0b074", 0.62)
-    pack(a, "tower_view_plain", 56)
+    pack(a, "tower_view_plain", 64)
+    print("the lit window is at", LIT_WINDOW)
 
 
 def swamp_view(img, water):
@@ -1917,9 +1977,13 @@ def near_view(img, water):
     d.line([(x + 12, y - 24), (x + 19, y - 15)], fill=lit)
     d.rectangle([x + 6, y - 32, x + 9, y - 22], fill=rgb("#2a4c50") + (255,))
     d.rectangle([x - 6, y - 11, x - 1, y - 6], fill=dark)
-    pts = [(x + 16, y - 4), (300, up + 40), (352, up + 28), (372, up + 14), (366, up + 4)]
+    pts = [(x + 16, y - 4), (300, up + 38), (420, up + 34), (520, up + 27), (640, up + 24), (VIEW_W, up + 14)]
     d.line(pts, fill=rgb("#2a4c50") + (255,), width=4)
     d.line([(px, py - 1) for px, py in pts], fill=lit, width=1)
+    for k in range(18):  # The pipe goes all the way to the city, on low stilts. He walked under it every evening.
+        px = 240 + k * 31
+        py = np.interp(px, [q[0] for q in pts], [q[1] for q in pts])
+        d.line([(px, py + 1), (px, py + 6)], fill=rgb("#2a4c50") + (255,), width=2)
     for _ in range(420):
         x = r.gauss(r.choice([30, 120, 300, 560, 690, 760]), 34) % VIEW_W
         y = up + tall

@@ -20,7 +20,7 @@ const START := -60.0  ## The paintings are wider than the screen.
 const MIDDLE := 180.0  ## Where the camera has them in the middle.
 const LOW := Vector2(-690, -290)  ## The bank of mist: its top and its bottom, in the world.
 const HORIZON := Vector2(240, 196)  ## Before and after it opens.
-const LIT_ROOM := Vector2(701, 72)  ## In the paintings: the one window in the city, the light in the greenhouse,
+const LIT_ROOM := Vector2(645, 58)  ## In the paintings: the one window in the city, the light in the greenhouse,
 const GREENHOUSE := Vector2(234, 67)
 const CHIMNEYS: Array[Vector2] = [Vector2(191, 19), Vector2(201, 31), Vector2(75, 39)]  ## and what still smokes.
 const INK := Color("#2b4348")
@@ -59,7 +59,8 @@ func _ready() -> void:
 			continue
 		var side := -1.0 if i % 2 else 1.0
 		var row := (i + 1) / 2
-		_birds.append({"at": Vector2(-row * 4.4, row * 1.7 * side + (row * 0.5 if side > 0.0 else 0.0)), "w": randf() * TAU, "f": randf_range(6.4, 7.6)})
+		var bow := sin(row * 0.21) * 2.6  # No arm is as straight as a ruler.
+		_birds.append({"at": Vector2(-row * 3.5 + randf_range(-0.8, 0.8), (row * 1.25 + bow) * side + randf_range(-0.7, 0.7) + (row * 0.35 if side > 0.0 else 0.0)), "w": randf() * TAU, "f": randf_range(6.4, 7.6)})
 	for i in 34:
 		_twinkle.append(Vector3(randf_range(-1, 1), randf(), randf() * TAU))
 

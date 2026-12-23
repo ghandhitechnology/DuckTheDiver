@@ -100,10 +100,10 @@ note(886, h(20), "Three days, they said.\\nWe took the good plates down so they 
 # --- the green house: walk quickly, or see its downstairs
 village_house("green", ways=v3((1, 40, 36)))
 g = plan.HOUSES["green"]["x"]
-node("Table", "Node2D", "village_float", position=(g + 150, W), kind="table", from_x=float(g + 100), to_x=float(g + 222))
-node("Chair", "Node2D", "village_float", position=(g + 250, W), kind="chair", from_x=float(g + 226), to_x=float(g + 300))
-solid("StoveTop", g + 24, h(30), 71, 6, "iron", one_way=True, visible=False)
-solid("Trunk", g + 70, h(84), 42, 5, "iron", one_way=True, visible=False)
+node("Table", "Node2D", "village_float", position=(g + 176, W), kind="table", from_x=float(g + 126), to_x=float(g + 236))
+node("Chair", "Node2D", "village_float", position=(g + 250, W), kind="chair", from_x=float(g + 238), to_x=float(g + 300))
+solid("StoveTop", g + 24, h(23), 104, 6, "iron", one_way=True, visible=False)
+solid("Trunk", g + 68, h(84), 34, 5, "iron", one_way=True, visible=False)
 thing("crate", g + 52, 60)
 moth(g + 196, h(28), 20.0), moth(g + 60, h(44), 14.0)
 crab(g + 240, h(60), 26.0, 90.0)
@@ -135,7 +135,6 @@ node("BellLeft", "Node2D", "village_bell", position=(1906, h(14)), side=-1)
 
 # --- the wide water. Ring for the wind, and sail.
 boat("BoatB", 1962, 1920, 2562)
-hint(1920, h(100), "{up}  RING FOR THE WIND", 60.0)
 thing("hut", 2236)
 moth(2236, h(56), 26.0), moth(2420, h(60), 40.0)
 spitfish(2100, W), wasp(2330, h(110), 60.0)
@@ -171,4 +170,4 @@ reeds(3376, 50, 12, h(14)), reeds(3420, 160, 26, h(14)), reeds(3410, 150, 12, h(
 beetle(3420, h(15), 30.0)
 node("Watcher", "Node2D", "village_watcher", position=(3428, h(13)), camera_x=3200.0)
 
-finish("drowned_village", start=(60, h(16)), bounds=(0, -420, 3520, 800), room="village_room", place="THE QUIET MUD", track="drowned", flood=float(h(60)))
+finish("drowned_village", start=(60, h(16)), bounds=(0, -420, 3520, 800), room="village_room", place="THE QUIET MUD", track="drowned", flood=float(h(50)))

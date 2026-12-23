@@ -54,7 +54,7 @@ place = "THE QUIET MUD"
 look_up = 58.0
 bounds = Rect2(0, -420, 3520, 800)
 track = "drowned"
-flood = 252.0
+flood = 262.0
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")
@@ -341,7 +341,7 @@ signed_by = ""
 
 [node name="RottenFloor" type="Node2D" parent="."]
 script = ExtResource("village_floor")
-position = Vector2(1058, 252)
+position = Vector2(1044, 252)
 width = 86.0
 
 [node name="HouseGreen" type="Node2D" parent="."]
@@ -355,34 +355,34 @@ over = 16.0
 attic = true
 holes = PackedVector2Array(24, 64, 262, 298)
 ways = PackedVector3Array(1, 40, 36)
-gap = Vector2(118, 204)
+gap = Vector2(104, 190)
 
 [node name="Table" type="Node2D" parent="."]
 script = ExtResource("village_float")
-position = Vector2(1090, 312)
+position = Vector2(1116, 312)
 kind = "table"
-from_x = 1040.0
-to_x = 1162.0
+from_x = 1066.0
+to_x = 1176.0
 
 [node name="Chair" type="Node2D" parent="."]
 script = ExtResource("village_float")
 position = Vector2(1190, 312)
 kind = "chair"
-from_x = 1166.0
+from_x = 1178.0
 to_x = 1240.0
 
 [node name="StoveTop" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(964, 282)
-size = Vector2(71, 6)
+position = Vector2(964, 289)
+size = Vector2(104, 6)
 look = "iron"
 one_way = true
 visible = false
 
 [node name="Trunk" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1010, 228)
-size = Vector2(42, 5)
+position = Vector2(1008, 228)
+size = Vector2(34, 5)
 look = "iron"
 one_way = true
 visible = false
@@ -550,12 +550,6 @@ position = Vector2(1962, 312)
 from_x = 1920.0
 to_x = 2562.0
 look = "blue"
-
-[node name="Hint2" type="Node2D" parent="."]
-script = ExtResource("hint")
-position = Vector2(1920, 212)
-text = "{up}  RING FOR THE WIND"
-reach = 60.0
 
 [node name="Thing15" type="Node2D" parent="."]
 script = ExtResource("village_thing")

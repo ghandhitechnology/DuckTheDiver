@@ -39,6 +39,8 @@ var _quiet := 0.0
 var _foam_in := 0.0
 var _body: StaticBody2D
 var _near := Node2D.new()
+var _foam := Node2D.new()  ## White water, on top of the real one.
+var _wash: Array[Vector3] = []  ## Where the bow broke it: the place, how long ago, and how much.
 var _water: VillageWater
 var _wind: VillageWind
 var _wake: AudioStreamPlayer2D
@@ -59,6 +61,10 @@ func _ready() -> void:
 	_near.z_index = 10  # You stand in it, not on it.
 	_near.draw.connect(_draw_near)
 	add_child(_near)
+	_foam.z_as_relative = false
+	_foam.z_index = 16
+	_foam.draw.connect(_draw_foam)
+	add_child(_foam)
 	if not Game.muted and not tied:
 		_wake = AudioStreamPlayer2D.new()
 		_wake.stream = Game.loop("village_wake")
@@ -146,8 +152,13 @@ func _physics_process(dt: float) -> void:
 					by.x += signf(d.x) * RAIL - d.x
 		YardThing.carry(duck, by)
 	_noise(dt)
+	for i in range(_wash.size() - 1, -1, -1):
+		_wash[i].y += dt
+		if _wash[i].y > 1.9:
+			_wash.remove_at(i)
 	queue_redraw()
 	_near.queue_redraw()
+	_foam.queue_redraw()
 
 
 ## What an open umbrella does to it.
@@ -203,13 +214,14 @@ func _noise(dt: float) -> void:
 	if fast < 26.0 or tied:
 		return
 	var bow := global_position.x + signf(speed) * (HALF - 4.0)
-	_water.poke(bow, -fast * 0.30)
-	_water.poke(global_position.x - signf(speed) * (HALF - 8.0), fast * 0.12)
+	_water.poke(bow, -fast * 2.6 * dt)
+	_water.poke(global_position.x - signf(speed) * (HALF - 8.0), fast * 1.3 * dt)
 	_foam_in -= dt * fast / 60.0
 	if _foam_in < 0.0:
 		_foam_in = 0.12
+		_wash.append(Vector3(bow, 0.0, randf_range(0.7, 1.2)))
 		if fast > 90.0:
-			Game.fx.spray(Vector2(bow, global_position.y - 1.0), Vector2(speed * 0.55, -fast * 0.42), 1 + int(fast / 110.0), 8.0)
+			Game.fx.spray(Vector2(bow, global_position.y - 2.0), Vector2(speed * randf_range(0.4, 0.75), -fast * randf_range(0.3, 0.55)), 1 + int(fast / 80.0), 7.0)
 		else:
 			Game.fx.drops(Vector2(bow, global_position.y), 1, 0.35)
 
@@ -235,3 +247,24 @@ func _draw_near() -> void:
 		var p := from.lerp(to, f) + Vector2(0, sin(f * PI) * clampf(16.0 - from.distance_to(to) * 0.3, 1.0, 12.0))
 		_near.draw_line(last, p, Color("#8b7039"), 1.0)
 		last = p
+
+
+func _draw_foam() -> void:
+	var white := Color("#fffdf0")
+	for w in _wash:  # It runs out behind the boat in broken lines.
+		var f := w.y / 1.9
+		var long := (3.0 + 15.0 * f) * w.z
+		var y := _water.surface_at(w.x) - global_position.y + 1.0 + 7.0 * f * w.z
+		var x := w.x - global_position.x
+		_foam.draw_line(Vector2(x - long, y).round(), Vector2(x - long * 0.2, y).round(), Color(white, 0.9 * (1.0 - f)), 1.0)
+		_foam.draw_line(Vector2(x + long * 0.3, y + 1.0).round(), Vector2(x + long, y + 1.0).round(), Color(white, 0.7 * (1.0 - f)), 1.0)
+	var fast := clampf(absf(speed) / RUN, 0.0, 1.0)
+	if fast < 0.2 or _water == null:
+		return
+	var way := signf(speed)
+	var bow := Vector2(way * (HALF - 3.0), _water.surface_at(global_position.x + way * HALF) - global_position.y)
+	for i in 3:  # A moustache of foam at its bow.
+		var t := fposmod(Game.time * 3.4 + i / 3.0, 1.0)
+		var up := sin(t * PI) * 6.0 * fast
+		_foam.draw_line(bow + Vector2(way * (t * 9.0 - 2.0), -up), bow + Vector2(way * (t * 9.0 + 2.0), 1.0 - up * 0.6), Color(white, 0.8 * fast * (1.0 - t)), 1.0)
+	_foam.draw_line(bow + Vector2(-way * 12.0, 0), bow + Vector2(way * 5.0, 0), Color(white, 0.75 * fast), 1.0)

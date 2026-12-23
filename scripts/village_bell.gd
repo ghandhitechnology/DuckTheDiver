@@ -30,7 +30,7 @@ func _hook() -> Vector2:
 
 
 func use_text() -> String:
-	return "{up}  RING"
+	return "{up}  RING FOR THE WIND"
 
 
 func in_reach(p: Vector2) -> bool:
