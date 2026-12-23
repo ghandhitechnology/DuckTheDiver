@@ -1,23 +1,26 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/village_water.gd" id="village_water"]
+[ext_resource type="Script" path="res://scripts/village_house.gd" id="village_house"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/swamp_room.gd" id="swamp_room"]
+[ext_resource type="Script" path="res://scripts/village_room.gd" id="village_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="DrownedVillage" type="Node2D"]
-script = ExtResource("swamp_room")
+script = ExtResource("village_room")
 place = "THE QUIET MUD"
-look_up = 46.0
-bounds = Rect2(0, -660, 1400, 1030)
+look_up = 58.0
+bounds = Rect2(0, -400, 3400, 780)
 track = "quiet_mud"
+flood = 252.0
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")
@@ -34,20 +37,14 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1400, -1500)
+position = Vector2(3400, -1500)
 size = Vector2(80, 2100)
 look = "concrete"
 visible = false
 
-[node name="Floor" type="StaticBody2D" parent="Ground"]
-script = ExtResource("solid")
-position = Vector2(-80, 300)
-size = Vector2(1560, 200)
-look = "mud"
-
 [node name="Ponds" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(12, 300)
+position = Vector2(12, 298)
 scene = "res://scenes/fish_ponds.tscn"
 leads_to = "Village"
 text = ""
@@ -55,14 +52,78 @@ edge = -1
 
 [node name="Water" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(1388, 300)
+position = Vector2(3388, 298)
 scene = "res://scenes/heron_water.tscn"
 leads_to = "Village"
 text = ""
 edge = 1
 
+[node name="Shore" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, 298)
+size = Vector2(230, 200)
+look = "mud"
+
+[node name="FarShore" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(3250, 298)
+size = Vector2(260, 200)
+look = "mud"
+
+[node name="Deep" type="Node2D" parent="."]
+script = ExtResource("village_water")
+position = Vector2(130, 312)
+width = 3140.0
+depth = 100.0
+deep = true
+
+[node name="HouseBlue" type="Node2D" parent="."]
+script = ExtResource("village_house")
+position = Vector2(560, 312)
+look = "blue"
+width = 250.0
+eaves = 56.0
+rise = 88.0
+over = 16.0
+attic = false
+holes = PackedVector2Array()
+
+[node name="HouseGreen" type="Node2D" parent="."]
+script = ExtResource("village_house")
+position = Vector2(940, 312)
+look = "green"
+width = 320.0
+eaves = 60.0
+rise = 112.0
+over = 16.0
+attic = true
+holes = PackedVector2Array(24, 64, 262, 298)
+gap = Vector2(118, 204)
+
+[node name="HouseFour" type="Node2D" parent="."]
+script = ExtResource("village_house")
+position = Vector2(2520, 312)
+look = "four"
+width = 300.0
+eaves = 62.0
+rise = 118.0
+over = 16.0
+attic = true
+holes = PackedVector2Array(214, 258)
+
+[node name="HouseLast" type="Node2D" parent="."]
+script = ExtResource("village_house")
+position = Vector2(2980, 312)
+look = "last"
+width = 240.0
+eaves = 58.0
+rise = 84.0
+over = 16.0
+attic = true
+holes = PackedVector2Array(176, 212)
+
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(60, 296)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")
