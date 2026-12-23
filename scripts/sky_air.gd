@@ -40,7 +40,7 @@ func settle(room: Node, mood: String) -> void:
 			var m := ShaderMaterial.new()
 			_overlay(r, m, LIGHT, -8 if n.only_front else 19)
 			r.size = Vector2(n.width, n.height())
-			m.set_shader_parameter("glow", 0.19)
+			m.set_shader_parameter("glow", 0.16)
 			_fronts.append([n, r, m])
 	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	_screen(_copy, 19)

@@ -212,7 +212,8 @@ func _paint() -> void:
 		middle[i] = _tones[i].lerp(near[i], 0.5)
 	var haze := SkyPalette.mixed("haze", after, storm)
 	var wrong := SkyPalette.one("wrong", after, storm)
-	haze[0] = haze[0].lerp(SkyPalette.one("sun", after, storm), 0.3 * _low)
+	for i in 2:
+		haze[i] = haze[i].lerp(SkyPalette.one("sun", after, storm), [0.3, 0.17][i] * _low)
 	_haze = haze[0]
 	_sky.set_shader_parameter("low", _low)
 	_sky.set_shader_parameter("sky", SkyPalette.mixed("sky", after, storm))
