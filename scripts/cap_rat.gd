@@ -4,9 +4,10 @@ extends Mob
 ## front and from above. Blow it off with a bloom, parry its bash, or get behind it. Without the cap
 ## it panics, and runs to get it back.
 ##
-## Come down on the cap with Down + Attack and it throws you high into the air.
+## Come down on the cap with Down + Attack and it throws you high into the air. Once you know how to
+## tug, you can hook the cap with the umbrella's handle and simply take it away.
 
-enum M { WANDER, GUARD, TAP, BASH, TIRED, BARE }
+enum M { WANDER, GUARD, TAP, BASH, TIRED, BARE, HELD }
 
 const SKIN := Color("#a87f86")
 const SKIN_LIT := Color("#d3aca6")
@@ -26,6 +27,7 @@ var _raise := 0.0  ## 0 wears it on its back, 1 holds it in front.
 var _wait := 0.5
 var _tail: Rope
 var _squeal := 0.0
+var _loose := 0.0  ## How far a tug has got the cap off, 0 to 1.
 
 
 func _ready() -> void:
@@ -35,6 +37,7 @@ func _ready() -> void:
 	bulk = 7.5
 	hurt_r = 5.0
 	super()
+	add_to_group("usable")
 	_tail = Rope.new(global_position, 15.0, 6)
 
 
@@ -43,6 +46,62 @@ func come_back() -> void:
 	cap_on = true
 	_dents = 0.0
 	_raise = 0.0
+	_loose = 0.0
+
+
+# --------------------------------------------------------------------------- the tug
+
+func use_text() -> String:
+	return "{up}  HOOK THE CAP"
+
+
+## Only for a duck that knows how, standing right next to it. A door or a note always comes first.
+func in_reach(p: Vector2) -> bool:
+	if dead or not cap_on or mood in [M.BASH, M.HELD, M.BARE] or not Game.player.knows_tug:
+		return false
+	var d := p - global_position
+	if absf(d.x) < 12.0 or absf(d.x) > 46.0 or absf(d.y) > 14.0:
+		return false
+	for other in get_tree().get_nodes_in_group("usable"):
+		if not other is CapRat and other.in_reach(p):
+			return false
+	return true
+
+
+func use() -> void:
+	Game.player.start_tug(self)
+	if Game.player.state != Duckling.S.TUG:
+		return
+	_loose = 0.0
+	go(M.HELD)
+	Game.sfx_at("squeak", global_position, -6.0, 0.1, 1.3)
+
+
+## The rim of the cap, on the side of the duck.
+func tug_point() -> Vector2:
+	return global_position + _cap_spot() + Vector2(signf(Game.player.global_position.x - global_position.x) * 7.0, 0)
+
+
+## It is only a cap and a rat, so a short pull is enough. Hold on without pulling and it wrenches free.
+func tug_step(dt: float, pull: float) -> bool:
+	if dead or not cap_on or mood != M.HELD or t > 1.8:
+		Game.player.drop_tug()
+		return false
+	_loose = clampf(_loose + (pull / 0.34 if pull > 0.3 else -0.8) * dt, 0.0, 1.0)
+	return _loose >= 1.0
+
+
+func tug_end(gave_way: bool) -> void:
+	_loose = 0.0
+	if dead or mood != M.HELD:
+		return
+	if gave_way:
+		var way := signf(Game.player.global_position.x - global_position.x)
+		velocity = Vector2(-way * 60.0, -90.0)
+		lose_cap(Vector2(way * 1.5, 0), 1.0)  # Over the duck and far behind it.
+	else:
+		_wait = 0.7
+		go(M.GUARD)
 
 
 ## True if the cap is between the rat and where this comes from.
@@ -128,8 +187,12 @@ func _act(dt: float) -> void:
 	var floor_now := is_on_floor()
 	charging = mood == M.BASH
 	helpless = mood == M.BARE
+	if mood == M.HELD:
+		_held(dt)
 	_fly_cap(dt)
-	if _reel > 0.0 and mood != M.BARE:
+	if mood == M.HELD:
+		pass
+	elif _reel > 0.0 and mood != M.BARE:
 		velocity.x = move_toward(velocity.x, 0.0, 300.0 * dt)
 	else:
 		match mood:
@@ -188,6 +251,18 @@ func _act(dt: float) -> void:
 		if _tail.points[i].y > global_position.y - 0.5:
 			_tail.points[i].y = global_position.y - 0.5
 	_tail.tick(dt, back, 260.0, 3.0)
+
+
+## Digs its heels in and hangs on to its cap with everything it has. It has no time to be dangerous.
+func _held(dt: float) -> void:
+	_reel = 0.12
+	look()
+	velocity.x = move_toward(velocity.x, facing * 26.0 * Game.player.pull, 500.0 * dt)
+	if randf() < dt * 18.0 * Game.player.pull:
+		Game.fx.dust(global_position + Vector2(facing * 5.0, 0), 1)
+	if _squeal <= 0.0:
+		_squeal = randf_range(0.18, 0.4)
+		Game.sfx_at("squeak", global_position, -10.0, 0.2, 1.5)
 
 
 func _bare(dt: float, floor_now: bool) -> void:
@@ -263,18 +338,32 @@ func _cap(at: Vector2, turn: float, flat := 1.0) -> void:
 	art.draw_set_transform(Vector2.ZERO)
 
 
+## Where the cap sits, seen from the rat's feet.
+func _cap_spot() -> Vector2:
+	var f := smoothstep(0.0, 1.0, _raise)
+	var dip := 0.0
+	if mood == M.TAP:
+		dip = 3.4 * maxf(0.0, sin((t - 0.02) * 28.0)) if t < 0.36 else -2.0
+	var worn := Vector2(-facing * 2.0, -11.5) + Vector2(0, 2.5 if mood == M.TIRED else 0.0)
+	var held := Vector2(facing * (10.5 + (2.5 if mood == M.BASH else 0.0)), -7.5 + dip)
+	var at := worn.lerp(held, f) + Vector2(0, -sin(f * PI) * 4.0)
+	if mood == M.HELD:  # Lifted off its back a little more with every bit of the pull.
+		at += Vector2(facing * 6.0 * _loose + sin(_time * 55.0) * 0.8 * _loose, -2.0 * _loose)
+	return at
+
+
 func _draw_mob() -> void:
 	art.draw_set_transform(-global_position)  # The tail lives in the world.
 	for i in _tail.points.size() - 1:
 		art.draw_line(_tail.points[i], _tail.points[i + 1], SKIN_DARK.lerp(SKIN, 0.4), 2.0 if i < 2 else 1.0)
 	var running := absf(velocity.x) > 12.0
 	var step := sin(_time * (30.0 if absf(velocity.x) > 70.0 else 15.0)) if running else 0.0
-	var shiver := randf_range(-0.6, 0.6) if mood == M.BARE else 0.0
+	var shiver := randf_range(-0.6, 0.6) if mood in [M.BARE, M.HELD] else 0.0
 	art.draw_set_transform(Vector2(shiver, 0), 0.0, Vector2(facing, 1) * _squash)
 	for k: Array in [[-5.0, step], [-3.0, -step], [3.0, -step], [5.0, step]]:  # Pink feet.
 		var x: float = k[0] + k[1] * 2.2
 		art.draw_line(Vector2(k[0], -4), Vector2(x, -maxf(0.0, k[1]) * 1.6), SKIN_DARK if k[0] in [-3.0, 3.0] else SKIN, 2.0)
-	var hunch := 1.5 if mood in [M.GUARD, M.TAP] else 0.0
+	var hunch := 1.5 if mood in [M.GUARD, M.TAP, M.HELD] else 0.0
 	art.draw_circle(Vector2(-4, -6 - hunch * 0.5), 5.0, SKIN_DARK)
 	art.draw_circle(Vector2(-3.5, -6.6 - hunch * 0.5), 4.4, SKIN)
 	art.draw_circle(Vector2(2, -6 - hunch), 3.8, SKIN)
@@ -287,19 +376,13 @@ func _draw_mob() -> void:
 	art.draw_rect(Rect2(nose + Vector2(-1.5, 1), Vector2(1, 2)), Color("#efe4c4"))  # Teeth.
 	art.draw_circle(nose + Vector2(-6.5, -4.4), 2.6, SKIN_DARK)
 	art.draw_circle(nose + Vector2(-6.3, -4.2), 1.7, Color("#c98f90"))
-	var wide := 2.0 if mood in [M.BARE, M.TAP] else 1.0
+	var wide := 2.0 if mood in [M.BARE, M.TAP, M.HELD] else 1.0
 	art.draw_rect(Rect2(nose + Vector2(-3.6, -2.6), Vector2(wide, wide)), Color("#151019"))
 	for k in 2:
 		art.draw_line(nose, nose + Vector2(3.4, -1.6 + k * 2.6 + sin(_time * 17.0 + k) * 0.7), Color(1, 0.9, 0.86, 0.5), 1.0)
 	art.draw_set_transform(Vector2.ZERO)
 	if cap_on:
-		var f := smoothstep(0.0, 1.0, _raise)
-		var dip := 0.0
-		if mood == M.TAP:
-			dip = 3.4 * maxf(0.0, sin((t - 0.02) * 28.0)) if t < 0.36 else -2.0
-		var worn := Vector2(-facing * 2.0, -11.5) + Vector2(0, 2.5 if mood == M.TIRED else 0.0)
-		var held := Vector2(facing * (10.5 + (2.5 if mood == M.BASH else 0.0)), -7.5 + dip)
-		_cap(worn.lerp(held, f) + Vector2(0, -sin(f * PI) * 4.0), facing * PI * 0.5 * f, 1.0)
+		_cap(_cap_spot(), facing * (PI * 0.5 * smoothstep(0.0, 1.0, _raise) + 0.35 * _loose), 1.0)
 	else:
 		_cap(cap_at - global_position + Vector2(0, -3 if _cap_rest else 0), _cap_turn)
 	draw_glint(Vector2(facing * 11.0, -20.0))

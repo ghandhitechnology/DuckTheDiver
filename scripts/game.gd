@@ -277,7 +277,10 @@ func restart_room() -> void:
 		done.clear()
 	if not _entered.is_empty():
 		_carry = _entered
-		_carry.hp = Duckling.MAX_HP
+		if saving:  # What you learned in here stays with you too, and so does growing up.
+			for key: String in ["knows_long_thrust", "knows_tug", "grown"]:
+				_carry[key] = player.get(key)
+		_carry.hp = Duckling.MAX_HP + int(_carry.get("grown", false))
 	get_tree().reload_current_scene()
 
 
