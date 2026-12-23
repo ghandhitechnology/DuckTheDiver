@@ -244,7 +244,7 @@ func test_hatch_home_is_too_small_for_a_grown_duck() -> void:
 	var nest: Node2D = t.room.get_node("Nest")
 	nest.use()
 	await t.wait(1.5)
-	t.check("it lies in there, and the nest gives way", t.duck.state == t.duck.S.REST and nest._squash > 0.3, nest._squash)
+	t.check("it lies in there, and it is a tight fit", t.duck.state == t.duck.S.REST and nest._worn > 0.4, nest._worn)
 	var far := 0.0
 	Input.action_press("move_right")
 	for i in 120:
@@ -252,7 +252,7 @@ func test_hatch_home_is_too_small_for_a_grown_duck() -> void:
 		far = maxf(far, nest._stuck)
 	Input.action_release("move_right")
 	await t.wait(1.0)
-	t.check("the nest comes along for a bit, and then it lets go", far > 8.0 and nest._stuck == 0.0 and t.duck.global_position.x > 150.0, [far, nest._stuck])
+	t.check("the nest comes along for a bit, and then it lets go", far > 20.0 and nest._stuck == 0.0 and nest._lift == 0.0 and t.duck.global_position.x > 150.0, [far, nest._stuck])
 
 
 func test_hatch_room_things_to_find() -> void:

@@ -5,6 +5,7 @@ extends Node2D
 const SLEEP_COST := 4
 const HOOK := 150.0  ## Height of the hook the lamp hangs from.
 const CORD := 78.0
+const WORN_FOR := 38.0  ## Pixels that the nest comes along with somebody who no longer fits.
 
 const STRAW := preload("res://art/nest_straw.png")
 const LAMP := preload("res://art/lamp.png")
@@ -32,6 +33,9 @@ var _moths: Array[Dictionary] = []
 var _squash := 0.0  ## The nest gives way under somebody who has become too big for it.
 var _squash_vel := 0.0
 var _stuck := 0.0  ## Pixels that it is dragged along by somebody who is stuck in it.
+var _lift := 0.0
+var _lift_vel := 0.0
+var _worn := 0.0  ## 1 while it hangs around somebody's hips.
 var _was_in := false
 var _crackle := 0.0
 
@@ -108,29 +112,38 @@ func _physics_process(dt: float) -> void:
 	_too_small(dt)
 
 
-## Half grown it barely fits in here. When it gets up, the nest comes along for a few steps.
+## Half grown it barely fits in here. When it gets up, it wears the nest like a skirt for a few steps.
 func _too_small(dt: float) -> void:
 	var duck := Game.player
 	if duck == null or not duck.grown:
 		return
 	var asleep := duck.state == Duckling.S.REST and absf(duck.global_position.x - global_position.x) < 20.0
+	_worn = move_toward(_worn, 1.0 if _was_in and not asleep else (0.5 if asleep else 0.0), dt * 5.0)
 	if asleep:
 		_was_in = true
-		_squash_vel += 0.55 * 210.0 * dt  # Pressed flat for as long as it lies there.
 		_crackle -= dt
 		if _crackle < 0.0:
 			_crackle = randf_range(1.4, 3.2)
+			_squash_vel += 2.0
 			Game.sfx_at("warm_nest", global_position, -14.0, 0.2, 1.3)
 			_straws(1)
 		return
-	if not _was_in:
-		_stuck = move_toward(_stuck, 0.0, dt * 160.0)
+	if not _was_in:  # Back to where it belongs, in one hop.
+		_stuck = move_toward(_stuck, 0.0, dt * 110.0)
+		_lift_vel -= 500.0 * dt
+		_lift += _lift_vel * dt
+		if _lift < 0.0:
+			_squash_vel += minf(8.0, absf(_lift_vel) * 0.06)
+			_lift = 0.0
+			_lift_vel = 0.0
 		return
 	_stuck = duck.global_position.x - global_position.x
-	if absf(_stuck) > 15.0 or absf(duck.global_position.y - global_position.y) > 9.0:  # And off.
+	_lift = move_toward(_lift, 5.0 + 1.5 * absf(sin(duck.body.walk)), dt * 40.0)
+	if absf(_stuck) > WORN_FOR or absf(duck.global_position.y - global_position.y) > 9.0:  # And off.
 		_was_in = false
-		_stuck = clampf(_stuck, -15.0, 15.0)
-		_squash_vel = -15.0
+		_stuck = clampf(_stuck, -WORN_FOR, WORN_FOR)
+		_lift_vel = 105.0
+		_squash_vel = -9.0
 		Game.sfx_at("pop", global_position, -9.0, 0.05, 1.4)
 		_straws(6)
 
@@ -185,8 +198,8 @@ func _draw() -> void:
 
 ## Both layers of the nest go through here, so they always move together.
 func _nest(on: Node2D, pictures: Array) -> void:
-	var s := Vector2(1.0 + _squash * 0.32, 1.0 - _squash * 0.4)
-	on.draw_set_transform(Vector2(_stuck, 6.0 * (1.0 - s.y)), 0.0, s)
+	var s := Vector2(1.0 + _squash * 0.32, 1.0 - _squash * 0.4) * Vector2(1.0 - 0.42 * _worn, 1.0 + 0.12 * _worn)
+	on.draw_set_transform(Vector2(_stuck, 6.0 * (1.0 - s.y) - _lift), 0.03 * sin(_stuck * 0.8) * _worn, s)
 	if fine:
 		on.draw_texture_rect(pictures[1], Rect2(-30, -14, 60, 22), false)
 	else:

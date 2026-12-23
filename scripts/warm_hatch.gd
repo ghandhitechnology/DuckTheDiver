@@ -1011,7 +1011,7 @@ func _draw_over() -> void:
 		return
 	if _hint > 0.01:  # No words. Only a key that wants to be pressed.
 		var down := 1.0 if fmod(_time, 0.8) < 0.22 else 0.0
-		Hud.label(_screen, Vector2(320, 324 + down * 2.0), Hud.keys("{jump}"), Color(1.0, 0.95, 0.8, _hint * (0.95 - 0.3 * down)), Hud.small, 16)
+		Hud.label(_screen, Vector2(320, 338 + down * 2.0), Hud.keys("{jump}"), Color(1.0, 0.95, 0.8, _hint * (0.95 - 0.3 * down)), Hud.small, 16)
 	if _held > 0.22:
 		var a := smoothstep(0.22, 0.4, _held)
 		Hud.label(_screen, Vector2(596, 342), "SKIP", Color(1.0, 0.95, 0.8, a))
