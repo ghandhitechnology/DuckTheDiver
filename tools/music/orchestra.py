@@ -229,8 +229,9 @@ def hall(y, seconds=2.6, bright=5200):
         n = int(SR * seconds * 1.4)
         x = np.arange(n) / SR
         out = []
-        for side in range(2):
-            z = rng.normal(0, 1, n)
+        both = rng.normal(0, 1, n)
+        for side in range(2):  # Two ears hear mostly the same hall, so it also works on one speaker.
+            z = rng.normal(0, 1, n) * 0.75 + both * 0.65
             deep = sosfilt(butter(1, bright * 0.35, "low", fs=SR, output="sos"), z)
             high = sosfilt(butter(2, bright, "low", fs=SR, output="sos"), z)
             r = high * np.exp(-x * 6.9 / (seconds * 0.55)) + deep * 1.6 * np.exp(-x * 6.9 / seconds)
@@ -241,7 +242,6 @@ def hall(y, seconds=2.6, bright=5200):
             r = sosfilt(butter(1, 110, "high", fs=SR, output="sos"), r)
             out.append(r / np.sqrt((r ** 2).sum()))
         _halls[key] = out
-    y = y * 0.72 + y[:, ::-1] * 0.28  # Sound from the left also comes back from the right.
     n = len(y) + len(_halls[key][0]) - 1
     return np.stack([fftconvolve(y[:, i], _halls[key][i])[:n] for i in range(2)], 1) * 1.25
 
