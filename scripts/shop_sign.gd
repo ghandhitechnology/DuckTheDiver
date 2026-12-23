@@ -50,7 +50,7 @@ func _draw() -> void:
 	if kind == "panel":
 		var end := Vector2(sin(_turn), cos(_turn)) * chain
 		draw_line(Vector2.ZERO, end, Color("#2f3c4a"), 1.0)
-		draw_set_transform(end, 1.05 - _turn * 1.6)
+		draw_set_transform(end, 0.5 - _turn * 1.6)
 		draw_rect(Rect2(0, 0, 44, 5), Color("#566277"))
 		draw_rect(Rect2(0, 0, 44, 1), Color("#979fa9"))
 		draw_rect(Rect2(0, 4, 44, 1), Color("#1c2433"))

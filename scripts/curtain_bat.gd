@@ -503,7 +503,8 @@ func _crawl(dt: float, duck: Duckling, floor_now: bool) -> void:
 		if _stuck > 5.0 and absf(to) > 380.0:
 			_stuck = 0.0
 			_hang_up()
-		facing = facing if _time - floorf(_time / 2.4) * 2.4 > dt else -facing
+		if fmod(_time, 2.4) < dt:  # It looks around for a way.
+			facing = -facing
 	else:
 		_stuck = 0.0
 		if not near:
@@ -627,7 +628,7 @@ func shine(on: Node2D, seen: Rect2) -> void:
 		Dark.glow(on, center() + Vector2(0, 20), 70.0, Color("#cfd6e6"), 0.35)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if dead:
 		_show_drape(false)
 		return
@@ -637,9 +638,9 @@ func _process(_dt: float) -> void:
 			_drape.queue_redraw()
 			_ears.queue_redraw()
 		return
-	super(_dt)
+	super(dt)
 	if _cover:
-		_closed = minf(1.0, _closed + _dt * 6.0)
+		_closed = minf(1.0, _closed + dt * 6.0)
 		_cover.get_child(0).queue_redraw()
 
 
@@ -740,7 +741,7 @@ func _draw_bundle() -> void:
 		edge.append(c + Vector2.from_angle(a) * Vector2(15, 16) * (1.0 + 0.07 * fight * sin(_time * 17.0 + k * 2.4)) + Vector2(0, 2.0 * maxf(0.0, sin(a))))
 	for k in 16:
 		var shade := base.darkened(0.12 + 0.3 * absf(sin(k * 1.9)) + (0.12 if k in [2, 3, 4, 5] else 0.0))
-		art.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), edge[k], edge[(k + 1) % 16]]), shade)
+		RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(), PackedInt32Array([0, 1, 2]), PackedVector2Array([c + Vector2(0, -4), edge[k], edge[(k + 1) % 16]]), PackedColorArray([shade]))
 	for k in range(0, 16, 3):
 		art.draw_line(edge[k].lerp(c, 0.75), edge[k], base.darkened(0.55), 1.0)
 	for w: float in [-1.0, 1.0]:  # Its thumbs, folded in front of you.

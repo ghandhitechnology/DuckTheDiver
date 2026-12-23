@@ -31,5 +31,6 @@ func _draw() -> void:
 		var turn := Vector2.from_angle(_a[i]) * half
 		var flat := Vector2(0, half * 1.2 * cos(_a[i] * 1.7))
 		var at := _p[i] + Vector2(0, -2)
-		draw_colored_polygon(PackedVector2Array([at - turn - flat, at + turn - flat, at + turn + flat + Vector2(0, 0.5), at - turn + flat + Vector2(0, 0.5)]),
-				c.darkened(0.22 * absf(sin(_a[i] * 1.7))))
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
+				PackedVector2Array([at - turn - flat, at + turn - flat, at + turn + flat + Vector2(0, 0.5), at - turn + flat + Vector2(0, 0.5)]),
+				PackedColorArray([c.darkened(0.22 * absf(sin(_a[i] * 1.7)))]))
