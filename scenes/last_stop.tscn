@@ -1,22 +1,38 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/house.gd" id="house"]
+[ext_resource type="Script" path="res://scripts/stop_prop.gd" id="stop_prop"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/furniture.gd" id="furniture"]
+[ext_resource type="Script" path="res://scripts/litter.gd" id="litter"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/stop_tyre.gd" id="stop_tyre"]
+[ext_resource type="Script" path="res://scripts/stop_bus.gd" id="stop_bus"]
+[ext_resource type="PackedScene" path="res://scenes/good_boy.tscn" id="good_boy"]
+[ext_resource type="Script" path="res://scripts/song.gd" id="song"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
+[ext_resource type="Script" path="res://scripts/stop_room.gd" id="stop_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(20, 1200)
+
 [node name="LastStop" type="Node2D"]
-script = ExtResource("city_room")
+script = ExtResource("stop_room")
 place = "EMPTY WINDOWS"
 look_up = 58.0
-bounds = Rect2(0, -660, 1400, 1030)
+bounds = Rect2(0, -660, 2420, 1030)
+arena = Rect2(1290, -150, 740, 510)
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("city_backdrop")
@@ -27,8 +43,15 @@ z_index = -10
 [node name="Street" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(-80, 300)
-size = Vector2(1600, 180)
+size = Vector2(2336, 180)
 look = "road"
+
+[node name="Bridge" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2256, 300)
+size = Vector2(200, 30)
+look = "concrete"
+visible = false
 
 [node name="LeftEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
@@ -39,27 +62,339 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1400, -1500)
+position = Vector2(2396, -1500)
 size = Vector2(120, 1800)
 look = "concrete"
 visible = false
 
+[node name="Behind" type="Node2D" parent="."]
+script = ExtResource("house")
+position = Vector2(-60, 300)
+width = 358.0
+look = 1
+rooms = PackedStringArray("shut", "shut", "shut")
+left = PackedInt32Array(0, 0, 0)
+right = PackedInt32Array(0, 0, 0)
+only_front = true
+random_seed = 9
+
+[node name="Prop" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(66, 300)
+kind = "gate"
+
 [node name="Yard" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(60, 300)
+position = Vector2(66, 300)
 scene = "res://scenes/playground.tscn"
 leads_to = "Stop"
 text = "{up}  BACK TO THE PLAYGROUND"
 
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(262, 286)
+text = "BUSES LEAVE AT TWO.\nYou will be away for three days.\nBring papers, food and something warm.\nNo animals."
+signed_by = ""
+
+[node name="StreetLamp" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(372, 300)
+kind = "street_lamp"
+
+[node name="Leaves" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(20, 300)
+width = 420.0
+count = 44
+random_seed = 20
+
+[node name="Grass" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(110, 300)
+width = 130.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 21
+
+[node name="Grass2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(330, 300)
+width = 60.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 63
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(372, 92)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Bus" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(640, 300)
+kind = "bus"
+
+[node name="Prop2" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(392, 300)
+kind = "pile"
+
+[node name="Prop3" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(556, 300)
+kind = "cases"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(768, 300)
+lamp_on = false
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(520, 96)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(700, 104)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Leaves2" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(430, 300)
+width = 440.0
+count = 50
+random_seed = 42
+
+[node name="Grass3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(850, 300)
+width = 60.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 49
+
+[node name="StreetLamp2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(900, 300)
+kind = "street_lamp"
+flip = true
+
+[node name="Prop4" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(960, 300)
+kind = "cases"
+
+[node name="Prop5" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(1086, 300)
+kind = "cases"
+flip = true
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(900, 92)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Moth5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1010, 214)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Grass4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1010, 300)
+width = 150.0
+per_pixel = 0.1
+tall = 9.0
+random_seed = 31
+
+[node name="Leaves3" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(880, 300)
+width = 380.0
+count = 40
+random_seed = 7
+
+[node name="Prop6" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(1196, 300)
+kind = "shelter"
+
+[node name="Prop7" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(1102, 300)
+kind = "sign"
+
+[node name="Bench" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1212, 300)
+kind = "bench"
+
+[node name="Note2" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(1186, 284)
+text = "This is my dog. Please don't move him.\nI told him to stay.\nI'm back in three days."
+signed_by = ""
+
+[node name="Ball" type="Node2D" parent="."]
+script = ExtResource("stop_tyre")
+position = Vector2(1254, 300)
+ball = true
+
+[node name="OldBus" type="Node2D" parent="."]
+script = ExtResource("stop_bus")
+position = Vector2(1408, 300)
+look = 0
+flip = true
+
+[node name="OldBus2" type="Node2D" parent="."]
+script = ExtResource("stop_bus")
+position = Vector2(1660, 300)
+look = 1
+flip = false
+
+[node name="OldBus3" type="Node2D" parent="."]
+script = ExtResource("stop_bus")
+position = Vector2(1912, 300)
+look = 2
+flip = false
+
+[node name="Prop8" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(1558, 300)
+kind = "spot"
+
+[node name="Tyre" type="Node2D" parent="."]
+script = ExtResource("stop_tyre")
+position = Vector2(1350, 300)
+
+[node name="Tyre2" type="Node2D" parent="."]
+script = ExtResource("stop_tyre")
+position = Vector2(1776, 300)
+
+[node name="Tyre3" type="Node2D" parent="."]
+script = ExtResource("stop_tyre")
+position = Vector2(1990, 300)
+
+[node name="StreetLamp3" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1534, 300)
+kind = "street_lamp"
+
+[node name="Moth6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1408, 148)
+kind = "moth"
+roam = 10.0
+regrow = 22.0
+
+[node name="Moth7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1912, 148)
+kind = "moth"
+roam = 10.0
+regrow = 22.0
+
+[node name="Leaves4" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(1300, 300)
+width = 720.0
+count = 60
+random_seed = 39
+
+[node name="Grass5" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1516, 300)
+width = 26.0
+per_pixel = 0.1
+tall = 8.0
+random_seed = 3
+
+[node name="Grass6" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1768, 300)
+width = 28.0
+per_pixel = 0.1
+tall = 8.0
+random_seed = 77
+
+[node name="GoodBoy" parent="." instance=ExtResource("good_boy")]
+position = Vector2(1558, 300)
+
+[node name="Prop9" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(2330, 352)
+kind = "far_side"
+
+[node name="Prop10" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(2374, 456)
+kind = "bridge"
+
+[node name="Prop11" type="Node2D" parent="."]
+script = ExtResource("stop_prop")
+position = Vector2(2130, 300)
+kind = "cases"
+flip = true
+
+[node name="Barrier" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2222, 300)
+kind = "barrier"
+
+[node name="StreetLamp4" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2080, 300)
+kind = "street_lamp"
+
+[node name="Leaves5" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(2050, 300)
+width = 200.0
+count = 26
+random_seed = 13
+
+[node name="Grass7" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2060, 300)
+width = 120.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 13
+
 [node name="Lights" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(1340, 300)
+position = Vector2(2352, 300)
 scene = ""
 leads_to = ""
 text = "THE BRIDGE IS OUT"
 
+[node name="Song" type="Node2D" parent="."]
+script = ExtResource("song")
+position = Vector2(-1500, -700)
+howl_from = Vector2(3058, 890)
+radio_db = 2.0
+howl_db = 1.0
+
+[node name="ArenaWall" type="StaticBody2D" parent="."]
+position = Vector2(1280, 100)
+
+[node name="Shape" type="CollisionShape2D" parent="ArenaWall"]
+shape = SubResource("wall")
+
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(66, 298)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")

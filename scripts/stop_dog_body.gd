@@ -30,6 +30,7 @@ const GLOW := preload("res://art/glow.png")
 ##   head          the back of his skull, seen from his chest
 ##   look          which way his nose points. 0 is ahead, below 0 is up
 ##   tail          0 hangs straight back, above 0 hangs down
+##   up            how high his front paws are, if they lean on something
 const POSES := {
 	"stand": {"hip": Vector2(-38, -77), "chest": Vector2(34, -79), "rump": Vector2(-19, 2), "brisket": Vector2(23, 5),
 		"front": 31.0, "hind": -46.0, "hock": Vector2(-10, -22), "head": Vector2(24, -27), "look": 0.08, "tail": 1.0},
@@ -48,7 +49,7 @@ const POSES := {
 	"howl": {"hip": Vector2(-34, -29), "chest": Vector2(10, -79), "rump": Vector2(-15, 14), "brisket": Vector2(14, -14),
 		"front": 24.0, "hind": -4.0, "hock": Vector2(-24, -5), "head": Vector2(10, -38), "look": -1.05, "tail": 0.5},
 	"rear": {"hip": Vector2(-30, -58), "chest": Vector2(22, -106), "rump": Vector2(-14, 12), "brisket": Vector2(15, -14),
-		"front": 52.0, "hind": -38.0, "hock": Vector2(-13, -19), "head": Vector2(20, -27), "look": 0.12, "tail": -0.6},
+		"front": 60.0, "hind": -38.0, "hock": Vector2(-13, -19), "head": Vector2(20, -25), "look": 0.12, "tail": -0.6, "up": 84.0},
 	"down": {"hip": Vector2(-42, -23), "chest": Vector2(30, -27), "rump": Vector2(-19, 5), "brisket": Vector2(22, 5),
 		"front": 72.0, "hind": -14.0, "hock": Vector2(-24, -5), "head": Vector2(37, 6), "look": 0.18, "tail": 0.25},
 	"lie": {"hip": Vector2(-42, -24), "chest": Vector2(30, -31), "rump": Vector2(-19, 5), "brisket": Vector2(22, 6),
@@ -114,6 +115,7 @@ var _from: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.Z
 var _to: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _foot_t: Array[float] = [1.0, 1.0, 1.0, 1.0]
 var _fold := 1.0  ## Which way he faces. Goes through 0 while he turns round.
+var _turning := 1.0
 var _lag := Vector2.ZERO  ## His long hair, coming after him.
 var _lag_vel := Vector2.ZERO
 var _wave := 0.0
@@ -154,6 +156,7 @@ func _ready() -> void:
 func settle(name: String) -> void:
 	pose(name)
 	_fold = dir
+	_turning = dir
 	_hip = _goal.hip
 	_chest = _goal.chest
 	_rump = _goal.rump
@@ -262,7 +265,8 @@ func step(dt: float) -> void:
 	_blink -= dt
 	if _blink < 0.0:
 		_blink = randf_range(1.6, 5.0)
-	_fold = move_toward(_fold, dir, dt * 13.0)
+	_turning = move_toward(_turning, dir, dt * 14.0)  # Never quite edge on. He isn't made of paper.
+	_fold = signf(_turning + 0.001 * dir) * maxf(0.5, absf(_turning))
 	var ease := 1.0 - pow(0.001, dt * 2.0 * stiff)
 	_rump = _rump.lerp(_goal.rump, ease)
 	_brisket = _brisket.lerp(_goal.brisket, ease)
@@ -340,6 +344,11 @@ func _step_feet(dt: float) -> void:
 			_foot_t[i] = 1.0
 			if not was_down and _feet[i].y > floor_y - 1.0 - far_up:
 				_landed(i, 1.0)
+			continue
+		if i < 2 and _goal.has("up"):
+			_feet[i] = _feet[i].lerp(Vector2(_foot_home(i), floor_y - _goal.up - far_up), 1.0 - pow(0.001, dt * 3.4))
+			_to[i] = Vector2(_feet[i].x, floor_y)
+			_foot_t[i] = 1.0
 			continue
 		if lift > 3.0:
 			var hang := Vector2((_goal.front if i < 2 else _goal.hind) + (10.0 if i < 2 else -8.0), -8.0 - lift * 0.8)

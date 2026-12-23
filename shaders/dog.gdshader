@@ -30,7 +30,7 @@ void fragment() {
 		float dots = BAYER[cell.y * 4 + cell.x];
 		float kind = floor(c.g * 255.0 / 16.0 + 0.5);
 		float fur = step(kind, 0.5);
-		float tone = c.r * 1.275 - wet * 0.1 * fur;
+		float tone = c.r * 1.275 - wet * 0.05 * fur;
 		float right = solid(SCREEN_UV + vec2(px.x, 0.0));
 		float above = solid(SCREEN_UV - vec2(0.0, px.y));
 		if (abs(lamp) > 0.01) {  // It reaches a few pixels in from the edge that faces it.
@@ -44,7 +44,7 @@ void fragment() {
 		float step_no = clamp(floor(tone * 7.0 + (dots - 0.5) * 0.55 + 0.5), 0.0, 7.0);
 		float row = fur * step(dots * 0.9 + 0.05, c.b) > 0.5 ? ROWS - 1.0 : kind;
 		vec3 col = textureLod(coats, vec2((step_no + 0.5) / 8.0, (row + 0.5) / ROWS), 0.0).rgb;
-		col = mix(col, col * vec3(0.78, 0.86, 1.0), wet * 0.5 * fur);
+		col = mix(col, col * vec3(0.78, 0.86, 1.0), wet * 0.3 * fur);
 		float lit = max(1.0 - above, (1.0 - right) * 0.8);
 		col = mix(col, max(col, rim.rgb), lit * rim_amount);
 		if (abs(lamp) > 0.01) {

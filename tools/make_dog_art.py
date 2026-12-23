@@ -20,7 +20,7 @@ from make_city_art import ID, thing
 SS = 4  # He is painted four times as big.
 # Palettes from dark to light. Their order is the number in the green channel.
 COATS = {
-    "gold": ["#23141a", "#43241f", "#6d3f24", "#9a602c", "#c48a3e", "#e0b062", "#f3d596", "#fbeac2"],
+    "gold": ["#23151b", "#432820", "#6b4427", "#94652f", "#ba8c42", "#d7ae67", "#edcf98", "#f8e6c4"],
     "nose": ["#0d0c12", "#17151d", "#24212b", "#35313c", "#4c4853", "#6b6771", "#918d95", "#c4c0c4"],
     "leather": ["#0f1a26", "#182a3a", "#23404f", "#315a68", "#457682", "#62949b", "#8ab4b4", "#b9d3cb"],
     "iron": ["#17121a", "#2c2024", "#4a322b", "#6e4a34", "#946844", "#b98f63", "#d9bd94", "#f4e6c4"],
@@ -245,7 +245,7 @@ def head():
     frost = np.clip((X - 24) / 10, 0, 1) * np.clip((Y - 13) / 7, 0, 1)
     frost = np.maximum(frost, 1.1 - np.hypot((X - 33) / 8, (Y - 17) / 6.5))
     frost = np.maximum(frost, np.clip((Y - 28) / 8, 0, 1) * 0.9)
-    frost = np.maximum(frost, 0.42 * np.clip((24 - Y) / 16, 0, 1))
+    frost = np.maximum(frost, 0.62 * np.clip((25 - Y) / 14, 0, 1))
     c.grey(np.clip(frost, 0, 1))
     c.shade(0.07 * np.clip((X - 26) / 12, 0, 1) - 0.13 * np.exp(-((X - 30.5) / 3.4) ** 2 - ((Y - 21.5) / 2.4) ** 2))
     c.shade(-0.12 * np.exp(-((X - 21 - (Y - 16) * 0.2) / 3) ** 2) * (Y > 12) * (Y < 30))  # Where the ear lies.
@@ -299,7 +299,7 @@ def face():
     c.shade(0.12 * np.clip((Y - 36) / 6, 0, 1))
     frost = np.maximum(1.3 - np.hypot(X / 13, (Y - 34) / 11), 1.15 - np.hypot((X - 9) / 6, (Y - 20) / 6.5))
     frost = np.maximum(frost, 0.9 - np.hypot(X / 4.5, (Y - 20) / 14))
-    frost = np.maximum(frost, 0.26 * (Y < 26))
+    frost = np.maximum(frost, 0.5 * (Y < 26))
     c.grey(np.clip(frost, 0, 1))
     # Hollows for his eyes, and a line down his forehead.
     c.shade(-0.15 * np.exp(-((X - 9) / 4) ** 2 - ((Y - 23) / 3) ** 2) - 0.07 * np.exp(-(X / 1.6) ** 2) * (Y < 24) * (Y > 9))

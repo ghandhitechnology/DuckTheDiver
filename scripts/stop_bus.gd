@@ -1,0 +1,153 @@
+@tool
+class_name StopBus
+extends Node2D
+## An old bus that has sunk into the road, with its door still open. You can climb the ladder at its
+## back and stand on its roof.
+##
+## In the second half of the fight the last power in the city finds its way into one of them, and its
+## lights come on. The Good Boy thinks she has come back. Its position is the road under its middle.
+
+const LOOKS := [preload("res://art/stop_bus_0.png"), preload("res://art/stop_bus_1.png"), preload("res://art/stop_bus_2.png")]
+const LIT := [preload("res://art/stop_bus_lit_0.png"), preload("res://art/stop_bus_lit_1.png"), preload("res://art/stop_bus_lit_2.png")]
+const GLOW := preload("res://art/glow.png")
+const SIZE := Vector2(214, 122)
+const TOP := 118.0  ## Height of the roof.
+## From, to and height of everything you can stand on.
+const LEDGES := [[22, 208, 115], [0, 26, 78], [0, 26, 38]]
+const DOOR := 158.0
+const LAMP := Vector2(206, 86)
+const WARM := Color("#ffd061")
+
+@export_range(0, 2) var look := 0:
+	set(v):
+		look = v
+		queue_redraw()
+@export var flip := false:
+	set(v):
+		flip = v
+		queue_redraw()
+
+var on := false
+var power := 0.0  ## How bright it is right now, from 0 to 1.
+var _since := 9.0
+var _rock := 0.0
+var _rock_vel := 0.0
+var _time := 0.0
+var _over := Node2D.new()  ## Its light, in front of everything.
+
+
+func _ready() -> void:
+	z_index = -4
+	if Engine.is_editor_hint():
+		return
+	add_to_group("stop_bus")
+	for l: Array in LEDGES:
+		_ledge(l[0], l[1], l[2])
+	add_child(_over)
+	_over.z_as_relative = false
+	_over.z_index = 12
+	_over.draw.connect(_draw_light)
+
+
+func _ledge(from: float, to: float, high: float) -> void:
+	var body := StaticBody2D.new()
+	body.add_to_group("one_way")
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(to - from, 4)
+	shape.shape = box
+	shape.one_way_collision = true
+	shape.position = Vector2(_x((from + to) * 0.5), -high + 2.0)
+	body.add_child(shape)
+	add_child(body)
+
+
+## From the picture to this node, whichever way round it stands.
+func _x(x: float) -> float:
+	return (SIZE.x * 0.5 - x) if flip else (x - SIZE.x * 0.5)
+
+
+func door() -> Vector2:
+	return global_position + Vector2(_x(DOOR), -40)
+
+
+func lamp() -> Vector2:
+	return global_position + Vector2(_x(LAMP.x), LAMP.y - TOP)
+
+
+## Is this point on its roof, on its ladder or in front of it?
+func covers(p: Vector2) -> bool:
+	return absf(p.x - global_position.x) < SIZE.x * 0.5 + 4.0 and p.y > global_position.y - TOP - 34.0
+
+
+func light_up() -> void:
+	on = true
+	_since = 0.0
+	Game.sfx_at("stop_engine", global_position, 2.0, 0.04)
+	Game.sfx_at("stop_lamp", global_position, 0.0, 0.04)
+
+
+func go_dark() -> void:
+	if on:
+		Game.sfx_at("stop_lamp", global_position, -4.0, 0.04, 0.7)
+	on = false
+
+
+## Something heavy lands on it.
+func rock(push: float) -> void:
+	_rock_vel += push
+	Game.sfx_at("groan", global_position, -4.0, 0.1, 1.7)
+
+
+func _process(dt: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_time += dt
+	_since += dt
+	# It stutters on, the way a tube light does.
+	var goal := 1.0 if on else 0.0
+	if on and _since < 0.7 and sin(_since * 61.0) + sin(_since * 37.0) > 1.5 * _since:
+		goal = 0.15
+	power = move_toward(power, goal, dt * (16.0 if on else 5.0))
+	_rock_vel += (-_rock * 260.0 - _rock_vel * 9.0) * dt
+	_rock = clampf(_rock + _rock_vel * dt, -5.0, 5.0)
+	if on and randf() < dt * 5.0:
+		Game.fx.dust(global_position + Vector2(_x(24.0), -12), 1, Vector2(-30.0 if not flip else 30.0, -14))  # A cough from the exhaust.
+	queue_redraw()
+	_over.queue_redraw()
+
+
+func _flick() -> float:
+	return power * (0.9 + 0.1 * sin(_time * 23.0) * sin(_time * 7.1))
+
+
+func _draw() -> void:
+	var lean := roundf(_rock)
+	if flip:
+		draw_set_transform(Vector2(lean, 0), 0.0, Vector2(-1, 1))
+	else:
+		draw_set_transform(Vector2(lean, 0))
+	draw_texture(LOOKS[look], Vector2(-SIZE.x * 0.5, -TOP))
+	if power > 0.01:
+		draw_texture(LIT[look], Vector2(-SIZE.x * 0.5, -TOP), Color(1, 1, 1, _flick()))
+
+
+func _draw_light() -> void:
+	if power < 0.01:
+		return
+	var f := _flick()
+	var way := -1.0 if flip else 1.0
+	var at := lamp() - global_position
+	for i in 3:  # The headlamp looks down the road, in flat steps of light.
+		var far := 210.0 - i * 40.0
+		_over.draw_colored_polygon(PackedVector2Array([at + Vector2(way * 3.0, -2), at + Vector2(way * far, -26.0 + i * 9.0), at + Vector2(way * far, 34.0 - at.y - 34.0), at + Vector2(way * 3.0, 3)]),
+				Color(WARM, 0.05 * f))
+	_over.draw_texture_rect(GLOW, Rect2(at - Vector2(30, 30), Vector2(60, 60)), false, Color(WARM, 0.9 * f))
+	_over.draw_texture_rect(GLOW, Rect2(Vector2(_x(DOOR) - 70, -112), Vector2(140, 140)), false, Color(1.0, 0.7, 0.3, 0.42 * f))
+	_over.draw_texture_rect(GLOW, Rect2(Vector2(_x(80) - 90, -140), Vector2(180, 130)), false, Color(1.0, 0.7, 0.3, 0.3 * f))
+	# The wet road gives it back.
+	for i in 9:
+		var y := 3.0 + i * 2.0
+		var wide := (15.0 - i) * (1.0 + 0.3 * sin(_time * 3.0 + i * 1.9))
+		for x: float in [_x(DOOR), at.x]:
+			_over.draw_rect(Rect2(roundf(x - wide), y, roundf(wide * 2.0), 1), Color(WARM, 0.34 * f * (1.0 - i / 9.0)))
