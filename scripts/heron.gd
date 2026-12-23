@@ -4,6 +4,9 @@ extends Node2D
 ##
 ## The body is posed by physics: feet step when they fall behind, the neck is a spring, and
 ## every attack simply tells the head where to go. A yellow glint always comes before a strike.
+##
+## One thing wrong with it: a second pair of legs, thin and withered. They hang from its belly, never touch
+## the ground, and twitch when it is hurt. They are only there to be seen. Nothing hits them.
 
 signal beaten
 signal woke
@@ -21,7 +24,7 @@ const GHOSTS := 5
 const GHOST_LIFE := 0.2
 ## Everything that makes up a pose, so that afterimages can draw an older one.
 const POSE := ["dir", "lift", "_hip_h", "_lean", "_jolt", "_head", "_head_vel", "_beak_a", "_beak_gap", "_spread", "_flap",
-	"_flap_speed", "_turn", "_feet", "_tell"]
+	"_flap_speed", "_turn", "_feet", "_tell", "_limp"]
 const CALM := Color("#bfe9ff")
 const FURY := Color("#ff5c38")
 const GOLD := Color("#ffdf8a")
@@ -93,6 +96,10 @@ var _foot_from: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _foot_to: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _foot_t: Array[float] = [1.0, 1.0]
 var _turn := -1.0
+## The withered legs: hip, knee, heel and toes of one, then of the other. And where they were a moment ago.
+var _limp: Array[Vector2] = []
+var _limp_was: Array[Vector2] = []
+var _twitch := 0.0
 var _time := 0.0
 var _prev_tip := Vector2.ZERO
 
@@ -136,6 +143,7 @@ func _ready() -> void:
 		_foot_to[i] = _feet[i]
 	_head = neck_base() + Vector2(dir * 8, -36)
 	_prev_tip = beak_tip()
+	_hang_limp()
 
 
 # --------------------------------------------------------------------------- geometry
@@ -278,6 +286,7 @@ func take_hit(hit: Dictionary) -> void:
 	hp -= damage
 	_flash = 0.62 if damage > 9.0 else 0.4
 	_jolt += hit.dir * 3.5 * hit.power
+	_twitch = minf(1.0, _twitch + 0.35 + damage * 0.03)
 	_head_vel += hit.dir * 70.0 * hit.power
 	if hit.kind != "finish":
 		vx += hit.dir.x * 26.0 * hit.power
@@ -1187,6 +1196,8 @@ func _pose(dt: float) -> void:
 	if reach.length() > NECK + 10.0 and not _head_locked:
 		_head = neck_base() + reach.limit_length(NECK + 10.0)
 
+	_swing_limp(dt)
+
 	# A foot steps when the body has moved too far from it.
 	for i in 2:
 		if lift > 3.0:
@@ -1209,6 +1220,70 @@ func _pose(dt: float) -> void:
 				get_tree().call_group("water", "poke", _feet[i].x, 22.0)
 				if active() and absf(vx) > 40.0:
 					Game.fx.drops(Vector2(_feet[i].x, global_position.y - 3.0), 3, 0.6)
+
+
+# --------------------------------------------------------------------------- the withered legs
+
+const LIMP_BONES: Array[float] = [10.0, 8.5, 3.5]
+
+
+## Where each of them grows out of the breast, too far forward to be of any use.
+func _limp_root(i: int) -> Vector2:
+	return hip() + Vector2(dir * (15.0 - i * 6.0), 6.0 + i * 2.0).rotated(_lean * dir)
+
+
+func _hang_limp() -> void:
+	_limp.clear()
+	for i in 2:
+		var p := _limp_root(i)
+		_limp.append(p)
+		for b in LIMP_BONES:
+			p += Vector2(-dir * b * 0.2, b * 0.95)
+			_limp.append(p)
+	_limp_was = _limp.duplicate()
+
+
+## They hang and swing like something on a string. Only the knees still remember which way they once bent.
+func _swing_limp(dt: float) -> void:
+	_twitch = maxf(0.0, _twitch - dt * 1.7)
+	if _limp[0].distance_to(_limp_root(0)) > 90.0:  # Put down somewhere else.
+		_hang_limp()
+		return
+	var low := global_position.y - 8.0 - lift * 0.4  # They never reach the ground.
+	for i in 2:
+		var at := i * 4
+		_limp[at] = _limp_root(i)
+		for k in range(1, 4):
+			var n := at + k
+			var v := (_limp[n] - _limp_was[n]) * exp(-2.3 * dt)
+			_limp_was[n] = _limp[n]
+			var pull := Vector2(0, 560.0)
+			# Bent for good: the knee in front, the heel behind it, the toes curled up under.
+			pull.x += dir * ([0.0, 210.0 - i * 90.0, -230.0, -240.0][k] as float)
+			if _twitch > 0.0:
+				pull += Vector2(sin(_time * 71.0 + n * 1.7), cos(_time * 57.0 + n * 2.3)) * 2600.0 * _twitch * (k / 3.0)
+			_limp[n] += v + pull * dt * dt
+		for turn in 5:
+			for k in 3:
+				var a := _limp[at + k]
+				var d := _limp[at + k + 1] - a
+				_limp[at + k + 1] = a + d / maxf(0.01, d.length()) * LIMP_BONES[k]
+			for k in range(1, 4):
+				_limp[at + k].y = minf(_limp[at + k].y, low - i * 2.0)
+
+
+func _draw_limp(i: int, color: Color) -> void:
+	var at := i * 4
+	var knee := _limp[at + 1]
+	art.draw_line(_limp[at], knee, color.darkened(0.15), 2.0)
+	art.draw_line(knee, _limp[at + 2], color, 1.0)
+	art.draw_line(_limp[at + 2], _limp[at + 3], color, 1.0)
+	art.draw_rect(Rect2((knee - Vector2(1, 1)).round(), Vector2(3, 3)), color)
+	var toes := (_limp[at + 3] - _limp[at + 2]).normalized()
+	for a: float in [-0.9, 0.1, 1.0]:  # Curled up, like the feet of something that died in its egg.
+		var mid := _limp[at + 3] + toes.rotated(a) * 2.5
+		art.draw_line(_limp[at + 3], mid, color, 1.0)
+		art.draw_line(mid, mid + toes.rotated(a + 1.4 * dir) * 2.0, color, 1.0)
 
 
 # --------------------------------------------------------------------------- light
@@ -1395,6 +1470,8 @@ func _draw() -> void:
 const LOST: Array[float] = [2.0, 2.0, 0.78, 2.0, 0.55, 2.0, 0.34, 0.9, 0.66, 2.0]
 const LEG := Color("#c08a4a")
 const LEG_BACK := Color("#7d5a3c")
+const LIMP := Color("#b9a996")
+const LIMP_BACK := Color("#857a78")
 const NECK_LIT := Color("#a4bcc2")
 const NECK_MID := Color("#7793a2")
 const NECK_DARK := Color("#547084")
@@ -1407,7 +1484,9 @@ func _draw_heron() -> void:
 	_draw_leg(0, LEG_BACK)
 	if _spread > 0.12:
 		_draw_open_wing(h + Vector2(dir * 5, -9), true)
+	_draw_limp(1, LIMP_BACK)
 	_draw_leg(1, LEG)
+	_draw_limp(0, LIMP)
 	# Body. The sprite looks right.
 	art.draw_set_transform(h - _here(), _lean * dir, Vector2(fl, 1))
 	art.draw_texture(_body, Vector2(-31, -18))
