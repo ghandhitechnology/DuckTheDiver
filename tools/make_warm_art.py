@@ -15,7 +15,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-from make_art import bayer, branch, noise, rgb, save
+from make_art import bayer, grid, noise, rgb, save
 
 # From dark to light. The last colour is what the sun catches.
 PAL = {
@@ -588,10 +588,12 @@ def flowers():
     for i in (1, 2):  # They grow right up to the edge of their picture, but not over it.
         s.a[:, 54 * i] = 0
     save(s.image(), "warm_weeds")
-    s = Sheet(9, 5, 18)  # One brown feather.
-    s.beam(1.5, 3.4, 7, 1.6, 2.8, 3, "wood", -0.06, 0.1, 1.2)
-    s.beam(0, 4.4, 7.6, 1.4, 0.9, 5, "wood", 0.16, 0.1)
-    save(s.image(), "warm_feather")
+    grid(["........bbbd.",  # One brown feather.
+          "....bbBBBbbd.",
+          "..bBBBbbswd..",
+          ".bbbsswwdd...",
+          "..swwddd.....",
+          "ww..........."], {"b": "#8a5732", "B": "#a86f3f", "d": "#4f3020", "s": "#c9a36c", "w": "#efe0b8"}, "warm_feather")
     # A vine that hangs down: four leaves to draw along a string.
     s = Sheet(4 * 9, 8, 19)
     for i, a in enumerate((0.5, 0.9, 2.2, 2.6)):

@@ -83,7 +83,7 @@ position = Vector2(112, 300)
 
 [node name="Loose" type="Node2D" parent="."]
 script = ExtResource("warm_loose")
-position = Vector2(157, 300)
+position = Vector2(159, 300)
 kind = "feather"
 
 [node name="Shelter" type="Node2D" parent="."]
@@ -171,11 +171,11 @@ reach = 62.0
 
 [node name="Reeds2" type="Node2D" parent="."]
 script = ExtResource("grass")
-position = Vector2(140, 300)
-width = 60.0
+position = Vector2(172, 300)
+width = 34.0
 tall = 9.0
 per_pixel = 0.3
-random_seed = 52
+random_seed = 84
 z_index = 2
 
 [node name="Reeds3" type="Node2D" parent="."]

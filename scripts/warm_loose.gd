@@ -173,7 +173,7 @@ func _draw() -> void:
 	match kind:
 		"feather":
 			draw_set_transform(Vector2(0, -2), _tilt)
-			draw_texture(FEATHER, Vector2(-4, -2))
+			draw_texture(FEATHER, Vector2(-6, -3))
 		"can":
 			draw_set_transform(Vector2(9.0 * minf(1.0, _tilt), 0) + Vector2(4, -1), _tilt)
 			draw_texture(CAN, Vector2(-26, -24))

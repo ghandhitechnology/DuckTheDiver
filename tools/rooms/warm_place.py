@@ -18,7 +18,7 @@ edge("Reeds", 1168, G, "reeds", "Nest", 1)  # Before the grass, which has the sa
 thing("house", 394)
 nest(NEST, G, lamp=True, lamp_x=LAMP - NEST)
 node("Hatch", "Node2D", "warm_hatch", position=(NEST, G))
-loose("feather", NEST + 45)
+loose("feather", NEST + 47)
 shelter(16, 60, 748, 242)
 
 thing("butt", 40)
@@ -26,7 +26,7 @@ plant("sunflower", 66, tall=96, pick=1), plant("weed", 24, pick=0)
 plant("sunflower", 166, tall=112), plant("sunflower", 186, tall=78, pick=2), plant("weed", 178, pick=2)
 plant("vine", 134, 118, 60), plant("vine", 150, 128, 84), plant("vine", 176, 150, 52), plant("vine", 34, 132, 66)
 hint(196, 192, "{move} MOVE    {jump} JUMP", 62.0)
-reeds(140, 60, 9, G, 0.3), reeds(20, 60, 9, G, 0.3)
+reeds(172, 34, 9, G, 0.3), reeds(20, 60, 9, G, 0.3)
 
 thing("crate", 226)
 loose("pane", 224, 256, ground=G)  # Leaning on the low wall, where somebody meant to put it in.
