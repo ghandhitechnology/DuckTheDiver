@@ -274,7 +274,7 @@ func test_bat_drops_in_front_of_a_sofa() -> void:
 	sofa.position = Vector2(X, 300)
 	t.room.add_child(sofa)
 	await t.wait(0.1)
-	t.place(X - 6.0, 299)
+	t.place(X + 12.0, 299)
 	var dropped := await _until(bat.M.DROP)
 	Input.action_press("dash")
 	await t.wait(0.7)

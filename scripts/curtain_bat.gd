@@ -421,7 +421,8 @@ func _catch(duck: Duckling) -> void:
 	if not roof and duck.iframes <= 0.0 and duck.invuln <= 0.0:
 		_wrap(duck)
 		return
-	match duck.receive({"dir": Vector2(-_by * 0.15, 1.0), "damage": 1, "force": 0.8, "strain": 0.3, "at": center() + Vector2(0, 8)}):
+	# Whatever side it comes from: an umbrella that covers the duck is in the way.
+	match duck.receive({"dir": Vector2(-signf(duck.aim_dir().x) * 0.15, 1.0), "damage": 1, "force": 0.8, "strain": 0.3, "at": center() + Vector2(0, 8)}):
 		"parry":
 			_knocked_over()
 			velocity = Vector2(_by * 170.0, -230.0)
