@@ -163,7 +163,7 @@ func on_burst(at: Vector2, radius: float, power: float, dir: Vector2) -> void:
 	if hanging() or mood == M.CLIMB:
 		var low := rail() + Vector2(0, length) if hanging() else center()
 		var near := Geometry2D.get_closest_point_to_segment(at, rail(), low)
-		if power >= 0.5 and near.distance_to(at) < radius * 1.5:
+		if power >= 0.5 and near.distance_to(at) < radius * 1.7:  # As far as a real curtain would feel it.
 			_fright(near - at)
 		return
 	super(at, radius, power, dir)
@@ -353,7 +353,7 @@ func _hang(dt: float, duck: Duckling) -> void:
 	# It listens for feet, and lets go so that it lands where you are going to be.
 	var here := duck.global_position.x - rail().x
 	var soon := here + clampf(duck.velocity.x, -190.0, 190.0) * (WARNING + 0.1)
-	if (absf(here) < 22.0 or (absf(here) < 100.0 and absf(soon) < 24.0)) and _clear(center() + Vector2(0, 10), duck.center()):
+	if (absf(here) < 22.0 or (absf(here) < 78.0 and absf(soon) < 24.0)) and _clear(center() + Vector2(0, 10), duck.center()):
 		go(M.SHIVER)
 		Game.sfx_at("bat_shiver", center(), 2.0, 0.03)
 
@@ -462,7 +462,7 @@ func _torn_off(duck: Duckling) -> void:
 
 ## Lets go of the duck, whatever happened.
 func _release() -> void:
-	if mood == M.WRAP and is_instance_valid(Game.player):
+	if _cover and is_instance_valid(Game.player):
 		Game.player.umbrella.seized = false
 	if mood == M.WRAP:
 		mood = M.DAZED

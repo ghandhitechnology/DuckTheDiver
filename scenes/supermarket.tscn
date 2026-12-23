@@ -1,24 +1,52 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
+[ext_resource type="Script" path="res://scripts/shop_wall.gd" id="shop_wall"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/shop_floor.gd" id="shop_floor"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
-[ext_resource type="Script" path="res://scripts/pull_handle.gd" id="pull_handle"]
+[ext_resource type="Script" path="res://scripts/shop_light.gd" id="shop_light"]
+[ext_resource type="Script" path="res://scripts/litter.gd" id="litter"]
+[ext_resource type="Script" path="res://scripts/shop_paper.gd" id="shop_paper"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/curtain.gd" id="curtain"]
+[ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
+[ext_resource type="Script" path="res://scripts/curtain_bat.gd" id="curtain_bat"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/shop_thing.gd" id="shop_thing"]
+[ext_resource type="Script" path="res://scripts/shop_belt.gd" id="shop_belt"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/shop_sign.gd" id="shop_sign"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/shop_shelf.gd" id="shop_shelf"]
+[ext_resource type="Script" path="res://scripts/shop_gate.gd" id="shop_gate"]
+[ext_resource type="Script" path="res://scripts/furniture.gd" id="furniture"]
+[ext_resource type="Script" path="res://scripts/cap_rat.gd" id="cap_rat"]
+[ext_resource type="Script" path="res://scripts/shop_rail.gd" id="shop_rail"]
+[ext_resource type="Script" path="res://scripts/shop_cans.gd" id="shop_cans"]
+[ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
+[ext_resource type="Script" path="res://scripts/shop_trolley.gd" id="shop_trolley"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
 [ext_resource type="Script" path="res://scripts/shutter.gd" id="shutter"]
+[ext_resource type="Script" path="res://scripts/pull_handle.gd" id="pull_handle"]
+[ext_resource type="Script" path="res://scripts/shop_cover.gd" id="shop_cover"]
+[ext_resource type="Script" path="res://scripts/shop_sack.gd" id="shop_sack"]
+[ext_resource type="Script" path="res://scripts/shop_wash.gd" id="shop_wash"]
+[ext_resource type="Script" path="res://scripts/song.gd" id="song"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
-[ext_resource type="Script" path="res://scripts/city_room.gd" id="city_room"]
+[ext_resource type="Script" path="res://scripts/shop_room.gd" id="shop_room"]
 
 [sub_resource type="ShaderMaterial" id="postmat"]
 shader = ExtResource("post")
 
 [node name="Supermarket" type="Node2D"]
-script = ExtResource("city_room")
+script = ExtResource("shop_room")
 place = "EMPTY WINDOWS"
 look_up = 58.0
-bounds = Rect2(0, -660, 1000, 1030)
+bounds = Rect2(0, -420, 2940, 990)
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("city_backdrop")
@@ -26,56 +54,834 @@ script = ExtResource("city_backdrop")
 [node name="Ground" type="Node2D" parent="."]
 z_index = -10
 
-[node name="Street" type="StaticBody2D" parent="Ground"]
-script = ExtResource("solid")
-position = Vector2(-80, 300)
-size = Vector2(1200, 180)
-look = "road"
+[node name="Wall" type="Node2D" parent="."]
+script = ExtResource("shop_wall")
+position = Vector2(0, 300)
+size = Vector2(2940, 600)
+windows = PackedVector2Array(226, -190, 466, -190, 1372, -384)
+shutter = Vector2(20, -164)
+hole = Vector2(2200, 2376)
 
 [node name="LeftEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(-80, -1500)
-size = Vector2(80, 1800)
+position = Vector2(-80, -900)
+size = Vector2(80, 1600)
 look = "concrete"
 visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1000, -1500)
-size = Vector2(120, 1800)
+position = Vector2(2940, -900)
+size = Vector2(80, 1600)
 look = "concrete"
 visible = false
 
+[node name="Floor" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(-80, 300)
+size = Vector2(1440, 300)
+look = "tiles"
+edges = 2
+
+[node name="Floor2" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1360, 326)
+size = Vector2(38, 200)
+look = "bare"
+edges = 2
+
+[node name="Floor3" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1398, 352)
+size = Vector2(38, 200)
+look = "bare"
+edges = 2
+
+[node name="Floor4" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1436, 378)
+size = Vector2(38, 200)
+look = "bare"
+edges = 2
+
+[node name="Floor5" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1474, 404)
+size = Vector2(216, 196)
+look = "bare"
+edges = 2
+
+[node name="Floor6" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1590, 300)
+size = Vector2(550, 22)
+look = "tiles"
+edges = 1
+
+[node name="Floor7" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(2140, 300)
+size = Vector2(880, 300)
+look = "tiles"
+edges = 0
+
+[node name="Floor8" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1690, 436)
+size = Vector2(40, 164)
+look = "bare"
+edges = 2
+
+[node name="Floor9" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1730, 468)
+size = Vector2(40, 132)
+look = "bare"
+edges = 2
+
+[node name="Floor10" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1770, 500)
+size = Vector2(370, 100)
+look = "bare"
+edges = 0
+
 [node name="Front" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(60, 300)
+position = Vector2(148, 300)
 scene = "res://scenes/long_street.tscn"
 leads_to = "Shop"
 text = "{up}  CRAWL OUT"
+reach = Vector2(34, 26)
 
-[node name="Handle" type="Node2D" parent="."]
-script = ExtResource("pull_handle")
-position = Vector2(620, 270)
-flag = "shop_shutter"
-text = "{up}  HOOK IT"
-way = 1
+[node name="Light" type="Node2D" parent="."]
+script = ExtResource("shop_light")
+position = Vector2(108, 46)
+kind = "exit"
+rod = 48.0
+reach = 150.0
+
+[node name="Leaves" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(70, 300)
+width = 240.0
+count = 34
+random_seed = 70
+
+[node name="Paper" type="Node2D" parent="."]
+script = ExtResource("shop_paper")
+position = Vector2(210, 300)
+width = 470.0
+count = 17
+random_seed = 16
+
+[node name="Grass" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(96, 300)
+width = 70.0
+per_pixel = 0.1
+tall = 8.0
+random_seed = 7
+
+[node name="Curtain" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(234, 122)
+width = 36.0
+length = 104.0
+color = "ochre"
+torn = 0.0
+
+[node name="Curtain2" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(356, 122)
+width = 34.0
+length = 100.0
+color = "ochre"
+torn = 0.35
+
+[node name="Draught" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(232, 118)
+size = Vector2(162, 84)
+wind = Vector2(26, -150)
+fade_at_end = 0.1
+breath = Vector2(2.6, 1.6)
+phase = 0.0
+
+[node name="Curtain3" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(474, 122)
+width = 36.0
+length = 104.0
+color = "teal"
+torn = 0.0
+
+[node name="CurtainBat" type="CharacterBody2D" parent="."]
+script = ExtResource("curtain_bat")
+position = Vector2(594, 122)
+length = 104.0
+color = "teal"
+
+[node name="Draught2" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(470, 118)
+size = Vector2(164, 84)
+wind = Vector2(26, -150)
+fade_at_end = 0.1
+breath = Vector2(2.6, 1.6)
+phase = 1.0
+
+[node name="Hint" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(420, 176)
+text = "{open}  TEST THE CURTAINS"
+reach = 74.0
+
+[node name="TrolleyDown" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(52, 300)
+kind = "trolley_down"
+
+[node name="Poster" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(680, 222)
+kind = "poster"
+pick = 0
+
+[node name="Poster2" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(1236, 250)
+kind = "poster"
+pick = 2
+
+[node name="Till" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(800, 300)
+kind = "till"
+
+[node name="Belt" type="StaticBody2D" parent="."]
+script = ExtResource("shop_belt")
+position = Vector2(713, 255)
+width = 110.0
+
+[node name="Coins" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(866, 256)
+kind = "coins"
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(888, 256)
+text = "Took one bag of dog food. Nobody here to pay.\nI will come by on Monday."
+signed_by = "M., night shift"
+
+[node name="Dogfood" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(1012, 300)
+kind = "dogfood"
+
+[node name="Light2" type="Node2D" parent="."]
+script = ExtResource("shop_light")
+position = Vector2(850, 34)
+kind = "tube"
+rod = 44.0
+reach = 232.0
+luck = 0.6
+
+[node name="Sign" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(1010, -296)
+kind = "bread"
+chain = 384.0
+
+[node name="Paper2" type="Node2D" parent="."]
+script = ExtResource("shop_paper")
+position = Vector2(700, 300)
+width = 420.0
+count = 14
+random_seed = 21
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(980, 170)
+kind = "moth"
+roam = 14.0
+regrow = 22.0
+
+[node name="Shelf" type="Node2D" parent="."]
+script = ExtResource("shop_shelf")
+position = Vector2(1140, 300)
+width = 160.0
+boards = PackedVector3Array(40, 0, 160, 80, 30, 160, 120, 0, 116, 160, 40, 160, 200, 0, 160)
+goods = PackedStringArray("boxes", "cans", "bottles", "cans", "")
+foot = "boxes"
+tall = 200.0
+random_seed = 48
+mossy = 2
+
+[node name="Gate" type="StaticBody2D" parent="."]
+script = ExtResource("shop_gate")
+position = Vector2(1322, 256)
+tall = 44.0
+fence = 140.0
+
+[node name="Floor11" type="StaticBody2D" parent="."]
+script = ExtResource("shop_floor")
+position = Vector2(1300, 100)
+size = Vector2(700, 16)
+look = "deck"
+hangs = 9
+
+[node name="Chair" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1352, 100)
+kind = "chair"
+
+[node name="Table" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1440, 100)
+kind = "table"
+
+[node name="Chair2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1532, 100)
+kind = "chair"
+flip = true
+
+[node name="CapRat" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(1470, 100)
+cap_color = 1
+roam = 60.0
+sight = 120.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1400, 0)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Shelf2" type="Node2D" parent="."]
+script = ExtResource("shop_shelf")
+position = Vector2(1566, 100)
+width = 130.0
+boards = PackedVector3Array(40, 0, 130, 80, 0, 88, 120, 30, 130, 160, 0, 130)
+goods = PackedStringArray("jars", "bare", "tins", "")
+foot = "tins"
+tall = 160.0
+random_seed = 19
+mossy = 1
+
+[node name="Rail" type="Node2D" parent="."]
+script = ExtResource("shop_rail")
+position = Vector2(1692, -46)
+width = 152.0
+wires = 0.0
+
+[node name="Curtain4" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1704, -46)
+width = 36.0
+length = 104.0
+color = "rose"
+torn = 0.0
+
+[node name="CurtainBat2" type="CharacterBody2D" parent="."]
+script = ExtResource("curtain_bat")
+position = Vector2(1750, -46)
+length = 104.0
+color = "rose"
+
+[node name="Curtain5" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1796, -46)
+width = 36.0
+length = 104.0
+color = "rose"
+torn = 0.2
+
+[node name="Shelf3" type="Node2D" parent="."]
+script = ExtResource("shop_shelf")
+position = Vector2(1840, 100)
+width = 156.0
+boards = PackedVector3Array(40, 0, 156, 80, 40, 156, 120, 0, 110, 160, 0, 156)
+goods = PackedStringArray("towels", "boxes", "cans", "")
+foot = "cans"
+tall = 160.0
+random_seed = 20
+mossy = 2
+
+[node name="Light3" type="Node2D" parent="."]
+script = ExtResource("shop_light")
+position = Vector2(1770, -104)
+kind = "tube"
+rod = 20.0
+reach = 190.0
+luck = 0.45
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1770, 40)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="CarTree" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2262, 300)
+kind = "car_tree"
+
+[node name="Grate" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(2300, 300)
+kind = "grate"
+
+[node name="WarmAir" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(2245, -196)
+size = Vector2(110, 496)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2080, -30)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2160, 10)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2300, 40)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2300, -40)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth8" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2300, -120)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth9" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2390, -90)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth10" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2470, -30)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Leaves2" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(2110, 300)
+width = 330.0
+count = 70
+random_seed = 73
+
+[node name="Grass2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2150, 300)
+width = 230.0
+per_pixel = 0.1
+tall = 12.0
+random_seed = 14
+
+[node name="Sign2" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(1240, -296)
+kind = "panel"
+chain = 150.0
+
+[node name="Sign3" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(1640, -296)
+kind = "panel"
+chain = 96.0
+
+[node name="Sign4" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(1900, -296)
+kind = "panel"
+chain = 62.0
+
+[node name="Sign5" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(2010, -296)
+kind = "panel"
+chain = 120.0
+
+[node name="Sign6" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(2600, -296)
+kind = "panel"
+chain = 170.0
+
+[node name="Sign7" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(2660, -296)
+kind = "panel"
+chain = 110.0
+
+[node name="Sign8" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(2090, -296)
+kind = "fish"
+chain = 150.0
+
+[node name="Sign9" type="Node2D" parent="."]
+script = ExtResource("shop_sign")
+position = Vector2(2470, -296)
+kind = "milk"
+chain = 214.0
+broken = true
+
+[node name="Rail2" type="Node2D" parent="."]
+script = ExtResource("shop_rail")
+position = Vector2(2018, 146)
+width = 114.0
+wires = 440.0
+
+[node name="CurtainBat3" type="CharacterBody2D" parent="."]
+script = ExtResource("curtain_bat")
+position = Vector2(2030, 146)
+length = 104.0
+color = "ochre"
+
+[node name="Curtain6" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(2084, 146)
+width = 36.0
+length = 104.0
+color = "ochre"
+torn = 0.15
+
+[node name="TrolleyDown2" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2168, 300)
+kind = "trolley_down"
+
+[node name="Cans" type="Node2D" parent="."]
+script = ExtResource("shop_cans")
+position = Vector2(2230, 300)
+rows = 4
+loose = 4
+width = 150.0
+label = 0
+
+[node name="TinCrab" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(2220, 300)
+roam = 46.0
+sight = 120.0
+
+[node name="TinCrab2" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(2440, 300)
+roam = 46.0
+sight = 120.0
+
+[node name="Trolley" type="AnimatableBody2D" parent="."]
+script = ExtResource("shop_trolley")
+position = Vector2(2432, 300)
+roll = Vector2(-60, 60)
+
+[node name="Shelf4" type="Node2D" parent="."]
+script = ExtResource("shop_shelf")
+position = Vector2(2530, 300)
+width = 160.0
+boards = PackedVector3Array(40, 0, 160, 80, 0, 118, 120, 36, 160, 160, 0, 132, 200, 0, 160, 238, 0, 160)
+goods = PackedStringArray("milk", "milk", "milk", "milk", "jars", "")
+foot = "milk"
+tall = 238.0
+random_seed = 73
+mossy = 5
+
+[node name="Fridge" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2756, 300)
+kind = "fridge"
+
+[node name="FridgeOn" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2870, 300)
+kind = "fridge_on"
+
+[node name="ChestOn" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2730, 300)
+kind = "chest_on"
+
+[node name="Mushrooms" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2560, 300)
+kind = "mushrooms"
+pick = 1
+
+[node name="Mushrooms2" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2652, 300)
+kind = "mushrooms"
+pick = 2
+
+[node name="Mushrooms3" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2580, 220)
+kind = "mushrooms"
+pick = 0
+
+[node name="Mushrooms4" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2660, 180)
+kind = "mushrooms"
+pick = 1
+
+[node name="Mushrooms5" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2894, 300)
+kind = "mushrooms"
+pick = 0
+
+[node name="CapRat2" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(2700, 300)
+cap_color = 2
+roam = 60.0
+sight = 110.0
+
+[node name="Grass3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(2530, 300)
+width = 300.0
+per_pixel = 0.1
+tall = 9.0
+random_seed = 38
+
+[node name="Towels" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(2868, 104)
+kind = "towels"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(2868, 104)
+lamp_on = false
+
+[node name="Moth11" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2790, 60)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Light4" type="Node2D" parent="."]
+script = ExtResource("shop_light")
+position = Vector2(2700, -20)
+kind = "exit"
+rod = 52.0
+reach = 140.0
+
+[node name="Mass" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1690, 116)
+size = Vector2(310, 154)
+look = "concrete"
+visible = false
+
+[node name="Shelf5" type="Node2D" parent="."]
+script = ExtResource("shop_shelf")
+position = Vector2(1690, 300)
+width = 310.0
+boards = PackedVector3Array(70, 0, 310, 110, 0, 310, 150, 0, 310)
+goods = PackedStringArray("bare", "boxes", "bottles")
+foot = "stores"
+tall = 184.0
+random_seed = 52
+legs = 30.0
+mossy = 6
+
+[node name="TinCrab3" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(1650, 300)
+roam = 26.0
+sight = 90.0
+
+[node name="Cans2" type="Node2D" parent="."]
+script = ExtResource("shop_cans")
+position = Vector2(1634, 300)
+rows = 3
+loose = 2
+width = 80.0
+label = 0
+
+[node name="Cans3" type="Node2D" parent="."]
+script = ExtResource("shop_cans")
+position = Vector2(1880, 300)
+rows = 0
+loose = 3
+width = 200.0
+label = 1
+
+[node name="Paper3" type="Node2D" parent="."]
+script = ExtResource("shop_paper")
+position = Vector2(1700, 300)
+width = 300.0
+count = 9
+random_seed = 51
+
+[node name="Light5" type="Node2D" parent="."]
+script = ExtResource("shop_light")
+position = Vector2(1560, 116)
+kind = "exit"
+rod = 34.0
+reach = 280.0
+power = 1.7
 
 [node name="Shutter" type="StaticBody2D" parent="."]
 script = ExtResource("shutter")
-position = Vector2(700, 110)
-size = Vector2(16, 190)
+position = Vector2(1590, 322)
+size = Vector2(16, 82)
 flag = "shop_shutter"
 look = "metal"
 
+[node name="Mark" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(1516, 366)
+kind = "mark"
+
+[node name="Stripes" type="Node2D" parent="."]
+script = ExtResource("shop_thing")
+position = Vector2(1594, 404)
+kind = "stripes"
+
+[node name="Handle" type="Node2D" parent="."]
+script = ExtResource("pull_handle")
+position = Vector2(1560, 374)
+flag = "shop_shutter"
+text = "{up}  HOOK IT"
+way = -1
+
+[node name="Cover" type="Node2D" parent="."]
+script = ExtResource("shop_cover")
+position = Vector2(1606, 316)
+size = Vector2(534, 284)
+lamps = PackedVector2Array(200, 30, 400, 30)
+
+[node name="Shelf6" type="Node2D" parent="."]
+script = ExtResource("shop_shelf")
+position = Vector2(1800, 500)
+width = 160.0
+boards = PackedVector3Array(40, 0, 160, 80, 0, 160, 120, 0, 160)
+goods = PackedStringArray("stores", "tins", "stores")
+foot = "stores"
+tall = 120.0
+random_seed = 71
+
+[node name="Sack" type="Node2D" parent="."]
+script = ExtResource("shop_sack")
+position = Vector2(1986, 500)
+flip = false
+
+[node name="Sack2" type="Node2D" parent="."]
+script = ExtResource("shop_sack")
+position = Vector2(2026, 500)
+flip = true
+
+[node name="Sack3" type="Node2D" parent="."]
+script = ExtResource("shop_sack")
+position = Vector2(1782, 500)
+flip = false
+
+[node name="Sack4" type="Node2D" parent="."]
+script = ExtResource("shop_sack")
+position = Vector2(1850, 380)
+
+[node name="Critter" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1720, 380)
+kind = "moth"
+roam = 22.0
+regrow = 30.0
+
+[node name="Critter2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1890, 350)
+kind = "moth"
+roam = 22.0
+regrow = 30.0
+
+[node name="Critter3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1960, 420)
+kind = "moth"
+roam = 22.0
+regrow = 30.0
+
+[node name="Critter4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1830, 500)
+kind = "beetle"
+roam = 22.0
+regrow = 30.0
+
+[node name="Critter5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1930, 500)
+kind = "beetle"
+roam = 22.0
+regrow = 30.0
+
+[node name="Critter6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2060, 500)
+kind = "beetle"
+roam = 22.0
+regrow = 30.0
+
+[node name="Wash" type="Node2D" parent="."]
+script = ExtResource("shop_wash")
+position = Vector2(2080, 500)
+cover = NodePath("../Cover")
+
 [node name="Belly" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(920, 300)
+position = Vector2(2080, 500)
 scene = ""
 leads_to = ""
 text = "TOO DARK TO GO DOWN"
+reach = Vector2(40, 26)
+
+[node name="Song" type="Node2D" parent="."]
+script = ExtResource("song")
+position = Vector2(-600, -600)
+howl_from = Vector2(6000, 1020)
+radio_db = 4.0
+howl_db = -1.0
+muffle = 0.45
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(148, 298)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")

@@ -53,7 +53,7 @@ def wall():
     s.put((noise(256, 620, 30, 26, 18, 4) > 0.72) & tile, -0.4, "grey", -0.26, 0.4)
     s.streaks(130, 0.08, 130)
     s.s -= np.clip((60 - up) / 60, 0, 1) * 0.08
-    s.grow((noise(256, 620, 34, 24, 28, 4) + np.clip((70 - up) / 70, 0, 1) * 0.2 + np.clip((up - 270) / 50, 0, 1) * (up < 312) * 0.12) > 0.83)
+    s.grow((noise(256, 620, 34, 24, 28, 4) + np.clip((70 - up) / 70, 0, 1) * 0.2 + np.clip((up - 270) / 50, 0, 1) * (up < 312) * 0.12 - (up > 312) * 0.3) > 0.83)
     out(s, "shop_wall", 0.4, 0.1)
 
 
@@ -117,7 +117,7 @@ def shutter():
     for x in (0, 164):
         s.box(x, 0, x + 12, 164, 6, "metal", -0.06)
     s.streaks(60, 0.12, 60)
-    rust = noise(176, 164, 40, 30, 5, 4) + (s.ys / 164) * 0.16 > 0.68
+    rust = noise(176, 164, 24, 40, 5, 4) + (s.ys / 164) * 0.16 > 0.76
     s.m = np.where(rust & slat, ID["rust"], s.m)
     edge = 164 - np.clip((s.xs - 60) / 96, 0, 1) ** 1.6 * 62  # The bent corner.
     gap = (s.xs > 58) & (s.xs < 164) & (s.ys > edge)
@@ -338,14 +338,16 @@ def things():
             s.put((np.abs(q) < 0.94) & (s.ys >= 4) & (s.ys < 9), 5, "ochre", 0.12)
             s.put((np.abs(q) < 0.94) & (s.ys >= 9) & (s.ys < 11), 3, "ochre", -0.2)
             s.put((np.abs(q) < fat * 0.96) & (v > 0.24) & (v < 0.86), 5.2 - np.abs(q) * 2, "china", -0.02)
-            # A dog's head with hanging ears, looking out at whoever comes by.
+            # A golden retriever, looking out at whoever comes by.
             cx = x + 17
-            s.put(np.hypot((s.xs - cx) / 7.5, (s.ys - 31) / 7) < 1, 6, "card", 0.1)
-            s.put(np.hypot((s.xs - cx) / 4, (s.ys - 35) / 3.4) < 1, 6.4, "card", 0.3)
             for w in (-1, 1):
-                s.put(np.hypot((s.xs - cx - w * 7) / 2.8, (s.ys - 32) / 6.5) < 1, 7, "card", -0.14)
-                s.box(cx + w * 3 - 1, 29, cx + w * 3 + 1, 31, 6.5, "night", -0.3)
-            s.box(cx - 1, 33, cx + 2, 35, 7, "night", -0.3)
+                s.put(np.hypot((s.xs - cx - w * 7.5) / 3, (s.ys - 33) / 7.5) < 1, 6, "ochre", -0.16)
+            s.put(np.hypot((s.xs - cx) / 7, (s.ys - 29) / 7.4) < 1, 6.4, "ochre", 0.3)
+            s.put(np.hypot((s.xs - cx) / 4.4, (s.ys - 35) / 5) < 1, 6.8, "ochre", 0.44)
+            for w in (-1, 1):
+                s.box(cx + w * 3 - 1, 28, cx + w * 3 + 1, 30, 6.5, "night", -0.3)
+            s.box(cx - 2, 33, cx + 2, 35, 7, "night", -0.3)
+            s.box(cx - 1, 38, cx + 1, 41, 7, "rose", 0.1)
     city.thing("shop_dogfood", 196, 64, dogfood, 102, 0.16)
 
     def fridge(s, on):
@@ -457,11 +459,12 @@ def trolley():
     d.rectangle([12, 14, 34, 24], fill=rgb("#927038") + (255,))
     d.rectangle([12, 14, 34, 15], fill=rgb("#d5b875") + (255,))
     save(img, "shop_trolley")
-    fall = img.crop((0, 0, 96, 70)).transpose(Image.ROTATE_90)  # The same one, on its back.
+    fall = img.crop((0, 0, 96, 70)).transpose(Image.FLIP_TOP_BOTTOM)  # The same one, with its wheels in the air.
     d = ImageDraw.Draw(fall)
-    for y in (16, 74):
-        d.ellipse([62, y - 5, 69, y + 3], fill=rgb("#10161f") + (255,))
-        d.rectangle([65, y - 2, 66, y - 1], fill=lit)
+    for x in (22, 80):
+        d.ellipse([x - 4, 0, x + 5, 9], fill=rgb("#10161f") + (255,))
+        d.ellipse([x - 2, 2, x + 3, 7], fill=rgb("#495968") + (255,))
+        d.point([(x, 4)], fill=lit)
     save(fall, "shop_trolley_down")
 
 
@@ -572,6 +575,22 @@ def growth():
             q = 72 * k + r.triangular(2, 70, 36)
             d.line([(q, 51), (q + r.randint(-1, 1), 51 - r.randint(0, 5))], fill=rgb(r.choice(["#304b32", "#486641", "#688453"])) + (255,))
     save(img, "shop_mushrooms")
+    s = Sheet(64, 40, 140)  # Painted on the wall by the cellar: boxes, this way.
+    for x, y, w, h in ((4, 14, 24, 20), (10, 2, 15, 12)):
+        s.box(x, y, x + w, y + h, 1, "ochre", 0.1)
+        s.box(x + 2, y + 2, x + w - 2, y + h - 2, 0.6, "ochre", -0.3)
+        s.box(x + w * 0.4, y, x + w * 0.4 + 3, y + h, 1, "ochre", 0.06)
+    s.box(33, 18, 50, 23, 1, "ochre", 0.1)
+    s.put((s.xs >= 48) & (np.abs(s.ys - 20.5) < (60 - s.xs) * 0.9), 1, "ochre", 0.1)
+    s.a = np.where(noise(64, 40, 9, 8, 3, 3) > 0.66, 0, s.a)  # Thirty years have scratched at it.
+    out(s, "shop_mark")
+    s = Sheet(24, 96, 141)  # Warning stripes around the cellar shutter.
+    s.box(0, 0, 24, 96, 3, "ochre", -0.04)
+    s.m = np.where(((s.xs + s.ys) // 8) % 2 == 0, ID["night"], s.m)
+    s.a = np.where((s.xs >= 4) & (s.xs < 20) & (s.ys > 12), 0, s.a)
+    s.a = np.where((s.ys > 12) & (s.xs >= 20), 0, s.a)
+    s.streaks(12, 0.14, 30)
+    out(s, "shop_stripes")
     img = Image.new("RGBA", (30, 7))  # A few coins. He counted them twice.
     d = ImageDraw.Draw(img)
     for x, y, c in ((1, 4, "ochre"), (7, 5, "china"), (13, 4, "ochre"), (14, 2, "ochre"), (22, 5, "china")):
