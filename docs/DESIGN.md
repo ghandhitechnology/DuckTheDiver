@@ -45,12 +45,11 @@ animals that stayed are mutated, and some of the people never got out. The duck 
 animals too: it is white, and the rest of its flock was brown.
 
 **Also agreed:** leaving the egg behind was a pure accident. The flock fled when the plant failed. The
-egg did not hatch for some time, because of strange circumstances, and then it finally did.
+egg slept for about thirty years, because of strange circumstances, and then it finally hatched. So the
+bones are old, trees grow through the houses, and the animals have changed over many generations.
 
 The rest of this section is suggested.
 
-- **How long the egg slept.** About thirty years. That is why there are old bones, and animals that
-  have changed over many generations, around a newborn duckling.
 - **Why it slept.** The lamp was too weak to hatch it and just warm enough to keep it alive. The
   radiation did the rest: the egg stopped growing, and slowly changed.
 - **What woke it.** The plant is failing at last. A final surge of power ran through the lamp, and for
@@ -280,8 +279,8 @@ The heron rules The Quiet Mud. The other animals still need a place on this map.
 
 ## Open questions
 
-- **How long did the egg sleep, and what woke it?** Suggested above: about thirty years, and a last
-  surge of power through the lamp.
+- **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
+  surge of power.
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
 - Does the duck ever meet another bird before the ending?
 - **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
