@@ -5,17 +5,20 @@ and a duckling with a broken umbrella has to grow up alone in a valley people ru
 
 The full plan is in [docs/DESIGN.md](docs/DESIGN.md).
 
-## Play the test room
+## Play
 
 1. Install [Godot 4.7 or newer](https://godotengine.org/download) (the standard version, not .NET).
 2. Open Godot, choose **Import**, and pick `project.godot` from this folder.
 3. Press **F5**.
 
-To walk through Long Street, open `scenes/long_street.tscn` and press **F6**. In the game itself, beat
-the heron and follow the road at the right end of the swamp.
+Your journey is saved at every nest and every door. To try one room by itself, open it in `scenes/` and
+press **F6**. Nothing is saved then.
 
-To explore The Long Throat, go right from the nest, drop into the pit with the warm air, and press Up
-at the drain on its left side. To start inside the pipe, open `scenes/long_throat.tscn` and press **F6**.
+To make a version that runs without Godot, for Windows, Mac, Linux or the browser:
+
+```bash
+python3 tools/build.py ../build
+```
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -27,13 +30,15 @@ at the drain on its left side. To start inside the pipe, open `scenes/long_throa
 | Umbrella as a boat (hold, on water) | Down + C | Down + RT |
 | Eat to heal (hold) | V or I | Y |
 | Read a note, rest in the nest | Up | Up |
-| Restart the room | R | Back |
+| Pause | Esc | Start |
+| Start the room again | R | Back |
 
 ## Where things are
 
 | Folder | What is in it |
 |---|---|
-| `scenes/` | The rooms, the duckling and the heron. Open `test_room.tscn`, `long_throat.tscn` or `long_street.tscn` to move things around. |
+| `scenes/` | The rooms, the duckling and the bosses. `test_room.tscn` is The Quiet Mud. You can move things around there and in `long_throat.tscn`. |
+| `tools/rooms/` | The city's rooms, as short layout files. Change one and run it again to write its scene. `kit.py` explains how. |
 | `scripts/` | All game code. `umbrella.gd` holds the umbrella physics and `duck_body.gd` draws the duck. Both have their tuning numbers at the top. New mobs start from `mob.gd`, and `fx.gd` holds the effects any boss can use. Rooms start from `room.gd`, and `dark.gd` lights the ones without a sun. `house.gd` builds a whole house from a few settings, and `furniture.gd` holds everything you can put in it. |
 | `art/`, `audio/` | Placeholder pixel art and sounds, made by the scripts in `tools/`. |
 | `tests/` | Automatic checks. Run `godot --headless --path . --fixed-fps 120 -s tests/run_tests.gd`. |
