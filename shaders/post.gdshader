@@ -81,7 +81,7 @@ void fragment() {
 	// Whole pixels only, so the art never blurs.
 	vec2 uv = clamp((at - round(bend)) * px, vec2(0.0), vec2(1.0));
 	vec3 c = textureLod(screen_texture, uv, 0.0).rgb;
-	float fringe = min(2.0, floor(length(bend) * 0.34));
+	float fringe = min(1.0, floor(length(bend) * 0.24));
 	if (fringe > 0.0) {
 		c.r = textureLod(screen_texture, uv - vec2(px.x * fringe, 0.0), 0.0).r;
 		c.b = textureLod(screen_texture, uv + vec2(px.x * fringe, 0.0), 0.0).b;

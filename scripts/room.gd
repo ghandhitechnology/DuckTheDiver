@@ -215,9 +215,10 @@ func _cuts(m: ShaderMaterial, corner: Vector2) -> void:
 	for c in fx.cuts:
 		if c.wait <= 0.0:
 			var left: float = c.t / c.life if c.life < 5.0 else 1.0
-			var back := smoothstep(0.0, 0.62, left)  # The slices hang apart, then rush back together.
+			# First only the lines. Then the slices jump apart, hang there, and rush back together.
+			var back := smoothstep(0.0, 0.5, left) * (1.0 - smoothstep(0.76, 0.82, left)) if c.life < 5.0 else 1.0
 			lines.append(Vector4(c.p.x - corner.x, c.p.y - corner.y, c.a, c.w * back))
-			long.append(c.gone * (1.0 if left > 0.2 else 0.0))
+			long.append(c.gone * (1.0 if left > 0.14 else 0.0))
 	var many := lines.size()
 	lines.resize(Fx.MAX_CUTS)
 	long.resize(Fx.MAX_CUTS)

@@ -15,5 +15,9 @@ void fragment() {
 	if (COLOR.a < 0.4 || b >= a) {
 		discard;
 	}
-	COLOR = vec4(b * 0.6 + 0.2 > a ? hem : tint, 1.0);
+	if (COLOR.r > 0.95 && COLOR.g < 0.05) {  // Pure red stands for an eye.
+		COLOR = vec4(1.0, 0.72, 0.36, 1.0);
+	} else {
+		COLOR = vec4(b * 0.6 + 0.2 > a ? hem : tint, 1.0);
+	}
 }

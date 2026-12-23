@@ -52,7 +52,7 @@ void fragment() {
 	} else if (edge < sun_size + 2.0) {
 		c = disc_low;
 	}
-	float f = flash * (0.16 + exp(-length((p - bolt) * vec2(1.0, 1.2)) / 170.0));
+	float f = flash * (0.3 + exp(-length((p - bolt) * vec2(1.0, 1.2)) / 210.0));
 	float k = f * 5.0 + (b - 0.47) * 0.8;
 	if (k > 0.9) {
 		c = max(c, cold[int(clamp(floor(k + 0.5), 0.0, 5.0))]);

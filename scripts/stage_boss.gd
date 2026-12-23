@@ -11,7 +11,7 @@ extends Node2D
 ##   func storm() -> float                   0 to 1. The room passes it on, and the weather follows
 ##   func rain_top(x: float) -> float        optional: where rain hits its back at x, or INF
 ##   func draw_shadow(on: Node2D) -> void    optional: draws the boss around (0, 0) between its feet,
-##                                           for the giant shadow in the entrance
+##                                           for the giant shadow in the entrance. Pure red becomes an eye
 ##
 ## What the room does with it: darken() when the boss wakes, win() when it is beaten, clear() when the
 ## duck dies. What a boss calls itself, whenever it likes:
@@ -53,7 +53,8 @@ const LOOK := {
 	"lamps": null,
 	"tower": Vector2.INF,  ## A place on the first layer that lightning will hit once.
 	"sun": Vector2(372, 216), "sun_size": 58.0,
-	"sun_storm": Vector2(372, 268), "sun_size_storm": 44.0,
+	"sun_storm": Vector2(372, 258), "sun_size_storm": 42.0,
+	"sun_home": Vector2(452, 208), "sun_size_home": 26.0,  ## Where it hangs in the room's own sky. It goes back there after the win.
 	"disc": "#ffcb70", "disc_low": "#f59a48", "disc_foot": "#d4683a",  ## The sun, from its top to its foot.
 	"rim": Color("#ffc27c"), "rim_storm": Color("#cfd9c8"),  ## The edge of light on the fighters.
 	"mist": Color("#4c5a5e"), "mist_lit": Color("#d08a52"),
@@ -62,8 +63,8 @@ const LOOK := {
 	"rain": Color(0.6, 0.72, 0.8, 0.5),
 	"clouds_far": 1.0, "clouds_roof": 1.0, "clouds_low": 1.0,  ## 0 leaves one of the three kinds of cloud out.
 	# What drifts through the air: ember, feather, leaf, seed, drop.
-	"loose": ["ember", "seed", "ember", "feather"], "loose_storm": ["leaf", "leaf", "drop", "feather"], "loose_won": ["gold", "gold", "seed"],
-	"feather": Color("#5d7480"), "leaf": Color("#4d5b3c"),
+	"loose": ["ember", "seed", "ember", "feather"], "loose_storm": ["leaf", "leaf", "drop", "drop", "feather"], "loose_won": ["gold", "gold", "seed"],
+	"feather": Color("#4b616d"), "leaf": Color("#4d5b3c"),
 	"floor": 300.0,
 }
 const TOWERS := preload("res://art/stage_towers.png")
@@ -334,13 +335,13 @@ func _build() -> void:
 		if c[3] <= 0.0:
 			continue
 		var size := Vector2(640, c[1].get_height())
-		var m := _mat(c[0], cloud, {"cloud": c[1], "noise": NOISE, "size": size, "cold": _colors(look.cold)})
+		var m := _mat(c[0], cloud, {"cloud": c[1], "noise": NOISE, "size": size, "cold": _colors(look.cold), "torn_foot": 62.0 if c[0] == "towers" else 0.0})
 		_strips[c[0]] = {"rect": _rect(m, c[2], size), "mat": m, "much": c[3]}
 	var zs: Array[int] = [-97, -92, -90]
 	for i in look.layers.size():
 		var l: Array = look.layers[i]
 		var n := Node2D.new()
-		n.material = _mat("layer%d" % i, preload("res://shaders/stage_shade.gdshader"), {"haze": l[7], "haze_from": l[8], "haze_to": l[9]})
+		n.material = _mat("layer%d" % i, preload("res://shaders/stage_shade.gdshader"), {"haze": l[7], "haze_from": l[8], "haze_to": l[9], "rims": l[10]})
 		n.z_as_relative = false
 		n.z_index = zs[mini(i, 2)]
 		n.draw.connect(_draw_layer.bind(n, l))
@@ -431,7 +432,7 @@ func _step_wind(dt: float) -> void:
 		g.gone += dt
 		for w in get_tree().get_nodes_in_group("water"):
 			if w.has_method("push_wave"):
-				w.push_wave(was, g.x, 30.0 * g.w)
+				w.push_wave(was, g.x, 24.0 * g.w)
 		if randf() < dt * 30.0:
 			Game.fx.spray(Vector2(g.x, look.floor - 3.0), Vector2(g.way * 190.0, -70.0), 2)
 		if g.gone > 1.7:
@@ -490,6 +491,9 @@ func _dress(_dt: float) -> void:
 	var s := smoothstep(0.0, 1.0, storm)
 	var sun: Vector2 = look.sun.lerp(look.sun_storm, s) + Vector2(0, -16.0 * _swell - corner.y * 0.04)
 	var size: float = lerpf(look.sun_size, look.sun_size_storm, s) * (1.0 + 0.62 * _swell)
+	var home := smoothstep(2.6, 5.6, dawn)
+	sun = sun.lerp(look.sun_home, home)
+	size = lerpf(size, look.sun_size_home, home)
 	var tear := torn()
 	var hole: Vector2 = _strips.values()[0].mat.get_shader_parameter("tear_at") if dawn >= 0.0 and not _strips.is_empty() else Vector2.ZERO
 	var wipe := Vector3(hole.x, hole.y + 60.0, maxf(0.0, tear - 150.0) * 1.25) if tear > 150.0 else Vector3(0, 0, -1)
@@ -504,7 +508,7 @@ func _dress(_dt: float) -> void:
 	sky.set_shader_parameter("show", smoothstep(0.0, 0.5, open))
 	sky.set_shader_parameter("sun_glow", lerpf(0.46, 0.4, s) + 0.1 * _swell)
 	sky.set_shader_parameter("beams", lerpf(0.24, 0.1, s) + 0.2 * _swell)
-	var tops := {"towers": [lerpf(136.0, 8.0, s), smoothstep(0.2, 0.7, open), _scroll.x + corner.x * 0.03], "roof": [lerpf(-176.0, -34.0, s), 1.0, _scroll.y + corner.x * 0.05],
+	var tops := {"towers": [lerpf(112.0, -2.0, s), smoothstep(0.2, 0.7, open), _scroll.x + corner.x * 0.03], "roof": [lerpf(-176.0, -34.0, s), 1.0, _scroll.y + corner.x * 0.05],
 		"scud": [lerpf(40.0, 74.0, s), smoothstep(0.25, 0.85, storm), _scroll.z + corner.x * 0.12]}
 	for key: String in _strips:
 		var v: Array = tops[key]
@@ -516,7 +520,9 @@ func _dress(_dt: float) -> void:
 		strip.mat.set_shader_parameter("scroll", v[2])
 		strip.mat.set_shader_parameter("tear", tear)
 		strip.mat.set_shader_parameter("sun_power", lerpf(1.0, 0.8, s))
-		strip.mat.set_shader_parameter("fill", lerpf(0.3, 0.46, s))
+		strip.mat.set_shader_parameter("fill", lerpf(0.3, 0.4, s))
+		strip.mat.set_shader_parameter("moon_power", 0.78 * s)
+		strip.mat.set_shader_parameter("moon", Vector2(150.0 - corner.x * 0.02, 34.0) if key != "towers" else Vector2(210.0, 70.0))
 	for i in look.layers.size():
 		var m: ShaderMaterial = _materials["layer%d" % i]
 		m.set_shader_parameter("show", [smoothstep(0.25, 0.62, open), smoothstep(0.42, 0.8, open), smoothstep(0.58, 0.95, open)][mini(i, 2)])
@@ -563,7 +569,7 @@ func _dress(_dt: float) -> void:
 	if _shadow_node.visible:
 		var rise := smoothstep(0.0, 1.0, _shadow)
 		_shadow_node.position = Vector2(lerpf(boss.global_position.x - corner.x, sun.x, 0.6), 330.0).round()
-		_shadow_node.scale = Vector2.ONE * lerpf(1.2, 2.9, rise)
+		_shadow_node.scale = Vector2.ONE * lerpf(1.2, 2.55, rise)
 		_materials.shadow.set_shader_parameter("show", minf(1.0, _shadow * 1.5))
 		_shadow_node.queue_redraw()
 	_beam_node.queue_redraw()
@@ -582,9 +588,10 @@ func _tint_all() -> void:
 	var c := Color.WHITE.lerp(look.ground.lerp(look.ground_storm, storm), smoothstep(0.2, 1.0, on))
 	c = c.lerp(Color(0.95, 1.05, 1.15), minf(0.6, flash * 0.75))
 	c.a = 1.0
+	var behind := Color(c.r * lerpf(1.0, 0.62, on), c.g * lerpf(1.0, 0.66, on), c.b * lerpf(1.0, 0.74, on))
 	for n in _tinted:
 		if is_instance_valid(n):
-			n.modulate = c
+			n.modulate = behind if n.z_index < -2 and n.z_index > -9 else c  # Signs and chains step back.
 	Game.fx.tint = Color.WHITE.lerp(c, 0.7)
 	for w in get_tree().get_nodes_in_group("water"):
 		if w.has_method("mood"):
@@ -706,7 +713,7 @@ func _draw_beam() -> void:
 		var x: float = hole.x + [0.0, -74.0, 80.0, -140.0, 150.0][i]
 		var wide: float = [30.0, 14.0, 18.0, 11.0, 12.0][i] * (0.7 + 0.3 * sin(_time * 0.4 + i))
 		var foot := Vector2(x + (x - hole.x) * 0.5 - 24.0, look.floor + 2.0 - corner.y)
-		var top := Vector2(x, hole.y - 60.0)
+		var top := Vector2(x + 26.0, -12.0)
 		for k in 3:
 			var w: float = wide * [1.0, 0.72, 0.4][k]
 			_beam_node.draw_colored_polygon(PackedVector2Array([top - Vector2(w * 0.5, 0), top + Vector2(w * 0.5, 0), foot + Vector2(w * 1.25, 0), foot - Vector2(w * 1.25, 0)]),

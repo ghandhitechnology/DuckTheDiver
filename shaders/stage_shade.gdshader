@@ -11,6 +11,7 @@ uniform vec2 sun = vec2(392.0, 214.0);
 uniform float sun_power = 1.0;
 uniform vec2 bolt = vec2(0.0);
 uniform float flash = 0.0;
+uniform float rims = 1.0;        // Less for thin things close by, or every reed would glitter.
 uniform float show = 1.0;
 uniform float haze = 0.0;        // Lifts everything towards the haze, from the ground up.
 uniform float haze_from = 190.0;  // It begins here on the picture ...
@@ -32,7 +33,8 @@ void fragment() {
 	float l = dot(t.rgb, vec3(0.3, 0.55, 0.15));
 	float v = clamp((l - dark_at) / (light_at - dark_at), 0.0, 1.0);
 	float y = UV.y / TEXTURE_PIXEL_SIZE.y;
-	v = mix(v * 0.55, haze, smoothstep(haze_from, haze_to, y));  // The painted haze has its own dithering. This hides it.
+	float glow = haze * (0.36 + 0.64 * exp(-abs(p.x - sun.x) / 150.0));  // It only burns around the sun.
+	v = mix(v * 0.55, glow, smoothstep(haze_from, haze_to, y));  // The painted haze has its own dithering. This hides it.
 	v = mix(v, v * 0.35, min(1.0, flash * 1.3));
 	vec3 c = shade[int(clamp(floor(v * 3.0 + 0.5 + (b - 0.47) * 0.5), 0.0, 3.0))];
 	vec2 px = TEXTURE_PIXEL_SIZE;
@@ -47,7 +49,7 @@ void fragment() {
 	if (flash > 0.02) {
 		vec2 e = bolt - p;
 		float cut = 1.0 - step(0.5, textureLod(TEXTURE, UV + vec2(sign(e.x) * px.x, 0.0), 0.0).a);
-		if (max(cut, open_top) * flash * (0.25 + exp(-length(e) / 200.0)) > 0.16 + b * 0.3) {
+		if (max(cut, open_top) * flash * rims * (0.25 + exp(-length(e) / 200.0)) > 0.16 + b * 0.3) {
 			c = rim_cold;
 		}
 	}

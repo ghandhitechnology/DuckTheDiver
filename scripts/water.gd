@@ -54,7 +54,7 @@ func push_wave(from: float, to: float, force: float) -> void:
 	if from < global_position.x and to < global_position.x or a == b and a in [0, _v.size() - 1]:
 		return
 	for i in range(a, b + 1):
-		_v[i] -= force * 2.4
+		_v[i] -= force
 
 
 func poke(x: float, force: float) -> void:
@@ -116,7 +116,7 @@ func _process(dt: float) -> void:
 func _draw_foam() -> void:
 	var c := Color("#cfe4e0", minf(0.9, 0.35 + _rough))
 	for i in range(1, _y.size() - 1):
-		if _y[i] < -2.6 and _y[i] <= _y[i - 1] and _y[i] <= _y[i + 1]:
+		if _y[i] < -2.6 and _y[i] < _y[i - 1] - 0.05 and _y[i] <= _y[i + 1]:
 			var wide := minf(14.0, -_y[i] * 2.2)
 			_foam.draw_rect(Rect2(roundf(i * STEP - wide * 0.5), roundf(_y[i]), roundf(wide), 1), c)
 			_foam.draw_rect(Rect2(roundf(i * STEP - wide * 0.2), roundf(_y[i]) + 2.0, roundf(wide * 0.8), 1), Color(c, c.a * 0.5))

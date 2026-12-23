@@ -193,6 +193,10 @@ def dust():
             put(grey(0.55 - ny * 0.5 + nx * 0.2, near > -1e8, (0.5, 0.74, 1.0), 0.5), (kind * 8 + f) * 16, 352)
 
 
+JETS = (((-0.3, 0.46, 3.0), (-0.14, 0.78, 4.6), (0.02, 1.0, 5.6), (0.15, 0.66, 4.2), (0.31, 0.4, 2.8)),
+        ((-0.24, 0.62, 3.6), (-0.07, 1.0, 5.4), (0.1, 0.84, 4.6), (0.27, 0.54, 3.4), (0.4, 0.3, 2.4)))
+
+
 def columns():
     """Water thrown up in a column, 48 x 96 px, 8 frames in two rows. A lower one uses only the top."""
     for kind in range(2):
@@ -210,18 +214,19 @@ def columns():
                     continue
                 for x in range(48):
                     best = 0.0
-                    for jet, (lean, tall, wide) in enumerate(((-0.13, 0.66, 5.4), (0.02, 1.0, 7.2), (0.16, 0.76, 5.0))):
+                    for jet, (lean, tall, wide) in enumerate(JETS[kind]):
                         q = up / (top * tall)
                         if q > 1.0:
                             continue
-                        mid = 24 + (lean + (0.03 if kind else -0.03)) * up * (0.6 + 0.9 * t)
-                        half = wide * (1.0 - 0.72 * q ** 0.8) * (0.72 + 0.66 * rough[(y + f * 7) % 96, x]) * (1.0 if t < 0.6 else 1.35 - t * 0.6)
+                        # Every jet bends outwards and ends in a heavy drop.
+                        mid = 24 + lean * up * (0.35 + 0.95 * q) * (0.7 + 0.7 * t)
+                        half = (wide * (1.0 - 0.8 * q ** 0.7) + (1.3 if q > 0.86 else 0.0)) * (0.66 + 0.8 * rough[(y + f * 7) % 96, x]) * (1.0 if t < 0.6 else 1.35 - t * 0.6)
                         off = (x - mid) / max(0.6, half)
                         if abs(off) < 1.0:
                             torn = rough[(y * 2 + f * 13) % 96, (x * 3) % 48]
                             if torn < (t - 0.42) * 1.15 * (0.5 + q):  # It breaks up into drops as it falls.
                                 continue
-                            best = max(best, 0.5 + 0.34 * (off + 0.2) + 0.32 * (torn - 0.5) + (0.3 if q > 0.8 else 0) + 0.1 * jet)
+                            best = max(best, 0.34 + 0.36 * off + 0.5 * (torn - 0.5) + 0.42 * q ** 2)
                     if best > 0.0:
                         tone = [0.42, 0.62, 0.84, 1.0][int(np.clip(best * 3 + (bayer(4, 4)[y % 4, x % 4] - 0.5) * 0.7 + 0.3, 0, 3))]
                         a[y, x] = (tone * 255,) * 3 + (255,)

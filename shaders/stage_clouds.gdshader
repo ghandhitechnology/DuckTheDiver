@@ -14,6 +14,9 @@ uniform float sun_power = 1.0;
 uniform float fill = 0.3;                // Light from the open sky, on everything that faces up.
 uniform vec2 bolt = vec2(0.0);
 uniform float flash = 0.0;
+uniform vec2 moon = vec2(170.0, 40.0);   // Cold light from a hole in the clouds, always there in a storm.
+uniform float moon_power = 0.0;
+uniform float torn_foot = 0.0;           // Rags at the lower edge, this many pixels long.
 uniform float show = 1.0;
 uniform float tear = 0.0;                // The clouds are torn open this many pixels around tear_at.
 uniform vec2 tear_at = vec2(320.0, 90.0);
@@ -26,6 +29,9 @@ void fragment() {
 	vec2 p = q + vec2(0.0, floor(top));
 	ivec2 cell = ivec2(mod(p, 4.0));
 	float b = BAYER[cell.y * 4 + cell.x];
+	if (torn_foot > 0.0 && q.y > size.y - 3.0 - b * 5.0 - torn_foot * texture(noise, vec2(at.x * 5.0, 0.37)).r) {
+		discard;
+	}
 	if (t.a < 0.5 || b >= show) {
 		discard;
 	}
@@ -47,10 +53,18 @@ void fragment() {
 	lit = lit * sun_power + hem * 0.95;
 	float v = amb * fill + lit * 0.8;
 	vec3 c = warm[int(clamp(floor(v * 6.0 + 0.5 + (b - 0.47) * 0.55), 0.0, 6.0))];
+	if (moon_power > 0.0) {
+		d = moon - p;
+		l = length(d) + 0.01;
+		float f = (clamp(dot(n, d) / l, 0.0, 1.0) * 0.8 + (1.0 - t.b) * (1.0 - t.b) * 0.5) * exp(-l / 210.0) * moon_power;
+		if (f > lit * 0.7 + 0.05) {
+			c = cold[int(clamp(floor((amb * 0.24 + f * 0.8) * 5.0 + 0.5 + (b - 0.47) * 0.55), 0.0, 5.0))];
+		}
+	}
 	if (flash > 0.0) {
 		d = bolt - p;
 		l = length(d) + 0.01;
-		float f = (clamp(dot(n, d) / l, 0.0, 1.0) * 0.85 + (1.0 - t.b) * (1.0 - t.b) * 0.6 + 0.1) * exp(-l / 200.0) * flash;
+		float f = (clamp(dot(n, d) / l, 0.0, 1.0) * 0.85 + (1.0 - t.b) * (1.0 - t.b) * 0.6 + 0.26) * exp(-l / 240.0) * flash * 1.1;
 		if (f > lit * 0.8 + 0.06 * b + 0.02) {
 			c = cold[int(clamp(floor((amb * 0.2 + f * 0.85) * 5.0 + 0.5 + (b - 0.47) * 0.55), 0.0, 5.0))];
 		}

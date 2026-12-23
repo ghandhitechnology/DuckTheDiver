@@ -7,6 +7,7 @@ extends Node2D
 ##   blow(at, dir, power)        something was hit. power 0 is a scratch, 1 a heavy hit, more is huge
 ##   parry(at), slip(at, from)   the two perfect answers
 ##   finish_stab, finish_burst   the two halves of the finishing move. Call them from the boss's take_hit
+##   silhouettes(seconds)        only black shapes on one flat colour, for the greatest moments
 ##   warn(at)                    a strike is coming. Always drawn on top of the weather
 ##   swoosh(...)                 a trail that follows a beak, a claw or a tail while it moves
 ##   blade(...)                  a crescent of air thrown by a wing or a tail
@@ -27,6 +28,7 @@ const MATTER := preload("res://shaders/fx.gdshader")
 const INK := Color("#101c2a")
 const HOT := Color("#fffbe8")
 const WARM := Color("#ffcf7a")
+const FLAT := Color("#c4a67e")
 const WATER := Color("#c4dfd6")
 
 enum B { PUFF, SMOKE, FEATHER, LEAF, STREAK, SPARK, MOTE, EMBER, DROP, CHIP, SCRAP }
@@ -41,7 +43,7 @@ var bent := {}
 var negative := {}
 ## While this runs, everything behind the fighters is one flat colour and the boss should be one flat shape.
 var flat_left := 0.0
-var flat_color := Color("#d98f45")
+var flat_color := FLAT
 
 ## The stage of a boss fight, if there is one. It brings weather that all of this reacts to.
 var stage: BossStage
@@ -350,9 +352,9 @@ func smoke(at: Vector2, count: int, spread := 40.0, color := Color("#9aa39a"), r
 
 
 func sparks(at: Vector2, dir: Vector2, count: int, color: Color) -> void:
-	for i in count:
-		_add(B.SPARK, at, dir.rotated(randf_range(-0.95, 0.95)) * randf_range(70, 290),
-				randf_range(0.2, 0.55), 1.0, color, 1.7, 470.0)
+	for i in count:  # They start a little way out, because the picture often stands still just now.
+		var d := dir.rotated(randf_range(-0.95, 0.95))
+		_add(B.SPARK, at + d * randf_range(2.0, 20.0), d * randf_range(70, 290), randf_range(0.2, 0.55), 1.0, color, 1.7, 470.0)
 
 
 ## Warm breath in cold air.
@@ -550,7 +552,7 @@ func rays(at: Vector2, count: int, length: float, color: Color, seconds := 0.4) 
 			"t": seconds, "life": seconds * randf_range(0.75, 1.0), "w": randf_range(3.0, 8.0), "c": color})
 
 
-## A column of water thrown up. Starts after wait seconds.
+## A column of water thrown up behind the fighters. Starts after wait seconds.
 func plume(at: Vector2, height: float, width: float, wait := 0.0, lean := 0.0) -> void:
 	_shapes.append({"k": "plume", "p": at, "a": randf() * TAU, "r": height * randf_range(0.75, 1.15), "t": 0.6, "life": 0.6,
 		"w": width, "wait": wait, "new": true, "lean": lean, "kind": randi() % 2})
@@ -577,7 +579,7 @@ func landing(at: Vector2, size := 1.0, wet := true, color := Color("#bfe9ff")) -
 	rays(at, int(9 * size), 74.0 * size, color, 0.26)
 	chips(at, int(12 * size), Vector2(0, -230))
 	if wet:
-		plumes(at, int(7 * size), 25.0, 92.0 * size)
+		plumes(at, int(6 * size), 29.0, 92.0 * size)
 		foam(at, 90.0 * size)
 		foam(at, 150.0 * size, 1.1)
 		spray(at, Vector2(-180, -210) * size, int(12 * size))
@@ -602,13 +604,13 @@ func cut_screen(at: Vector2, angle: float, push: float, seconds: float, wait := 
 		cuts.append({"p": at, "a": angle, "w": push * lerpf(0.3, 1.0, Game.shaking), "t": seconds, "life": seconds, "wait": wait, "gone": 0.0})
 
 
-## The first half: the umbrella goes in. One cut across everything, then more and more of them.
+## The first half: the umbrella goes in. One cut across everything, then more and more around it.
 func finish_stab(at: Vector2, dir: Vector2) -> void:
 	cuts.clear()
 	var a := dir.angle() - 0.1 * signf(dir.x)
-	cut_screen(at, a, 3.0, 9.0)
-	for i in 4:
-		cut_screen(at, a + [0.62, -0.5, 1.12, -1.05][i], 0.0, 9.0, 0.1 + i * 0.075)
+	cut_screen(at, a, 2.0, 9.0)
+	for i in 4:  # The others pass by the fighters, so that they stay whole.
+		cut_screen(at + [Vector2(-74, -40), Vector2(82, -34), Vector2(-104, 0), Vector2(118, 0)][i], a + [0.74, -0.62, 1.2, -1.1][i], 0.0, 9.0, 0.1 + i * 0.075)
 	Game.sfx("cut_screen", -5.0, 0.03)
 	blow(at, dir, 1.0)
 	_shape("ink", at + dir * 20.0, 32.0, 0.5, 1.0, INK, {"kind": 0, "flip": dir.x < 0.0})
@@ -616,39 +618,42 @@ func finish_stab(at: Vector2, dir: Vector2) -> void:
 	glow(at, 110.0, WARM, 0.5)
 
 
-## The second half: it opens inside. For a blink there are only shapes on one flat colour and the screen
-## lies in slices, then everything rushes back. Returns false if a flash was too short a time ago; then
-## only the slices show.
-func finish_burst(at: Vector2, dir: Vector2, color := Color("#d98f45")) -> bool:
+## Turns everything behind the fighters into one flat colour for a blink. The boss turns itself black for
+## as long as flat_left runs. Does nothing and returns false if the last flash is too short a time ago.
+func silhouettes(seconds := 0.13, color := FLAT) -> bool:
+	var fine := Game.impact_left > 0.0 or may_flash()  # An impact frame that just began turns into this.
+	Game.impact_left = 0.0
+	if fine:
+		flat_left = seconds
+		flat_color = color
+	return fine
+
+
+## The second half: it opens inside. For a blink there are only shapes on one flat colour, then the
+## screen lies in slices, and then everything rushes back.
+func finish_burst(at: Vector2, dir: Vector2, color := FLAT) -> void:
 	if cuts.is_empty():
 		finish_stab(at, dir)
+	Game.sfx("cut_back", -3.0, 0.03)
+	silhouettes(0.13, color)
 	for i in cuts.size():
 		var c := cuts[i]
 		c.wait = 0.0
-		c.life = 0.52
-		c.t = c.life
+		c.t = 0.6
+		c.life = 0.6
 		c.gone = 1.0
-		c.w = [17.0, -11.0, 13.0, -9.0, 8.0][i] * lerpf(0.3, 1.0, Game.shaking)
-	Game.sfx("cut_back", -3.0, 0.03)
-	var fine := Game.impact_left > 0.0 or may_flash()  # An impact frame that just began turns into this one.
-	Game.impact_left = 0.0
-	if fine:
-		flat_left = 0.13
-		flat_color = color
+		c.w = [15.0, -12.0, 13.0, -10.0, 9.0][i] * lerpf(0.3, 1.0, Game.shaking)
 	negative = {}
-	shock(at, 420.0, 11.0, 0.7)
 	_shape("star", at, 32.0, 0.42, 1.0, HOT)
 	_shapes.append({"k": "ring", "p": at, "a": 0.0, "r": 130.0, "t": 0.5, "life": 0.5, "w": 11.0})
 	_shapes.append({"k": "ring", "p": at, "a": 0.0, "r": 200.0, "t": 0.7, "life": 0.7, "w": 3.0})
-	rays(at, 18, 210.0, Color("#ffe9b0"), 0.5)
-	glow(at, 190.0, Color("#ffd890"), 0.6)
-	glow(at, 90.0, HOT, 0.4)
+	rays(at, 9, 230.0, Color("#ffe9b0"), 0.5)
+	glow(at, 200.0, Color("#ffc870"), 0.6)
 	for i in 3:
 		_shape("ink", at + dir.rotated((i - 1) * 0.9) * 18.0, 32.0, 0.5, 1.0, INK, {"kind": i % 2, "flip": dir.x < 0.0})
 	smoke(at, 9, 70.0, Color("#aab2a8"), 60.0)
 	sparks(at, dir, 30, Color("#fff2b0"))
 	sparks(at, -dir + Vector2.UP, 16, Color("#ffb45e"))
-	return fine
 
 
 # --------------------------------------------------------------------------- moving it all
@@ -771,10 +776,13 @@ func _process(dt: float) -> void:
 		_behind.dot(c - Vector2(40, 40), Vector2(720, 440), flat_color)
 	for s in _swooshes:
 		s.paint(_behind if s.behind else _before)
-	for s in _shapes:
-		if s.get("wait", 0.0) <= 0.0:
-			_draw_shape(s)
+	if flat_left <= 0.0:
+		for s in _shapes:
+			if s.get("wait", 0.0) <= 0.0:
+				_draw_shape(s)
 	_draw_bits()
+	if flat_left > 0.0:  # Whatever flies about is a black shape too.
+		_before.cols.fill(INK)
 	queue_redraw()
 	_behind.node.queue_redraw()
 	if flat_left > 0.0:
@@ -843,7 +851,7 @@ func _draw_gale(s: Dictionary, f: float) -> void:
 			p = s.p + Vector2(p.x * s.w, p.y)
 			if last != Vector2.INF:
 				var thick := sin(i / 18.0 * PI)
-				_before.line(last, p, 1.0 + thick * (1.0 - strand), Color(s.c, s.c.a * (0.25 + 0.75 * thick)))
+				_behind.line(last, p, 1.0 + thick * (1.0 - strand), Color(s.c, s.c.a * (0.25 + 0.75 * thick)))
 			last = p
 
 
@@ -860,7 +868,7 @@ func _draw_shape(s: Dictionary) -> void:
 			_behind.sprite(at + Vector2(-18.0 if s.get("flip", false) else 18.0, 0.0), Vector2(s.kind * 256 + mini(3, int((1.0 - f * f) * 4.0)) * 64, 192), Vector2(64, 64),
 					Color(s.c * 2.0, 0.4 + f * 1.2), s.get("flip", false))
 		"star":
-			_before.sprite(at, Vector2(mini(3, int((1.0 - f) * 4.0)) * 64, 256), Vector2(64, 64), hot)
+			_behind.sprite(at, Vector2(mini(3, int((1.0 - f) * 4.0)) * 64, 256), Vector2(64, 64), hot)
 		"warn":
 			_before.sprite(at, Vector2(256 + mini(3, int((1.0 - f) * 4.0)) * 32, 256), Vector2(32, 32), HOT)
 			for i in 6:  # Lines run into it.
@@ -869,7 +877,7 @@ func _draw_shape(s: Dictionary) -> void:
 			_light.turned(at, Vector2(0, 384), Vector2(96, 96), Vector2(30, 0), Vector2(0, 30), Color(s.c, 0.8 * sin(f * PI)))
 		"glow":
 			var r: float = s.r * (0.75 + 0.35 * grow)
-			_light.turned(at, Vector2(0, 384), Vector2(96, 96), Vector2(r, 0), Vector2(0, r), Color(s.c, 0.62 * f))
+			_light.turned(at, Vector2(0, 384), Vector2(96, 96), Vector2(r, 0), Vector2(0, r), Color(s.c, 0.46 * f))
 		"cut":
 			# It opens fast, shows the dark inside, and closes from the ends.
 			var wide: float = s.w * sin(minf(1.0, (1.0 - f) * 1.15 + 0.2) * PI)
@@ -925,16 +933,17 @@ func _draw_shape(s: Dictionary) -> void:
 					_before.dot(at + Vector2((k - 1) * (3.0 + (0.14 - f) * 24.0), -4.0 - (k % 2) * 2.0), Vector2.ONE, s.c)
 		"lance":
 			var a := at.lerp(s.q, (1.0 - f) * 0.45)
-			_before.blade(a, s.q, s.w * f * 1.3, Color(s.c, f * 0.9))
-			_before.blade(a, s.q, s.w * f * 0.8, Color(s.c.lightened(0.4), f * 1.6))
-			_before.blade(at.lerp(s.q, 0.2 + (1.0 - f) * 0.45), s.q, s.w * f * 0.4, hot)
+			var on := _behind if s.w > 4.0 else _before
+			on.blade(a, s.q, s.w * f * 1.3, Color(s.c, f * 0.9))
+			on.blade(a, s.q, s.w * f * 0.8, Color(s.c.lightened(0.4), f * 1.6))
+			on.blade(at.lerp(s.q, 0.2 + (1.0 - f) * 0.45), s.q, s.w * f * 0.4, hot)
 		"ray":
 			var d := Vector2.from_angle(s.a)
 			_behind.blade(at + d * s.r * (0.12 + 0.6 * grow), at + d * s.r * (0.4 + 0.7 * grow), s.w * f * 0.55, Color(s.c, f * 1.5), 0.4)
 		"plume":
 			var h := clampf(s.r * 1.05, 12.0, 96.0)
 			var from := Vector2(mini(7, int((1.0 - f) * 8.0)) * 48, 512 + s.kind * 96)
-			_before.sprite(at + Vector2(0, 1.0 - h * 0.5), from, Vector2(48, h), WATER * tint, s.lean < 0.0)
+			_behind.sprite(at + Vector2(0, 1.0 - h * 0.5), from, Vector2(48, h), WATER * tint.lerp(Color.WHITE, 0.45), s.lean < 0.0)
 		"crack":
 			_draw_crack(s, f)
 		"gale":

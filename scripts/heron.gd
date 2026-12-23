@@ -25,6 +25,9 @@ const POSE := ["dir", "lift", "_hip_h", "_lean", "_jolt", "_head", "_head_vel", 
 const CALM := Color("#bfe9ff")
 const FURY := Color("#ff5c38")
 const GOLD := Color("#ffdf8a")
+## What its strikes leave in the air. Never a true red: that belongs to the umbrella.
+const AIR := Color("#cfe9f2")
+const AIR_FURY := Color("#ffa764")
 const LINKS := {S.PECK: S.SWEEP, S.TRIPLE: S.LEAP, S.SWEEP: S.PECK, S.GUST: S.LEAP, S.LEAP: S.SWEEP}
 
 const id := "heron"
@@ -193,6 +196,7 @@ func draw_shadow(on: Node2D) -> void:
 	art = on
 	_pose_at = global_position
 	_draw_heron()
+	on.draw_rect(Rect2((_eye_at() - global_position).round() - Vector2(1, 0), Vector2(2, 1)), Color(1, 0, 0))
 	_pose_at = Vector2.INF
 	art = was
 
@@ -400,7 +404,7 @@ func _rise(dt: float) -> void:
 				Game.sfx("tell", -9.0, 0.0, 0.6)
 			if t > (0.1 if _short else 1.4):
 				stage.shadow(1.0, 0.7 if _short else 2.3)
-				stage.look_at_point(global_position + Vector2(-30, -160.0 if not _short else -130.0))
+				stage.look_at_point(global_position + Vector2(-30, -142.0 if not _short else -128.0))
 				_next()
 		1:  # It unfolds, and keeps unfolding.
 			_hip_goal = HIP + 2.0
@@ -447,7 +451,7 @@ func _give_up() -> void:
 	hp = 0.0
 	_go(S.LEAVE)
 	Game.slow(1.1, 0.22)
-	Game.impact(0.09)
+	Game.fx.silhouettes(0.16)
 	Game.shake(0.7)
 	Game.sfx("boom", 1.0)
 	Game.fx.shock(chest(), 420.0, 10.0, 0.8)
@@ -768,7 +772,7 @@ func _stab_step(windup: float, dt: float) -> bool:
 				_done_hit = false
 				vx = dir * maxf(0.0, to.length() - NECK - BEAK + 12.0) * 9.0
 				Game.sfx("peck", -1.0)
-				_trail = Game.fx.swoosh(9.0, light(), 0.2)
+				_trail = Game.fx.swoosh(9.0, air(), 0.2)
 				_trail.add(_strike_from + Vector2.from_angle(_beak_a) * BEAK)
 				_next()
 		1:
@@ -863,7 +867,7 @@ func _sweep(dt: float) -> void:
 				_head_locked = true
 				_done_hit = false
 				Game.sfx("swing", 2.0)
-				_trail = Game.fx.swoosh(12.0, light(), 0.3)
+				_trail = Game.fx.swoosh(12.0, air(), 0.3)
 				_next()
 		1:
 			var f := clampf(t / 0.2, 0.0, 1.0)
@@ -891,7 +895,7 @@ func _sweep(dt: float) -> void:
 				_lose_balance(8.0)
 			if state == S.SWEEP and f >= 1.0:
 				Game.fx.bend(Vector2(_strike_from.x, floor_y), beak_tip(), 6.0, 0.24)
-				Game.fx.blade(beak_tip() + Vector2(-dir * 24.0, -6.0), Vector2(dir, -0.2), 30.0, light(), 170.0, 0.32)
+				Game.fx.blade(beak_tip() + Vector2(-dir * 24.0, -6.0), Vector2(dir, -0.2), 30.0, air(), 170.0, 0.32)
 				Game.fx.foam(Vector2(beak_tip().x, global_position.y), 56.0)
 				Game.fx.shock(beak_tip(), 80.0, 3.0, 0.3)
 				_head_locked = false
@@ -944,7 +948,7 @@ func _gust_attack(dt: float) -> void:
 					stage.gust(global_position.x + dir * 20.0, dir, 0.9)
 			if randf() < dt * 17.0:
 				Game.fx.gale(chest() + Vector2(dir * randf_range(-10, 70), randf_range(-58, 44)), dir, randf_range(110, 230),
-						Color("#f6f3dc") if randf() < 0.6 else light())
+						Color("#f6f3dc") if randf() < 0.6 else air())
 			if randf() < dt * 26.0:
 				Game.fx.feathers(chest() + Vector2(dir * 20, randf_range(-10, 30)), Vector2(dir * 190, -40), 1)
 			if t > 1.35:
@@ -1009,9 +1013,9 @@ func _leap(dt: float) -> void:
 			if t > 0.78:
 				_done_hit = false
 				Game.sfx("dash", 2.0)
-				Game.fx.lance(global_position + Vector2(0, -330), global_position, 17.0, light(), 0.34)
+				Game.fx.lance(global_position + Vector2(0, -330), global_position, 6.0, air(), 0.3)
 				Game.fx.bend(global_position + Vector2(0, -330), global_position, 9.0, 0.3)
-				_trail = Game.fx.swoosh(19.0, light(), 0.24)
+				_trail = Game.fx.swoosh(15.0, air(), 0.26)
 				_next()
 		3:
 			_spread_goal = 0.15
@@ -1039,7 +1043,7 @@ func _leap(dt: float) -> void:
 				Game.sfx("boom", 0.0)
 				Game.shake(0.55)
 				Game.kick += Vector2(0, 7)
-				Game.fx.landing(global_position, 1.0, true, light())
+				Game.fx.landing(global_position, 1.0, true, air())
 				if stage:
 					stage.gust(global_position.x, 1.0, 0.8)
 					stage.gust(global_position.x, -1.0, 0.8)
@@ -1214,6 +1218,10 @@ func light() -> Color:
 	return FURY if _angry else CALM
 
 
+func air() -> Color:
+	return AIR_FURY if _angry else AIR
+
+
 ## How much of a storm it brings, from 0 to 1.
 func storm() -> float:
 	return 1.0 if _angry and active() else 0.0
@@ -1284,7 +1292,7 @@ func _shine(dt: float) -> void:
 		if g.t > 0.0:
 			g.t -= dt
 			g.group.visible = g.t > 0.0
-			(g.group.material as ShaderMaterial).set_shader_parameter("tint", Color(light(), 0.62 * maxf(0.0, g.t / GHOST_LIFE)))
+			(g.group.material as ShaderMaterial).set_shader_parameter("tint", Color(air(), 0.55 * maxf(0.0, g.t / GHOST_LIFE)))
 	_eye.tick(dt)
 	if _angry and active():
 		_eye.add(_eye_at())
@@ -1296,6 +1304,8 @@ func _shine(dt: float) -> void:
 
 
 func _draw_light() -> void:
+	if Game.fx.flat_left > 0.0:
+		return
 	_over.draw_set_transform(-global_position)
 	for s in _tips:
 		s.draw(_over, 2.0, Color(1.0, 0.98, 0.9, 0.55))
@@ -1303,9 +1313,9 @@ func _draw_light() -> void:
 		_eye.draw(_over, 5.0, Color(FURY, 0.75))
 		_eye.draw(_over, 2.0, Color("#ffe2a0"))
 		var e := _eye_at()
-		var r := 17.0 + sin(_time * 17.0) * 2.0
+		var r := 13.0 + sin(_time * 17.0) * 1.5
 		for i in 2:
-			_over.draw_texture_rect(_glow, Rect2(e - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.24, 0.1))
+			_over.draw_texture_rect(_glow, Rect2(e - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.34, 0.12))
 			r *= 0.55
 		var p := e.round()
 		_over.draw_rect(Rect2(p - Vector2(2, 1), Vector2(5, 3)), Color("#ff3d1f"))
@@ -1347,8 +1357,8 @@ func _process(dt: float) -> void:
 	_worn(dt)
 	var m := rig.material as ShaderMaterial
 	var shape := Game.fx.flat_left > 0.0  # In the middle of the finishing move it is only a black shape.
-	m.set_shader_parameter("flash", Color("#0b111c") if shape else Color("#ffcf90"))
-	m.set_shader_parameter("flash_amount", 1.0 if shape else minf(0.55, _flash))
+	m.set_shader_parameter("flash", Color("#0b111c") if shape else Color("#cfeaf0"))
+	m.set_shader_parameter("flash_amount", 1.0 if shape else minf(0.62, _flash * 1.2))
 	rig.position = Game.rattle() if _flash > 0.0 else Vector2.ZERO
 	art.queue_redraw()
 	queue_redraw()
@@ -1364,12 +1374,15 @@ func _draw() -> void:
 	draw_rect(Rect2(-w * 0.7, -7, w * 1.4, 4), Color(0.02, 0.05, 0.08, 0.7))
 	if phase == 2:  # Marks close in on the spot as the moment comes, and the air above it begins to fall.
 		var near := 1.0 - clampf(t / 0.78, 0.0, 1.0)
-		var c := Color("#ffd34d") if _tell > 0.0 or t > 0.5 else light()
+		var c := Color("#ffe27a") if t > 0.5 or fmod(t, 0.16) < 0.08 else Color("#ffb347")
+		var dark := Color("#07101a")
 		for side: float in [-1.0, 1.0]:
-			var x := roundf(side * (17.0 + 74.0 * near))
-			for k: Array in [[Color("#0b1520"), 1.0], [c, 0.0]]:
+			var x := roundf(side * (16.0 + 70.0 * near))
+			for k: Array in [[dark, 2.0], [c, 0.0]]:  # An arrow head that points inwards.
 				var g: float = k[1]
-				draw_colored_polygon(PackedVector2Array([Vector2(x - side * (3.0 + g), -4.0 + g), Vector2(x + side * (11.0 + g * 2.0), -4.0 + g), Vector2(x + side * (7.0 + g), -14.0 - g * 2.0)]), k[0])
+				draw_colored_polygon(PackedVector2Array([Vector2(x - side * (2.0 + g), -10.0), Vector2(x + side * (11.0 + g), -18.0 - g), Vector2(x + side * (6.0 + g), -10.0), Vector2(x + side * (11.0 + g), -2.0 + g)]), k[0])
+			for i in int(absf(x) / 8.0):
+				draw_rect(Rect2(side * (i * 8.0 + 5.0) - 2.0, -5, 4, 1), Color(c, 0.8))
 		for i in 7:
 			var x := (i - 3) * 4.0 * (0.8 + near)
 			var y := fposmod(_time * 330.0 + i * 47.0, 150.0) - 165.0
