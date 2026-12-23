@@ -4,7 +4,8 @@ Status: first version, 23 December 2026. Sections marked **Open** are not decide
 
 ## In one paragraph
 
-People poisoned the valley, so the flock left early and one egg stayed behind. You hatch
+A nuclear plant failed and its valley was abandoned. The people left, then the birds left, and one
+egg stayed behind. You hatch
 alone. Nobody teaches you anything, so you learn by watching the animals that are left and
 then beating them. You grow from a duckling into a duck that can fly, and then you choose
 whether to follow the flock or heal the valley so it can come back.
@@ -16,7 +17,9 @@ whether to follow the flock or heal the valley so it can come back.
 - Survival about as harsh as Rain World, with much more satisfying combat.
 - One deep weapon: a child's broken umbrella that behaves like a real one.
 - The duck visibly grows up, in three stages.
-- Signs of people everywhere, mostly notes.
+- **The theme:** the factory is a nuclear plant that failed, like Chernobyl. That is why the people
+  and the birds left. Mutated animals and human bones return in every part of the world.
+- Signs of people everywhere: notes, belongings and remains.
 - Some underwater areas. Nothing else is taken from Dave the Diver except the general look.
 
 ## Story
@@ -35,6 +38,29 @@ for people. The duck only sees paper.
    dark. The next spring, birds land.
 
 Notes stay short, sound like real people and never explain the plot outright.
+
+### The accident
+
+**Agreed:** the factory was a nuclear plant. It failed, the people left, and the birds left. The
+animals that stayed are mutated, and some of the people never got out.
+
+The rest of this section is suggested.
+
+- **Two disasters.** The accident was about thirty years ago, so there are bones and animals that
+  have changed over many generations. The flock got used to the place and stayed. Now the old plant
+  is failing again, and that is why the flock left this year. J. and M., who wrote the notes, were
+  the last few people still watching over it.
+- **One thing wrong.** Every changed animal has one clear thing wrong with it, such as extra eyes, too
+  many legs or a body grown through a tin can. The closer to the plant, the worse it gets.
+- **The clicks.** Radiation can't be seen, only heard. A small counter hangs from the umbrella's handle
+  and clicks faster when a place is dangerous. White specks crawl over the picture, like old film.
+- **Black rain.** Out in the open the siren means rain that burns. The umbrella does what it was made
+  for: under it you are safe.
+- **Remains are quiet.** Clean bones in work clothes, never gore. Every person you find tells one small
+  story. Only adults. The children got out on the buses, and their things show it.
+- **The duck is changed too.** The rest of its flock was brown.
+- **The ending.** Workers built a giant lid to seal the plant and never finished closing it. Shutting
+  the plant off means closing the lid.
 
 ## Survival
 
