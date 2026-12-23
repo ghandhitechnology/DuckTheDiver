@@ -88,7 +88,7 @@ func test_sky_lightning_never_strobes() -> void:
 		gap = minf(gap, at[i] - at[i - 1])
 	t.check("there is lightning in two minutes of storm", at.size() > 8, at.size())
 	t.check("but never twice within five seconds", gap >= 4.9, gap)
-	t.check("and every flash is bright once or twice, not more", up <= at.size() * 2, [up, at.size()])
+	t.check("and every flash comes up only once", up <= at.size(), [up, at.size()])
 	b.free()
 
 

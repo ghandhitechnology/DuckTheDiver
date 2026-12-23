@@ -241,9 +241,10 @@ func _paint() -> void:
 		swarm[0].paint.set_shader_parameter("tint", Color(c.x, c.y, c.z))
 	_lone.many(1.0 - smoothstep(0.2, 0.7, storm))
 	if _rain:
-		_rain.visible = storm > 0.01
-		_rain.material.set_shader_parameter("color", SkyPalette.tones("storm", "sky")[8])
-		_rain.material.set_shader_parameter("amount", storm)
+		_rain.visible = storm > 0.01 or after < 0.6
+		_rain.material.set_shader_parameter("color", SkyPalette.tones("dusk", "cloud")[5].lerp(SkyPalette.tones("storm", "sky")[8], storm))
+		_rain.material.set_shader_parameter("amount", maxf(storm, 0.55 * (1.0 - after)))
+		_rain.material.set_shader_parameter("everywhere", smoothstep(0.0, 0.7, storm))
 
 
 ## How high above the street you are, in pixels.
@@ -272,7 +273,7 @@ func follow(corner: Vector2, dt: float) -> void:
 	_sky.set_shader_parameter("moon", Vector2(536.0 - corner.x * 0.01, -70.0 + climb * 0.17).round())
 	_sky.set_shader_parameter("tear", Vector3(tear_x, 84.0, tear))
 	for i in _clouds.size():
-		var at: Vector2 = [Vector2(corner.x * 0.012 + _drift * 1500.0, -40.0 + climb * 0.012), Vector2(corner.x * 0.016 + 372.0 + _rule.get("cloud", 0.0) - _drift * 90.0, 6.0 - climb * 0.026),
+		var at: Vector2 = [Vector2(corner.x * 0.012 + _drift * 1500.0, -40.0 + climb * 0.012), Vector2(corner.x * 0.016 + 372.0 + _rule.get("cloud", 0.0) - 40.0 * sin(_drift * 2.0), 6.0 - climb * 0.026),
 				Vector2(corner.x * 0.034 + _drift * 3400.0 + 500.0, -132.0 - climb * 0.03)][i]
 		_clouds[i].set_shader_parameter("scroll", at.floor())
 		_clouds[i].set_shader_parameter("flash", flash)
@@ -297,6 +298,7 @@ func follow(corner: Vector2, dt: float) -> void:
 				m.set_shader_parameter("top", top)
 	if _rain and _rain.visible:
 		_rain.material.set_shader_parameter("slide", corner.x * 0.07)
+		_rain.material.set_shader_parameter("under", 118.0 - corner.x * 0.016 - _rule.get("cloud", 0.0))
 	_fly(corner, climb, dt)
 	var moved := _scroll("far", corner) + _scroll("plant", corner) * 7.0
 	_wheel += dt * wind * (0.35 + 0.35 * sin(_time * 0.23) + storm)
@@ -355,7 +357,7 @@ func _weather(dt: float) -> void:
 			_flash_t = 0.0
 			_flash_x = randf_range(170.0, 520.0)
 			lightning.emit()
-	flash = (exp(-_flash_t * 3.2) * smoothstep(0.0, 0.07, _flash_t) + 0.6 * exp(-maxf(0.0, _flash_t - 0.34) * 2.6) * smoothstep(0.34, 0.44, _flash_t)) if _flash_t < 3.0 else 0.0
+	flash = exp(-_flash_t * 2.6) * smoothstep(0.0, 0.1, _flash_t) if _flash_t < 3.0 else 0.0
 
 
 ## The big wheel turns a little when the wind is up.
