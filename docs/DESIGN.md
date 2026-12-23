@@ -266,37 +266,65 @@ every grate is a safe place to breathe. They are rare. Mostly you only hear them
 ### Empty Windows
 
 **Agreed:** the boss is a golden retriever, still waiting for his owner and in pain after all those years.
-The umbrella you carry belonged to that owner.
+The umbrella you carry belonged to that owner. One family lived here, and the father kept your egg warm.
 
-**Built:** Long Street, in `scenes/long_street.tscn`. The road at the right end of The Quiet Mud leads
-there once the heron is gone.
+**Built:** all of it. The rest of this section says how it is in the game. Names and details that nobody has
+agreed to yet are still open to change.
+
+```
+                      The radio flat
+                             |
+                       The stairwell -- The washing lines
+                             |                |
+Swamp ------------- Long Street ------ The playground -- The last stop
+                             |                |            (the boss)
+                      The supermarket     The school
+```
+
+| Room | What it is about |
+|---|---|
+| **Long Street** | A guard's hut with a nest, then houses that open up when you fly in. Warm air rises from cellar grates, and a tree is the staircase of the middle house. |
+| **The playground** | A merry-go-round that your umbrella turns like a sail. Spin it fast enough and the air above it carries you up to a balcony. Swings, a slide and a seesaw that throws whatever sits on the other end. |
+| **The washing lines** | Ropes that throw you up. Hold Jump while the line pushes back to go higher, or come down on it with a stab to go highest. Perfect bounces play the waltz. |
+| **The stairwell** | You come in half way up. The music leads up, the street is down. A lift hangs crooked in its shaft, where warm air breathes. The street door is bolted from the inside and becomes the short cut. |
+| **The radio flat** | Where the music comes from. No enemies. |
+| **The supermarket** | Dark, with shelves like cliffs. The storeroom needs the tug, so you come back for it. |
+| **The school** | No enemies and no music. The lower floor is under water. You can cross it in the umbrella, but not dive yet. |
+| **The last stop** | The road out, rows of suitcases, and somebody who was told to stay. |
 
 - **You are tiny here.** Tables are roofs, bookcases are cliffs, and a house is as tall as a mountain.
-- **Houses open up.** From the street you see the front. Fly in through a side window and it melts away.
-- **Warm air** rises from cellar grates. Some of it breathes: on for three seconds, off for two.
-- **A tree has grown through the middle house.** Its limbs are the stairs.
-- **One lit window** in the whole city. You see it from the first roof, and at the end you can stand on
-  its sill and look in.
-
-The rest is suggested. The full draft, room by room, is in Notion.
-
-- **His name is The Good Boy.** Entrance line: "He was told to stay." No animals were allowed on the
-  buses, so a girl told him to stay at the bus stop. He has never left it.
-- **His pain.** He kept growing and his collar didn't. You never fight him, you fight the collar. Hit
-  the buckle three times and it breaks.
-- **He knows your umbrella.** When you open it he stops for a second.
-- **The radio flat.** Her father came back for the dog and looked for him at home. He left the radio on,
-  because the dog always came home for that song. They waited for each other a few streets apart.
-- **One song in two halves.** The radio plays a waltz with gaps in it. The howl from the bus stop fits
-  them exactly.
-- **The end.** No final blow. You hold the umbrella over him in the rain, and he walks home. You sleep
-  against his side and wake up half grown.
-- **Mobs.** Cap rat (in the game), pigeon gang and curtain bat.
+- **One lit window** in the whole city. You see it from the first roof, and from the end of Long Street you
+  can stand on its sill and look in.
+- **One song in two halves.** The radio plays a waltz with gaps in it. The howl from the bus stop fits them
+  exactly. You can find both places by ear.
 - **M.'s trail.** A pass at the barrier, a promise to pay for dog food in the supermarket, a message to a
   neighbour in the stairwell, and his last note in the radio flat.
 
-The heron rules The Quiet Mud and the golden retriever rules Empty Windows. The other animals still
-need a yes.
+**Animals**
+
+| Mob | One thing wrong | What it does | The trick |
+|---|---|---|---|
+| **Cap rat** | No fur | Guards with a bottle cap and bashes you with it | Blow the cap off, parry it, or tug it away |
+| **Curtain bat** | Wings as big as curtains, too heavy to fly with | Hangs like a curtain, drops and wraps itself around you | Real curtains blow in the wind and this one doesn't. An open umbrella stops it, a dash tears you free. |
+| **Pigeon gang** | Three wings, so they fly in crooked loops | Steal your food and flee with it, one at a time | Beat the thief, or bloom at it, and the food comes back |
+
+**The Good Boy** (suggested name). Entrance line: "He was told to stay."
+
+- **You never fight him, you fight the collar.** He kept growing and it didn't. Hitting him only shakes his
+  balance. When he goes down, the buckle is in reach. It breaks in three stages.
+- **He knows your umbrella.** When you open it he stops and listens, for less time each time.
+- **In the second half** the last power in the city makes an old bus flicker its lights on, and he thinks she
+  has come back. He runs to it. Then another one lights up. Stay away from the bus that is lit.
+- **The end.** No final blow. You pull the collar off, hold the umbrella over him in the rain, and he walks
+  home for the first time in thirty years.
+- **He teaches you the tug:** hook the umbrella's handle on something and pull.
+
+**The first growth.** After he has gone home he sleeps in the radio flat with his head on the old boots. Sleep
+against his side and you wake up half grown: longer neck and legs, a higher jump, longer glides, a longer
+reach and one more egg. This ends the first chapter.
+
+The heron rules The Quiet Mud and the golden retriever rules Empty Windows. The animals of the other places
+still need a yes.
 
 ## Look and sound
 
