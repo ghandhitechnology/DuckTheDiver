@@ -8,6 +8,7 @@ extends Node2D
 @export var howl_from := Vector2(1900, 380)  ## Seen from here.
 @export var radio_db := 2.0
 @export var howl_db := 1.0
+@export_range(0.05, 1.0) var muffle := 1.0  ## Below 1 there is a thick wall between you and the street.
 
 var _voices: Array[AudioStreamPlayer2D] = []
 var _walls: Array[AudioEffectLowPassFilter] = []
@@ -45,4 +46,4 @@ func _process(_dt: float) -> void:
 		return
 	for i in 2:
 		var far := _voices[i].global_position.distance_to(Game.player.global_position)
-		_walls[i].cutoff_hz = lerpf(6500.0, 620.0, smoothstep(120.0, 2600.0 if i == 0 else 5200.0, far))
+		_walls[i].cutoff_hz = lerpf(6500.0, 620.0, smoothstep(120.0, 2600.0 if i == 0 else 5200.0, far)) * muffle
