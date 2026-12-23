@@ -275,6 +275,10 @@ func _draw_use(duck: Duckling) -> void:
 		return
 	if room == null or duck.state != Duckling.S.FREE:
 		return
+	if duck.burning > 0 and not Game.done.has("dry_walk" if duck.burning == 1 else "climbed_out"):  # Only until it has understood.
+		var wet: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, -52))
+		label(view, wet, keys("{open}  UNDER YOUR UMBRELLA" if duck.burning == 1 else "CLIMB OUT OF IT"), Color("#ffcf7a"))
+		return
 	if duck.umbrella.flipped:
 		var at: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, -52))
 		label(view, at, keys("{attack}  WHIP IT BACK"), Color("#ffcf7a"))

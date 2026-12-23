@@ -1,0 +1,258 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
+[ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/water.gd" id="water"]
+[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://scripts/sewer.gd" id="sewer"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/prop.gd" id="prop"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
+[ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/swamp_room.gd" id="swamp_room"]
+
+[sub_resource type="ShaderMaterial" id="postmat"]
+shader = ExtResource("post")
+
+[node name="SirenYard" type="Node2D"]
+script = ExtResource("swamp_room")
+place = ""
+look_up = 46.0
+bounds = Rect2(0, -500, 2600, 900)
+track = "quiet_mud"
+flood = 268.0
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("backdrop")
+
+[node name="Ground" type="Node2D" parent="."]
+z_index = -10
+
+[node name="LeftEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, -1500)
+size = Vector2(80, 2100)
+look = "concrete"
+visible = false
+
+[node name="RightEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2600, -1500)
+size = Vector2(80, 2100)
+look = "concrete"
+visible = false
+
+[node name="High" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-80, 236)
+size = Vector2(380, 200)
+look = "mud"
+
+[node name="StepA" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(300, 268)
+size = Vector2(60, 200)
+look = "mud"
+
+[node name="Low" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(360, 300)
+size = Vector2(340, 200)
+look = "mud"
+
+[node name="PondBed" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(700, 306)
+size = Vector2(300, 200)
+look = "mud"
+
+[node name="Water" type="Node2D" parent="."]
+script = ExtResource("water")
+position = Vector2(700, 302)
+width = 300.0
+depth = 70.0
+
+[node name="StepB" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(960, 270)
+size = Vector2(60, 200)
+look = "mud"
+
+[node name="Hut" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1000, 240)
+size = Vector2(220, 200)
+look = "mud"
+
+[node name="HutRoof" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1040, 178)
+size = Vector2(120, 8)
+look = "concrete"
+one_way = true
+
+[node name="Shelter" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(1044, 180)
+size = Vector2(112, 62)
+
+[node name="Dip" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1220, 320)
+size = Vector2(180, 200)
+look = "mud"
+
+[node name="Ledge" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1250, 228)
+size = Vector2(110, 8)
+look = "iron"
+one_way = true
+
+[node name="Deep" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(1400, 316)
+width = 260.0
+depth = 120.0
+deep = true
+
+[node name="PoolBed" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1400, 436)
+size = Vector2(260, 60)
+look = "mud"
+
+[node name="Bank" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1660, 312)
+size = Vector2(140, 200)
+look = "mud"
+
+[node name="Far" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1800, 240)
+size = Vector2(900, 200)
+look = "mud"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(120, 236)
+lamp_on = false
+
+[node name="Reeds" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(20, 236)
+width = 260.0
+tall = 24.0
+per_pixel = 0.2
+random_seed = 21
+z_index = 2
+
+[node name="Reeds2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(380, 300)
+width = 300.0
+tall = 34.0
+per_pixel = 0.2
+random_seed = 25
+z_index = 2
+
+[node name="Reeds3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1230, 320)
+width = 160.0
+tall = 26.0
+per_pixel = 0.2
+random_seed = 74
+z_index = 2
+
+[node name="Reeds4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1820, 240)
+width = 700.0
+tall = 26.0
+per_pixel = 0.2
+random_seed = 41
+z_index = 2
+
+[node name="Reeds5" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1820, 240)
+width = 500.0
+tall = 18.0
+per_pixel = 0.2
+random_seed = 41
+z_index = 12
+
+[node name="Barrel" type="Node2D" parent="."]
+script = ExtResource("prop")
+position = Vector2(520, 300)
+kind = "barrel"
+
+[node name="Greenhouse" type="Node2D" parent="."]
+script = ExtResource("prop")
+position = Vector2(2100, 240)
+kind = "greenhouse"
+
+[node name="Beetle" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(200, 236)
+kind = "beetle"
+roam = 30.0
+
+[node name="Beetle2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(440, 300)
+kind = "beetle"
+roam = 30.0
+
+[node name="Beetle3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(2000, 240)
+kind = "beetle"
+roam = 30.0
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(420, 250)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Duckling" parent="." instance=ExtResource("duckling")]
+position = Vector2(200, 234)
+
+[node name="Fx" type="Node2D" parent="."]
+script = ExtResource("fx")
+
+[node name="Foreground" type="Node2D" parent="."]
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+
+[node name="Post" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Rect" type="ColorRect" parent="Post"]
+material = SubResource("postmat")
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("hud")
+
+[node name="View" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+volume_db = -15.0

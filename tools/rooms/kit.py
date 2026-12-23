@@ -241,7 +241,7 @@ def water(x, y, w, depth=70.0): node("Water", "Node2D", "water", position=(x, y)
 
 def deep(x, y, w, h, **props):
     """Water to float on. See scripts/sewer.gd for toxic, flow and colours."""
-    return node("Deep", "Node2D", "sewer", position=(x, y), size=(w, h), deep=True, **props)
+    return node("Deep", "Node2D", "sewer", position=(x, y), width=float(w), depth=float(h), deep=True, **props)
 
 
 def reeds(x, w, tall=15.0, y=G, thick=0.2, front=False, seed=None):
@@ -267,6 +267,11 @@ def shelter(x, y, w, h):
 def hot(x, y, radius=150.0, power=1.0):
     """Something that still gives off radiation. The counter clicks near it."""
     node("HotSpot", "Node2D", "hot_spot", position=(x, y), radius=float(radius), power=power)
+
+
+def horn(x, y, post=30):
+    """The siren on its post. It turns while it sounds. For roofs and towers. y is the foot of the post."""
+    node("Horn", "Node2D", "siren_horn", position=(x, y), post=float(post))
 
 
 # --------------------------------------------------------------------------- the end
