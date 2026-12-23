@@ -1953,6 +1953,8 @@ def swamp_view(img, water):
             d.line([(x - half, y + k), (x + half, y + k)], fill=tuple(int(v) for v in t_) + (255,))
         d.line([(x - rx * 0.8, y - ry), (x + rx * 0.8, y - ry)], fill=dark)
 
+    roofs = Image.new("RGBA", o.size)  # What looks out of the smog when it lies over everything else.
+    e = ImageDraw.Draw(roofs)
     # The drowned village: seven roofs, and a tower that isn't there any more.
     lake(398, up + 40, 104, 9, 3)
     for x, s_, y in ((318, 9, 36), (344, 11, 41), (372, 8, 35), (396, 12, 43), (424, 9, 37), (452, 11, 42), (474, 8, 36)):
@@ -1960,6 +1962,8 @@ def swamp_view(img, water):
         d.polygon([(x - s_, y), (x, y - s_ * 0.95), (x + s_, y)], fill=c)
         d.rectangle([x - s_ + 2, y - 1, x + s_ - 2, y + 2], fill=c)
         d.line([(x, y - s_ * 0.95), (x + s_, y)], fill=lit)
+        e.polygon([(x - s_ * 0.8, y - 2), (x, y - s_ * 0.95), (x + s_ * 0.8, y - 2)], fill=dark)
+        e.line([(x, y - s_ * 0.95), (x + s_ * 0.8, y - 2)], fill=lit)
         for k in range(3, 7):  # Upside down in the water.
             half = max(0, s_ - (k - 2) * 1.6)
             d.line([(x - half, y + k), (x + half, y + k)], fill=rgb("#6d7c66") + (255,))
@@ -1978,6 +1982,11 @@ def swamp_view(img, water):
         d.line([(x + k, y - 9 - max(0, 8 - abs(k) * 0.6)), (x + k, y)], fill=dark)
     d.line([(x - 13, y - 9), (x + 13, y - 9)], fill=dark)
     d.line([(x, y - 17), (x + 13, y - 9)], fill=lit)
+    e.polygon([(x - 13, y - 9), (x, y - 17), (x + 13, y - 9)], fill=rgb("#5d827a") + (255,))
+    e.rectangle([x - 11, y - 9, x + 11, y - 4], fill=rgb("#4f7470") + (255,))
+    e.line([(x, y - 17), (x + 13, y - 9)], fill=lit)
+    e.rectangle([407, up + 27, 411, up + 36], fill=dark)
+    pack(roofs, "tower_view_roofs")
     small_trees(d, r, x - 26, y + 1, 5, 6, "#22444a"), small_trees(d, r, x + 30, y - 3, 3, 5, "#2b4d50")
     for i, (px, tall_) in enumerate(((40, 26), (130, 24), (214, 22), (292, 20), (362, 18), (428, 17), (492, 15), (552, 14), (610, 13), (664, 12), (716, 11))):
         yb = up + 30 - i * 1.6  # Pylons walk from the plant to the city.

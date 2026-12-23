@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 // The evening mist around the watchtower. You climb through one bank of it. From above it is a sea that
-// reaches to the horizon, until it opens and the whole land lies there. The plant's smog uses the same trick.
+// reaches to the horizon, until it opens and the whole land lies there.
 uniform sampler2D noise : repeat_enable, filter_nearest;
 uniform float top = -400.0;      // The bank you climb through: its upper and lower edge on the screen.
 uniform float bottom = -300.0;
@@ -9,7 +9,6 @@ uniform float bank = 1.0;        // How thick it is.
 uniform float horizon = 238.0;
 uniform float sea = 0.0;         // The mist that covers the land.
 uniform float open = 0.0;        // How far it has opened.
-uniform float smog = 0.0;        // 0 to 1: how far the smog has crept from the plant.
 uniform float slide = 0.0;       // How far the camera is to the side.
 uniform vec3 light = vec3(0.98, 0.82, 0.58);
 uniform vec3 shade = vec3(0.62, 0.6, 0.5);
@@ -40,15 +39,6 @@ void fragment() {
 			float here = clamp(hold + rise * 0.7 + far * 0.25 * (1.0 - open), 0.0, 1.0) * sea * smoothstep(0.0, 5.0, d);
 			a = max(here * (1.0 - open * 0.92), open * smoothstep(0.52, 0.76, n) * 0.4 * smoothstep(4.0, 18.0, d) * (1.0 - smoothstep(60.0, 120.0, d)));
 			col = mix(shade, light, clamp(rise * 0.75 + far * 0.6 + sun * 0.35, 0.0, 1.0));
-		}
-		if (smog > 0.0) {
-			// It crawls out of the plant and fills the low ground first.
-			float way = length(vec2((at.x - 100.0) * z * 0.06, (z - 2.0) * 0.8));
-			float s = smoothstep(0.0, 0.5, smog * 7.0 - way + (n - 0.5) * 2.4) * smoothstep(0.3, 0.52, n + smog * 0.24);
-			s = floor(s * 0.86 * 6.0 + grain) / 6.0;
-			vec3 sick = mix(vec3(0.24, 0.29, 0.13), vec3(0.66, 0.66, 0.24), smoothstep(0.34, 0.7, n));
-			col = mix(col, sick, s);
-			a = max(a, s);
 		}
 	}
 	// The bank.

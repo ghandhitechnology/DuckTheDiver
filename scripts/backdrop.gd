@@ -97,7 +97,10 @@ func _draw_layer(i: int, n: Node2D) -> void:
 	var l: Array = layers[i]
 	var tex: Texture2D = l[0]
 	if i == 0:
-		n.draw_texture(tex, Vector2.ZERO)
+		var up := view.sky_up() if view else 0.0  # From the top of the watchtower the horizon lies higher.
+		n.draw_texture(tex, Vector2(0, up))
+		if up < 0.0:
+			n.draw_rect(Rect2(0, 360.0 + up, 640, 80), Color("#c9a274"))
 		return
 	var wide := float(tex.get_width())
 	var x := -fposmod(global_position.x * l[1] + l[3], wide)

@@ -7,7 +7,6 @@ extends Node2D
 ## reaches to the horizon. Step out on the roof, `open` rises from 0 to 1, and the whole world of the game
 ## lies there: the plant, the swamp, the greenhouse, the village, the city, the mountains and the sea.
 
-const SKY := preload("res://art/bg_sky.png")
 const GLOW := preload("res://art/glow.png")
 const FAR := preload("res://art/tower_view_far.png")
 ## Painting, how much it slides sideways, where it begins below the horizon, and how much of the painting is above that.
@@ -16,6 +15,7 @@ const SHEETS := [
 	[preload("res://art/tower_view_swamp.png"), 0.1, 24.0, 26.0],
 	[preload("res://art/tower_view_near.png"), 0.18, 66.0, 30.0],
 ]
+const ROOFS := preload("res://art/tower_view_roofs.png")  ## The same roofs as on the second sheet, for when smog lies around them.
 const START := -60.0  ## The paintings are wider than the screen.
 const MIDDLE := 180.0  ## Where the camera has them in the middle.
 const LOW := Vector2(-690, -290)  ## The bank of mist: its top and its bottom, in the world.
@@ -24,15 +24,18 @@ const LIT_ROOM := Vector2(645, 58)  ## In the paintings: the one window in the c
 const GREENHOUSE := Vector2(234, 67)
 const CHIMNEYS: Array[Vector2] = [Vector2(191, 19), Vector2(201, 31), Vector2(75, 39)]  ## and what still smokes.
 const INK := Color("#2b4348")
+const SMOG: Array[Color] = [Color("#2c3a14"), Color("#4d6120"), Color("#76892f"), Color("#a2ae45"), Color("#cdd467")]
 
 var shown := 0.0  ## 0 below the mist, 1 above it.
 var open := 0.0
-var smog := 0.0
+var smog := 0.0  ## 0 to 1: how far it has crept over the land.
 var flock := -1.0  ## Seconds since it came into view, or below zero.
 
 var _time := 0.0
 var _corner := Vector2.ZERO
 var _sheets: Array[Node2D] = []
+var _smogs: Array[ColorRect] = []
+var _roofs := Node2D.new()
 var _sky := Node2D.new()
 var _mist := ColorRect.new()
 var _paint := ShaderMaterial.new()
@@ -48,6 +51,20 @@ func _ready() -> void:
 		n.draw.connect(_draw_sheet.bind(i, n))
 		add_child(n)
 		_sheets.append(n)
+		var r := ColorRect.new()  # The smog between this sheet and the next one, so trees and roofs stand out of it.
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/tower_smog.gdshader")
+		m.set_shader_parameter("noise", preload("res://art/noise.png"))
+		m.set_shader_parameter("tones", PackedColorArray(SMOG))
+		r.material = m
+		r.size = Vector2(640, 360)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.visible = false
+		add_child(r)
+		_smogs.append(r)
+		if i == 1:
+			_roofs.draw.connect(_draw_roofs)
+			add_child(_roofs)
 	_paint.shader = preload("res://shaders/tower_mist.gdshader")
 	_paint.set_shader_parameter("noise", preload("res://art/noise.png"))
 	_mist.material = _paint
@@ -83,13 +100,24 @@ func follow(corner: Vector2, dt: float) -> void:
 		n.visible = shown > 0.0
 		n.queue_redraw()
 	_sky.queue_redraw()
+	for i in _smogs.size():
+		_smogs[i].visible = shown > 0.0 and smog > 0.0
+		if _smogs[i].visible:
+			var m: ShaderMaterial = _smogs[i].material
+			m.set_shader_parameter("horizon", horizon())
+			m.set_shader_parameter("from", _y(i) + SHEETS[i][3] + [5.0, 9.0, 16.0][i])
+			m.set_shader_parameter("smog", smog)
+			m.set_shader_parameter("plant", plant_at().x)
+			m.set_shader_parameter("slide", corner.x * [0.05, 0.1, 0.18][i])
+			m.set_shader_parameter("open", open)
+	_roofs.visible = _smogs[1].visible
+	_roofs.queue_redraw()
 	_mist.visible = middle < LOW.y + 260.0
 	_paint.set_shader_parameter("top", LOW.x - corner.y)
 	_paint.set_shader_parameter("bottom", LOW.y - corner.y)
 	_paint.set_shader_parameter("horizon", horizon())
 	_paint.set_shader_parameter("sea", shown)
 	_paint.set_shader_parameter("open", smoothstep(0.0, 1.0, open))
-	_paint.set_shader_parameter("smog", smog * shown)
 	_paint.set_shader_parameter("slide", corner.x)
 
 
@@ -103,13 +131,20 @@ func _y(i: int) -> float:
 	return roundf(horizon() + s[2] * lerpf(0.42, 1.0, smoothstep(0.0, 1.0, open)) - s[3])
 
 
+## How far the painted sky is moved. Up here the horizon lies higher in the picture.
+func sky_up() -> float:
+	return roundf(horizon() - 242.0) if shown > 0.0 else 0.0
+
+
+## Where the plant is on the screen, at its foot. The clouds of the siren roll out from there.
+func plant_at() -> Vector2:
+	return Vector2(_x(SHEETS[0][1]) + 180.0, horizon())
+
+
 func _draw_sky() -> void:
-	var up := roundf(horizon() - 242.0)
-	_sky.draw_texture(SKY, Vector2(0, up))
-	_sky.draw_rect(Rect2(0, 360.0 + up, 640, 80), Color("#c9a274"))
 	for i in 26:  # The first stars.
 		var p := Vector2(fposmod(i * 137.7, 640.0), fposmod(i * 41.3, 92.0))
-		_sky.draw_rect(Rect2(p.round(), Vector2.ONE), Color(1.0, 0.96, 0.82, (0.25 + 0.3 * absf(sin(_time * 0.8 + i * 1.7))) * open * (1.0 - p.y / 100.0)))
+		_sky.draw_rect(Rect2(p.round(), Vector2.ONE), Color(1.0, 0.96, 0.82, (0.25 + 0.3 * absf(sin(_time * 0.8 + i * 1.7))) * open * (1.0 - minf(1.0, smog * 4.0)) * (1.0 - p.y / 100.0)))
 	_sky.draw_texture(FAR, Vector2(_x(0.02), roundf(horizon()) - 96.0))
 	_draw_flock()
 
@@ -150,11 +185,18 @@ func _draw_sheet(i: int, n: Node2D) -> void:
 			_draw_glitter(n, at)
 
 
+func _draw_roofs() -> void:
+	var at := Vector2(_x(SHEETS[1][1]), _y(1))
+	_roofs.draw_texture(ROOFS, at, Color(1, 1, 1, smoothstep(0.1, 0.5, smog)))
+	_light(_roofs, at + GREENHOUSE - Vector2(0, 2), 19.0, 1.0)
+
+
 ## Somebody is still at home there. Or a lamp is.
 func _light(n: Node2D, p: Vector2, r: float, power: float) -> void:
 	var beat := 0.86 + 0.14 * sin(_time * 7.0 + p.x) * sin(_time * 2.6)
-	n.draw_texture_rect(GLOW, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.7, 0.32, 0.8 * beat * power))
-	n.draw_rect(Rect2(p, Vector2(2, 2)), Color(1.0, 0.86, 0.5, power))
+	var gold := Color(1.0, 0.7, 0.32).lerp(Color(1.0, 0.46, 0.1), minf(1.0, smog * 3.0))  # The rain leaves only deep colours.
+	n.draw_texture_rect(GLOW, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(gold, 0.8 * beat * power))
+	n.draw_rect(Rect2(p, Vector2(2, 2)), Color(Color(1.0, 0.86, 0.5).lerp(Color(1.0, 0.52, 0.14), minf(1.0, smog * 3.0)), power))
 
 
 ## The smoke of the plant leans with the wind, all the way out of the picture.

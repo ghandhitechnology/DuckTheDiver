@@ -68,6 +68,13 @@ func _process(dt: float) -> void:
 	_paint.set_shader_parameter("bottom", TowerView.LOW.y - corner.y)
 	_paint.set_shader_parameter("slide", corner.x * 2.4 + 311.0)
 	super(dt)
+	if sky and view.shown > 0.0:  # Its clouds and lamps belong to the painting of the plant that you see from below.
+		sky._lamps.visible = false
+		var deck: ShaderMaterial = sky._deck.material
+		deck.set_shader_parameter("plant", view.plant_at())
+		deck.set_shader_parameter("sun", Vector2(452.0, 208.0 + view.sky_up()))
+	elif sky:
+		sky._lamps.visible = sky.visible
 	var up := clampf((300.0 - duck.global_position.y) / 1300.0, 0.0, 1.0)
 	_high.volume_db = lerpf(-34.0, -9.0, sqrt(up)) - 9.0 * smoothstep(0.2, 1.0, view.open)
 	_high.pitch_scale = 0.9 + 0.2 * up
@@ -77,12 +84,8 @@ func _look_out(dt: float) -> void:
 	var out := on_roof() and duck.is_on_floor()
 	_out_for = _out_for + dt if out else 0.0
 	view.open = move_toward(view.open, 1.0 if _out_for > 0.35 or (view.open > 0.2 and on_roof()) else 0.0, dt * (0.34 if out else 0.7))
-	var goal := 0.0
-	if event == WARNING:
-		goal = 0.25
-	elif event == RAIN:
-		goal = 1.0
-	view.smog = move_toward(view.smog, goal, dt * (0.09 if goal > view.smog else 0.2))
+	# The smog needs a while to crawl over a whole land, and it goes the way it came.
+	view.smog = move_toward(view.smog, smog_now() if event != CALM else 0.0, dt * (0.12 if event != OVER else 0.2))
 	_still_for = _still_for + dt if out and view.open > 0.9 and duck.velocity.length() < 3.0 and event == CALM else 0.0
 	if _still_for > STILL and view.flock < 0.0 and not _flown:
 		_flown = true  # Once every time you climb up here.
