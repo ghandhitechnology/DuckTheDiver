@@ -9,6 +9,11 @@ var _t := 0.0
 
 func _ready() -> void:
 	z_index = 9
+	add_to_group("lights")
+
+
+func shine(on: Node2D, _seen: Rect2) -> void:
+	Dark.glow(on, global_position, 30.0, Color("#ffc35c"), 0.8)
 
 
 func _physics_process(dt: float) -> void:

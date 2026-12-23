@@ -1,0 +1,943 @@
+[gd_scene load_steps=31 format=3]
+
+[ext_resource type="Script" path="res://scripts/pipe_backdrop.gd" id="pipe_backdrop"]
+[ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/pipe_gate.gd" id="pipe_gate"]
+[ext_resource type="Script" path="res://scripts/work_light.gd" id="work_light"]
+[ext_resource type="Script" path="res://scripts/grate.gd" id="grate"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/sewer.gd" id="sewer"]
+[ext_resource type="Script" path="res://scripts/pour.gd" id="pour"]
+[ext_resource type="Script" path="res://scripts/cable.gd" id="cable"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/watchers.gd" id="watchers"]
+[ext_resource type="Script" path="res://scripts/drips.gd" id="drips"]
+[ext_resource type="Texture2D" path="res://art/pipe_valve.png" id="pipe_valve_t"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Texture2D" path="res://art/pipe_drum.png" id="pipe_drum_t"]
+[ext_resource type="Script" path="res://scripts/grown_crab.gd" id="grown_crab"]
+[ext_resource type="Script" path="res://scripts/gas.gd" id="gas"]
+[ext_resource type="Script" path="res://scripts/prop.gd" id="prop"]
+[ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
+[ext_resource type="Script" path="res://scripts/wingless_wasp.gd" id="wingless_wasp"]
+[ext_resource type="Script" path="res://scripts/black_leech.gd" id="black_leech"]
+[ext_resource type="Script" path="res://scripts/flush.gd" id="flush"]
+[ext_resource type="Script" path="res://scripts/sea_mouth.gd" id="sea_mouth"]
+[ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/pipe_room.gd" id="pipe_room"]
+[ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling_s"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="post_s"]
+
+[sub_resource type="ShaderMaterial" id="postmat"]
+shader = ExtResource("post_s")
+
+[node name="LongThroat" type="Node2D"]
+script = ExtResource("pipe_room")
+place = "THE LONG THROAT"
+look_up = 76.0
+bounds = Rect2(0, -200, 5340, 656)
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("pipe_backdrop")
+
+[node name="Ground" type="Node2D" parent="."]
+z_index = -10
+
+[node name="LeftEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(-120, -230)
+size = Vector2(120, 710)
+look = "pipe"
+
+[node name="Floor1" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(0, 300)
+size = Vector2(1010, 180)
+look = "pipe"
+
+[node name="Roof1a" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(0, -230)
+size = Vector2(194, 300)
+look = "pipe"
+ceiling = true
+
+[node name="Roof1b" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(286, -230)
+size = Vector2(534, 300)
+look = "pipe"
+ceiling = true
+
+[node name="FactoryGate" type="StaticBody2D" parent="."]
+script = ExtResource("pipe_gate")
+position = Vector2(74, 300)
+width = 64.0
+height = 230.0
+
+[node name="FactoryLight" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(24, 150)
+color = Color(1.0, 0.353, 0.227, 1)
+radius = 170.0
+power = 0.8
+
+[node name="GrateMud" type="Node2D" parent="."]
+script = ExtResource("grate")
+position = Vector2(240, 70)
+color = Color(1.0, 0.816, 0.486, 1)
+drop = 230.0
+shaft = 200.0
+falling = "leaves"
+sound = "above_mud"
+volume = -3.0
+note = 0
+
+[node name="Mud" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(246, 300)
+scene = "res://scenes/test_room.tscn"
+leads_to = "Drain"
+text = "{up}  CLIMB OUT"
+arrive = Vector2(-6, -392)
+arrive_speed = Vector2(0, 40)
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(168, 300)
+text = "J.
+The grates only open from your side.
+Good design, says the brochure.
+Walk the whole line, open every one,
+come home before the siren."
+signed_by = "- shift lead, Outfall 1"
+
+[node name="StreamA" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(330, 297)
+width = 680.0
+flow = 24.0
+tint = Color(0.047, 0.102, 0.11, 1)
+
+[node name="Fall" type="Node2D" parent="."]
+script = ExtResource("pour")
+position = Vector2(640, 150)
+width = 20.0
+drop = 149.0
+volume = -13.0
+
+[node name="Lamp" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(486, 82)
+broken = true
+radius = 130.0
+power = 0.85
+
+[node name="Cable" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(362, 69)
+length = 70.0
+
+[node name="Cable2" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(398, 69)
+length = 96.0
+
+[node name="Cable3" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(742, 69)
+length = 60.0
+
+[node name="Cable4" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(770, 69)
+length = 88.0
+
+[node name="Glowworm" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(552, 239)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Glowworm2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(566, 230)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Glowworm3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(538, 224)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Watchers" type="Node2D" parent="."]
+script = ExtResource("watchers")
+position = Vector2(360, 96)
+size = Vector2(440, 120)
+pairs = 7
+random_seed = 3
+
+[node name="Drips" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(330, 180)
+width = 660.0
+count = 8
+random_seed = 2
+
+[node name="Valve" type="Sprite2D" parent="."]
+position = Vector2(700, 214)
+z_index = -4
+texture = ExtResource("pipe_valve_t")
+centered = false
+
+[node name="Roof2a" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(820, -230)
+size = Vector2(430, 354)
+look = "pipe"
+ceiling = true
+
+[node name="Roof2b" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1250, -230)
+size = Vector2(330, 334)
+look = "pipe"
+ceiling = true
+
+[node name="PoolFloor" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1010, 364)
+size = Vector2(180, 116)
+look = "pipe"
+
+[node name="Pool" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(1010, 313)
+width = 180.0
+depth = 56.0
+toxic = true
+deep = true
+glow_power = 0.95
+
+[node name="Walkway" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1066, 282)
+size = Vector2(74, 6)
+look = "iron"
+one_way = true
+
+[node name="Floor2" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1190, 300)
+size = Vector2(1040, 180)
+look = "pipe"
+
+[node name="HintPool" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(980, 196)
+text = "DON'T TOUCH WHAT GLOWS GREEN"
+reach = 120.0
+
+[node name="Drum" type="Sprite2D" parent="."]
+position = Vector2(952, 265)
+z_index = -4
+texture = ExtResource("pipe_drum_t")
+centered = false
+
+[node name="Drum2" type="Sprite2D" parent="."]
+position = Vector2(1206, 266)
+z_index = -4
+texture = ExtResource("pipe_drum_t")
+centered = false
+
+[node name="Watchers2" type="Node2D" parent="."]
+script = ExtResource("watchers")
+position = Vector2(840, 140)
+size = Vector2(380, 90)
+pairs = 6
+random_seed = 9
+
+[node name="Drips2" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(860, 190)
+width = 700.0
+count = 8
+random_seed = 5
+
+[node name="Cable5" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(1236, 123)
+length = 64.0
+
+[node name="HintAbove" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(1320, 176)
+text = "{upkey} + {open}  HOLDS IT OVERHEAD"
+reach = 75.0
+
+[node name="GrownCrab" type="CharacterBody2D" parent="."]
+script = ExtResource("grown_crab")
+position = Vector2(1424, 104)
+roam = 34.0
+
+[node name="Lamp2" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(1512, 116)
+broken = true
+radius = 100.0
+power = 0.7
+
+[node name="Gas" type="Node2D" parent="."]
+script = ExtResource("gas")
+position = Vector2(1628, 262)
+size = Vector2(120, 58)
+puffs = 16
+
+[node name="Drum3" type="Sprite2D" parent="."]
+position = Vector2(1600, 265)
+z_index = -4
+texture = ExtResource("pipe_drum_t")
+centered = false
+
+[node name="Drum4" type="Sprite2D" parent="."]
+position = Vector2(1640, 266)
+z_index = -4
+texture = ExtResource("pipe_drum_t")
+centered = false
+
+[node name="HintGas" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(1560, 190)
+text = "A BLOOM BLOWS POISON AWAY"
+reach = 80.0
+
+[node name="Alcove" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1580, 18)
+size = Vector2(120, 86)
+look = "pipe"
+ceiling = true
+
+[node name="AlcoveRoof" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1580, -230)
+size = Vector2(120, 178)
+look = "pipe"
+ceiling = true
+
+[node name="Roof3a" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1700, -230)
+size = Vector2(325, 190)
+look = "pipe"
+ceiling = true
+
+[node name="Roof3b" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2135, -230)
+size = Vector2(365, 190)
+look = "pipe"
+ceiling = true
+
+[node name="Vent" type="Node2D" parent="."]
+script = ExtResource("prop")
+position = Vector2(1746, 300)
+kind = "vent"
+
+[node name="Steam" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(1716, -30)
+size = Vector2(80, 330)
+wind = Vector2(0, -275)
+fade_at_end = 0.12
+
+[node name="Glowworm4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1600, 2)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1616, -8)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1640, 0)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Note2" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(1668, 18)
+text = "Counted the ducks again from the hatch.
+Forty-one going out over the ridge.
+There were forty-two last week.
+
+Nobody upstairs wants to hear it."
+signed_by = "- J."
+
+[node name="Block" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1880, 256)
+size = Vector2(64, 44)
+look = "pipe"
+
+[node name="Walkway2" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1968, 214)
+size = Vector2(56, 6)
+look = "iron"
+one_way = true
+
+[node name="GrateBelly" type="Node2D" parent="."]
+script = ExtResource("grate")
+position = Vector2(2080, -40)
+color = Color(0.839, 0.918, 0.549, 1)
+width = 110.0
+drop = 340.0
+lean = -14.0
+shaft = 130.0
+falling = "slime"
+sound = "above_belly"
+volume = 1.0
+note = 1
+
+[node name="BellyDoor" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(2072, 300)
+text = "IT WON'T MOVE YET"
+reach = Vector2(16, 26)
+
+[node name="StreamB" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(1700, 297)
+width = 530.0
+flow = 24.0
+tint = Color(0.071, 0.125, 0.059, 1)
+shine_color = Color(0.784, 0.863, 0.604, 1)
+
+[node name="Watchers3" type="Node2D" parent="."]
+script = ExtResource("watchers")
+position = Vector2(1720, 60)
+size = Vector2(260, 170)
+pairs = 5
+random_seed = 21
+
+[node name="BasinFloor" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2230, 352)
+size = Vector2(120, 128)
+look = "pipe"
+
+[node name="Basin" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(2230, 308)
+width = 120.0
+depth = 50.0
+toxic = true
+deep = true
+glow_power = 0.9
+
+[node name="ToxicFall" type="Node2D" parent="."]
+script = ExtResource("pour")
+position = Vector2(2290, 96)
+width = 26.0
+drop = 212.0
+toxic = true
+volume = -11.0
+
+[node name="Walkway3" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2214, 258)
+size = Vector2(40, 6)
+look = "iron"
+one_way = true
+
+[node name="Walkway4" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2326, 258)
+size = Vector2(40, 6)
+look = "iron"
+one_way = true
+
+[node name="Floor3" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2350, 300)
+size = Vector2(520, 180)
+look = "pipe"
+
+[node name="HintQuiet" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(2392, 190)
+text = "WALK BEHIND {open}  AND NOTHING HEARS YOU"
+reach = 70.0
+
+[node name="WinglessWasp" type="CharacterBody2D" parent="."]
+script = ExtResource("wingless_wasp")
+position = Vector2(2452, 300)
+roam = 24.0
+sight = 110.0
+
+[node name="WinglessWasp2" type="CharacterBody2D" parent="."]
+script = ExtResource("wingless_wasp")
+position = Vector2(2486, 300)
+roam = 24.0
+sight = 110.0
+
+[node name="WinglessWasp3" type="CharacterBody2D" parent="."]
+script = ExtResource("wingless_wasp")
+position = Vector2(2520, 300)
+roam = 24.0
+sight = 110.0
+
+[node name="Slab3" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2500, 100)
+size = Vector2(370, 50)
+look = "pipe"
+ceiling = true
+
+[node name="Roof3c" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2500, -230)
+size = Vector2(370, 274)
+look = "pipe"
+ceiling = true
+
+[node name="Cable6" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2560, 149)
+length = 84.0
+
+[node name="Cable7" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2592, 149)
+length = 104.0
+
+[node name="Cable8" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2668, 149)
+length = 92.0
+
+[node name="Cable9" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2696, 149)
+length = 70.0
+
+[node name="Cable10" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2778, 149)
+length = 100.0
+
+[node name="Cable11" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2806, 149)
+length = 82.0
+
+[node name="BlackLeech" type="CharacterBody2D" parent="."]
+script = ExtResource("black_leech")
+position = Vector2(2630, 149)
+length = 98.0
+
+[node name="BlackLeech2" type="CharacterBody2D" parent="."]
+script = ExtResource("black_leech")
+position = Vector2(2738, 149)
+length = 94.0
+
+[node name="Drips3" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(2500, 200)
+width = 360.0
+count = 4
+random_seed = 8
+
+[node name="ChannelFloor" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2870, 436)
+size = Vector2(1700, 64)
+look = "pipe"
+
+[node name="Slab4" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2870, 100)
+size = Vector2(1700, 22)
+look = "pipe"
+ceiling = true
+
+[node name="Roof4" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(2870, -230)
+size = Vector2(1770, 274)
+look = "pipe"
+ceiling = true
+
+[node name="Channel" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(2870, 307)
+width = 1706.0
+depth = 132.0
+flow = 74.0
+toxic = true
+deep = true
+glow_power = 0.62
+
+[node name="HintBoat" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(2836, 190)
+text = "ON THE WATER, HOLD  {down} + {open}"
+reach = 90.0
+
+[node name="Walkway5" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(3250, 290)
+size = Vector2(56, 6)
+look = "iron"
+one_way = true
+
+[node name="Walkway6" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(3700, 290)
+size = Vector2(56, 6)
+look = "iron"
+one_way = true
+
+[node name="Walkway7" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4110, 290)
+size = Vector2(56, 6)
+look = "iron"
+one_way = true
+
+[node name="Watchers4" type="Node2D" parent="."]
+script = ExtResource("watchers")
+position = Vector2(3010, 136)
+size = Vector2(1000, 130)
+pairs = 34
+random_seed = 77
+
+[node name="Alarm" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(3120, 130)
+alarm = true
+radius = 120.0
+
+[node name="Alarm2" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(3420, 130)
+alarm = true
+radius = 120.0
+
+[node name="Alarm3" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(3720, 130)
+alarm = true
+radius = 120.0
+
+[node name="Alarm4" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(4020, 130)
+alarm = true
+radius = 120.0
+
+[node name="Alarm5" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(4320, 130)
+alarm = true
+radius = 120.0
+
+[node name="Cable12" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(2960, 121)
+length = 52.0
+
+[node name="Cable13" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(3180, 121)
+length = 74.0
+
+[node name="Cable14" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(3360, 121)
+length = 46.0
+
+[node name="Cable15" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(3555, 121)
+length = 80.0
+
+[node name="Cable16" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(3880, 121)
+length = 58.0
+
+[node name="Cable17" type="Node2D" parent="."]
+script = ExtResource("cable")
+position = Vector2(4240, 121)
+length = 70.0
+
+[node name="Fall2" type="Node2D" parent="."]
+script = ExtResource("pour")
+position = Vector2(3500, 176)
+width = 16.0
+drop = 131.0
+volume = -15.0
+
+[node name="Drips4" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(2900, 220)
+width = 1600.0
+count = 15
+random_seed = 13
+
+[node name="Flush" type="Node2D" parent="."]
+script = ExtResource("flush")
+position = Vector2(3070, 130)
+water = NodePath("../Channel")
+from_x = 2790.0
+to_x = 4650.0
+
+[node name="Glowworm7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4390, 80)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm8" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4376, 72)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm9" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3890, 84)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm10" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3876, 76)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm11" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3260, 80)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Glowworm12" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(3246, 74)
+kind = "glowworm"
+regrow = 60.0
+
+[node name="Lamp3" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(4460, 54)
+radius = 110.0
+power = 0.6
+
+[node name="Lamp4" type="Node2D" parent="."]
+script = ExtResource("work_light")
+position = Vector2(3560, 54)
+broken = true
+radius = 110.0
+power = 0.7
+
+[node name="WinglessWasp4" type="CharacterBody2D" parent="."]
+script = ExtResource("wingless_wasp")
+position = Vector2(3060, 100)
+roam = 50.0
+sight = 120.0
+
+[node name="WinglessWasp5" type="CharacterBody2D" parent="."]
+script = ExtResource("wingless_wasp")
+position = Vector2(3100, 100)
+roam = 50.0
+sight = 120.0
+
+[node name="Note3" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(3640, 100)
+text = "If you hear it, get off the floor.
+If you can't, get on something that floats.
+
+They never told the new ones.
+So I'm telling you."
+signed_by = "- J."
+
+[node name="Drips5" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(2520, 80)
+width = 2000.0
+count = 8
+random_seed = 31
+
+[node name="Floor5" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4570, 300)
+size = Vector2(830, 180)
+look = "pipe"
+
+[node name="Roof5a" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4640, -230)
+size = Vector2(114, 274)
+look = "pipe"
+ceiling = true
+
+[node name="Roof5b" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4846, -230)
+size = Vector2(554, 274)
+look = "pipe"
+ceiling = true
+
+[node name="Walkway8" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4602, 258)
+size = Vector2(50, 6)
+look = "iron"
+one_way = true
+
+[node name="Walkway9" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4624, 216)
+size = Vector2(50, 6)
+look = "iron"
+one_way = true
+
+[node name="Walkway10" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4600, 176)
+size = Vector2(50, 6)
+look = "iron"
+one_way = true
+
+[node name="WalkwayTop" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(4586, 137)
+size = Vector2(50, 6)
+look = "iron"
+one_way = true
+
+[node name="StreamC" type="Node2D" parent="."]
+script = ExtResource("sewer")
+position = Vector2(4576, 297)
+width = 824.0
+flow = 16.0
+tint = Color(0.055, 0.165, 0.22, 1)
+shine_color = Color(0.824, 0.945, 0.957, 1)
+glow = Color(0.31, 0.714, 0.847, 1)
+glow_power = 0.22
+
+[node name="GrateOldDark" type="Node2D" parent="."]
+script = ExtResource("grate")
+position = Vector2(4800, 44)
+color = Color(0.561, 0.816, 0.941, 1)
+drop = 256.0
+lean = -20.0
+shaft = 170.0
+falling = "shimmer"
+note = 2
+volume = -8.0
+
+[node name="Glowworm13" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4700, 150)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Glowworm14" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4714, 140)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Glowworm15" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4930, 120)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Glowworm16" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4944, 132)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="Glowworm17" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(4925, 140)
+kind = "glowworm"
+regrow = 40.0
+
+[node name="SeaMouth" type="Node2D" parent="."]
+script = ExtResource("sea_mouth")
+position = Vector2(5230, 186)
+
+[node name="SeaGate" type="StaticBody2D" parent="."]
+script = ExtResource("pipe_gate")
+position = Vector2(5360, 300)
+width = 20.0
+height = 10.0
+
+[node name="SeaDoor" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(5230, 300)
+text = "TOO HEAVY FOR YOU"
+reach = Vector2(60, 26)
+
+[node name="RightEnd" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(5340, -230)
+size = Vector2(120, 710)
+look = "pipe"
+
+[node name="Drips6" type="Node2D" parent="."]
+script = ExtResource("drips")
+position = Vector2(4660, 150)
+width = 520.0
+count = 6
+random_seed = 41
+
+[node name="Duckling" parent="." instance=ExtResource("duckling_s")]
+position = Vector2(240, -96)
+
+[node name="Fx" type="Node2D" parent="."]
+script = ExtResource("fx")
+
+[node name="Foreground" type="Node2D" parent="."]
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+
+[node name="Post" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Rect" type="ColorRect" parent="Post"]
+material = SubResource("postmat")
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("hud")
+
+[node name="View" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+volume_db = -11.0

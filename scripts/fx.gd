@@ -15,7 +15,23 @@ var _shapes: Array[Dictionary] = []
 func _ready() -> void:
 	Game.fx = self
 	add_to_group("airy")
+	add_to_group("lights")
 	z_index = 20
+
+
+## In the dark, every blow lights up what is around it.
+func shine(on: Node2D, seen: Rect2) -> void:
+	for s in _shapes:
+		if s.k in ["plume", "gale", "bubble", "stab"] or s.get("wait", 0.0) > 0.0 or not seen.has_point(s.p):
+			continue
+		var f: float = s.t / s.life
+		var wide: float = maxf(26.0, s.r * 1.7) if s.k != "lance" else maxf(26.0, s.p.distance_to(s.q) * 1.6)
+		Dark.glow(on, s.p, wide, s.get("c", Color("#ffe2ac")), 0.55 * f)
+	for b in _bits:
+		if b.k == "spark" and seen.has_point(b.p):
+			Dark.glow(on, b.p, 9.0, b.c, 0.8 * b.t / b.life)
+		elif b.k == "mote" and seen.has_point(b.p):
+			Dark.glow(on, b.p, 7.0, b.c, 0.7 * b.t / b.life)
 
 
 func on_burst(center: Vector2, radius: float, power: float, dir: Vector2) -> void:
@@ -50,6 +66,18 @@ func drops(at: Vector2, count: int, power: float) -> void:
 		_add("drop", at + Vector2(randf_range(-5, 5), 0),
 				Vector2(randf_range(-55, 55), randf_range(-150, -50)) * power,
 				randf_range(0.35, 0.7), 1.0, Color("#d8efe2"), 0.4, 520.0)
+
+
+## A bubble that swells on the surface of something foul, then pops.
+func bubble(at: Vector2, color: Color) -> void:
+	_shapes.append({"k": "bubble", "p": at, "a": 0.0, "r": randf_range(1.6, 4.2), "t": 0.8, "life": 0.8, "w": 1.0, "c": color})
+
+
+## Motes of poison that rise off something.
+func fumes(at: Vector2, count: int, color := Color("#b6e04a")) -> void:
+	for i in count:
+		_add("mote", at + Vector2(randf_range(-7, 7), randf_range(-9, 3)), Vector2(randf_range(-12, 12), randf_range(-34, -12)),
+				randf_range(0.5, 1.1), 1.0, color, 1.2, -16.0)
 
 
 func feathers(at: Vector2, push: Vector2, count: int, color := Color("#a4bcc2")) -> void:
@@ -209,6 +237,8 @@ func _draw() -> void:
 				draw_line(p - d * 0.4 + Vector2(0, 1), p + d * 0.5 + Vector2(0, 1), c.darkened(0.25), 1.0)
 			"streak", "spark":
 				draw_line(p, p - b.v * 0.03, Color(b.c, minf(1.0, f * 2.0)), 1.0)
+			"mote":
+				draw_rect(Rect2(p, Vector2.ONE * (2.0 if f > 0.6 else 1.0)), Color(b.c, minf(1.0, f * 2.0)))
 			"drop":
 				draw_rect(Rect2(p, Vector2(1, 2)), Color(b.c, minf(1.0, f * 2.0)))
 			"scrap":
@@ -325,6 +355,14 @@ func _draw_shape(s: Dictionary) -> void:
 		"close":
 			_crescent(s.p, s.r * f + 6.0, 0, PI, s.w * (1.2 - f), hot)
 			_crescent(s.p, s.r * f + 6.0, PI, TAU, s.w * (1.2 - f), hot)
+		"bubble":
+			if f > 0.14:
+				var r: float = s.r * minf(1.0, (1.0 - f) * 2.4)
+				draw_arc(s.p + Vector2(0, 0.5), r, PI, TAU, 7, Color(s.c, 0.95), 1.0)
+				draw_rect(Rect2((s.p + Vector2(-r * 0.4, -r * 0.7)).round(), Vector2.ONE), Color("#f6ffd8"))
+			else:
+				for k in 3:
+					draw_rect(Rect2((s.p + Vector2((k - 1) * (3.0 + (0.14 - f) * 24.0), -4.0 - (k % 2) * 2.0)).round(), Vector2.ONE), Color(s.c, 0.9))
 		"lance":
 			_blade(s.p.lerp(s.q, (1.0 - f) * 0.45), s.q, s.w * f, Color(s.c, minf(1.0, f * 1.6)))
 			_blade(s.p.lerp(s.q, 0.2 + (1.0 - f) * 0.45), s.q, s.w * f * 0.45, hot)

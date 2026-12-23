@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duck"]
 [ext_resource type="PackedScene" path="res://scenes/heron.tscn" id="heron"]
@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://scripts/prop.gd" id="prop"]
 [ext_resource type="Script" path="res://scripts/tin_crab.gd" id="crab"]
 [ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Texture2D" path="res://art/pipe_mouth.png" id="mouth"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="AudioStream" path="res://audio/wind.wav" id="windsnd"]
 
@@ -28,6 +30,7 @@ size = Vector2(20, 600)
 
 [node name="TestRoom" type="Node2D"]
 script = ExtResource("room")
+place = "THE QUIET MUD"
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")
@@ -126,6 +129,19 @@ script = ExtResource("windz")
 position = Vector2(474, -10)
 size = Vector2(82, 346)
 wind = Vector2(0, -270)
+
+[node name="DrainMouth" type="Sprite2D" parent="."]
+z_index = -5
+position = Vector2(428, 279)
+texture = ExtResource("mouth")
+centered = false
+
+[node name="Drain" type="Node2D" parent="."]
+script = ExtResource("door")
+position = Vector2(460, 336)
+scene = "res://scenes/long_throat.tscn"
+leads_to = "Mud"
+text = "{up}  CLIMB INTO THE DRAIN"
 
 [node name="Greenhouse" type="Node2D" parent="."]
 script = ExtResource("prop")

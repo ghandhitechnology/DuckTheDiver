@@ -22,6 +22,10 @@ var _boss_shown := 0.0
 var _boss_lag := 1.0
 var _boss_hp := 0.0
 var _boss_shake := 0.0
+var _place := ""
+var _place_t := 99.0
+var _black := 0.0
+var _black_goal := 0.0
 var _title := ""
 var _title_sub := ""
 var _title_t := 9.0
@@ -48,7 +52,7 @@ func _input(event: InputEvent) -> void:
 static func keys(text: String) -> String:
 	var map := {
 		"move": ["ARROWS", "STICK"], "jump": ["Z", "A"], "attack": ["X", "X"], "open": ["C", "RT"],
-		"dash": ["SHIFT", "B"], "eat": ["V", "Y"], "up": ["UP", "UP"], "down": ["DOWN", "DOWN"], "restart": ["R", "BACK"],
+		"dash": ["SHIFT", "B"], "eat": ["V", "Y"], "up": ["UP", "UP"], "upkey": ["UP", "UP"], "down": ["DOWN", "DOWN"], "restart": ["R", "BACK"],
 	}
 	for k in map:
 		text = text.replace("{%s}" % k, "[%s]" % map[k][1 if on_pad else 0])
@@ -83,6 +87,18 @@ func title_card(boss: String, line: String) -> void:
 	_title_t = 0.0
 
 
+## The duck's name for a place, letter by letter.
+func place_card(place: String) -> void:
+	_place = place
+	_place_t = -0.9
+
+
+## Fades the whole screen to black (1) or back again (0).
+func fade(goal: float) -> void:
+	_black = 1.0 - goal
+	_black_goal = goal
+
+
 func banner(title: String, sub := "") -> void:
 	_banner = title
 	_banner_sub = sub
@@ -98,6 +114,8 @@ func _process(dt: float) -> void:
 		get_tree().paused = false
 	_banner_t -= real
 	_title_t += real
+	_place_t += real
+	_black = move_toward(_black, _black_goal, real * (2.2 if _black_goal > 0.0 else 1.1))
 	_boss_shake = maxf(0.0, _boss_shake - real * 5.0)
 	_food_pop = maxf(0.0, _food_pop - real * 4.0)
 	_hp_pop = maxf(0.0, _hp_pop - real * 3.0)
@@ -116,12 +134,15 @@ func _draw_view() -> void:
 	var duck := Game.player
 	if duck == null:
 		return
+	for hint: Hint in get_tree().get_nodes_in_group("hints"):
+		if hint.shown > 0.01:
+			label(view, hint.get_global_transform_with_canvas().origin, keys(hint.text), Color(1.0, 0.97, 0.86, hint.shown))
 	if _title_t < 2.9:
 		_draw_title()
 	for i in Duckling.MAX_HP:
 		_egg(Vector2(15 + i * 13, 16), i < duck.hp, _hp_pop if i == duck.hp else 0.0)
 	for i in Duckling.MAX_FOOD:
-		_seed(Vector2(12 + i * 7, 31), i < duck.food, _food_pop if i == duck.food - 1 else 0.0)
+		_seed(Vector2(12 + i * 7, 31), i < duck.food, _food_pop if i == duck.food - 1 else 0.0, duck.sick)
 	# Energy stored in the umbrella.
 	if duck.umbrella.tension > 0:
 		for i in 3:
@@ -135,8 +156,30 @@ func _draw_view() -> void:
 		view.draw_rect(Rect2(0, 96, 640, 46), Color(0.02, 0.07, 0.09, 0.55 * a))
 		label(view, Vector2(320, 119), _banner, Color(1.0, 0.9, 0.65, a), small, 16)
 		label(view, Vector2(320, 133), keys(_banner_sub), Color(0.86, 0.92, 0.88, a))
+	if _place_t > 0.0 and _place_t < 5.2:
+		_draw_place()
 	if _note_open:
 		_draw_note()
+	if _black > 0.0:
+		view.draw_rect(Rect2(0, 0, 640, 360), Color(0.01, 0.015, 0.02, _black))
+
+
+func _draw_place() -> void:
+	const GAP := 5.0
+	var wide := 0.0
+	for ch in _place:
+		wide += small.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + GAP
+	var x := roundf(320.0 - (wide - GAP) / 2.0)
+	var out := 1.0 - smoothstep(4.0, 5.1, _place_t)
+	for i in _place.length():
+		var a := smoothstep(i * 0.07, i * 0.07 + 0.7, _place_t) * out
+		var p := Vector2(x, roundf(118.0 + 5.0 * (1.0 - a)))
+		for o: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:
+			view.draw_string(small, p + o, _place[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.02, 0.05, 0.07, a * 0.8))
+		view.draw_string(small, p, _place[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.95, 0.88, a))
+		x += small.get_string_size(_place[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + GAP
+	var line := (wide * 0.5 + 24.0) * smoothstep(0.5, 1.9, _place_t)
+	view.draw_rect(Rect2(roundf(320.0 - line), 128, roundf(line * 2.0), 1), Color(0.95, 0.95, 0.88, 0.5 * out))
 
 
 func _draw_title() -> void:
@@ -170,9 +213,11 @@ func _egg(p: Vector2, full: bool, pop: float) -> void:
 		view.draw_rect(Rect2(p + Vector2(-6, -8), Vector2(12, 16)), Color(1, 0.4, 0.3, pop))
 
 
-func _seed(p: Vector2, full: bool, pop: float) -> void:
+func _seed(p: Vector2, full: bool, pop: float, sick := 0.0) -> void:
+	if full and sick > 0.0:  # Poison eats them from the last one down.
+		p.y += roundf(sin(_title_t * 30.0 + p.x) * sick)
 	view.draw_rect(Rect2(p + Vector2(-2, -3), Vector2(5, 7)), Color("#0a1a22"))
-	view.draw_rect(Rect2(p + Vector2(-1, -2), Vector2(3, 5)), (Color("#e8b04a") if full else Color("#1d3a42")).lerp(Color.WHITE, pop))
+	view.draw_rect(Rect2(p + Vector2(-1, -2), Vector2(3, 5)), (Color("#e8b04a").lerp(Color("#8fd13c"), sick) if full else Color("#1d3a42")).lerp(Color.WHITE, pop))
 	if full:
 		view.draw_rect(Rect2(p + Vector2(0, -2), Vector2(1, 2)), Color("#fff0b8"))
 
@@ -205,6 +250,10 @@ func _draw_boss() -> void:
 
 
 func _draw_use(duck: Duckling) -> void:
+	if duck.umbrella.seized:
+		var held: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, 16))
+		label(view, held, keys("{dash}  TEAR FREE"), Color("#ffcf7a"))
+		return
 	if room == null or duck.state != Duckling.S.FREE:
 		return
 	if duck.umbrella.flipped:

@@ -14,6 +14,12 @@ var _glow: Texture2D = preload("res://art/glow.png")
 func _ready() -> void:
 	z_index = 3
 	add_to_group("usable")
+	add_to_group("lights")
+
+
+func shine(on: Node2D, seen: Rect2) -> void:
+	if seen.has_point(global_position):
+		Dark.glow(on, global_position + Vector2(0, -6), 38.0, Color("#ffe9b8"), 0.35 if read else 0.75)
 
 
 func use_text() -> String:

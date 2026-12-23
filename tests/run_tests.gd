@@ -46,19 +46,19 @@ func check(what: String, ok: bool, value: Variant = "") -> void:
 	print("  %s  %s  %s" % ["ok  " if ok else "FAIL", what, value])
 
 
-func _fresh() -> void:
+func _fresh(scene := "res://scenes/test_room.tscn") -> void:
 	for a in ACTIONS:
 		Input.action_release(a)
 	if room:
 		room.queue_free()
 		await process_frame
 	game.reset()
-	room = load("res://scenes/test_room.tscn").instantiate()
+	room = load(scene).instantiate()
 	root.add_child(room)
 	current_scene = room
 	duck = room.duck
 	heron = room.heron
-	for m in get_nodes_in_group("mobs"):  # Only the tests about mobs want them around.
+	for m in get_nodes_in_group("mobs") if heron else []:  # Only the tests about mobs want them around.
 		m.free()
 	await wait(0.2)
 
@@ -76,6 +76,17 @@ func tap(action: String, seconds := 0.05) -> void:
 	Input.action_press(action)
 	await wait(seconds)
 	Input.action_release(action)
+
+
+## A real button press, for things that listen for one: doors, notes and nests.
+func press_event(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event.call_deferred(e)
 
 
 func place(x: float, y: float) -> void:
@@ -472,6 +483,240 @@ func test_gust_carries_an_open_umbrella() -> void:
 		top = minf(top, duck.global_position.y)
 	check("the heron's own wind lifts you", top < 215.0, top)
 	check("without turning the umbrella inside out", not duck.umbrella.flipped)
+
+
+# --------------------------------------------------------------------------- The Long Throat
+
+func enter_pipe(x: float, y: float, keep_mobs := false) -> void:
+	await _fresh("res://scenes/long_throat.tscn")
+	if not keep_mobs:
+		for m in get_nodes_in_group("mobs"):
+			m.free()
+	place(x, y)
+	duck.food = 6
+	await wait(0.1)
+
+
+func test_pipe_drain_leads_there_and_back() -> void:
+	no_heron()
+	place(460, 336)
+	duck.hp = 3
+	duck.food = 7
+	duck.knows_long_thrust = true
+	await wait(0.2)
+	press_event("aim_up")
+	for i in 900:
+		await process_frame
+		if current_scene and current_scene.name == "LongThroat":
+			break
+	check("the drain leads into the pipe", current_scene.name == "LongThroat", current_scene.name)
+	room = current_scene
+	duck = room.duck
+	await wait(0.3)
+	check("your health, food and moves come along", duck.hp == 3 and duck.food == 7 and duck.knows_long_thrust, [duck.hp, duck.food])
+	check("you fall in from above", duck.global_position.y < 100.0, duck.global_position)
+	await wait(3.0)
+	check("and land under the grate", duck.on_floor and absf(duck.global_position.y - 300.0) < 2.0, duck.global_position)
+	press_event("aim_up")
+	for i in 900:
+		await process_frame
+		if current_scene and current_scene.name == "TestRoom":
+			break
+	check("and you can climb back out", current_scene.name == "TestRoom", current_scene.name)
+	room = current_scene
+	duck = room.duck
+	await wait(0.4)
+	check("coming out at the drain", absf(duck.global_position.x - 460.0) < 8.0, duck.global_position)
+
+
+func test_pipe_poison_eats_food_then_eggs() -> void:
+	await enter_pipe(1040, 318)
+	await wait(1.6)
+	check("it eats your food first", duck.food < 6 and duck.hp == 5, [duck.food, duck.hp])
+	duck.food = 0
+	await wait(1.6)
+	check("then it costs eggs", duck.hp < 5, duck.hp)
+	check("the duck floats in it", duck.afloat and duck.global_position.y < 330.0, duck.global_position.y)
+
+
+func test_pipe_pools_can_be_escaped() -> void:
+	for x: float in [1100.0, 2290.0]:
+		for way: String in ["move_left", "move_right"]:
+			await enter_pipe(x, 318)
+			Input.action_press(way)
+			for i in 9:
+				await tap("jump", 0.25)
+				await wait(0.3)
+			Input.action_release(way)
+			check("you can climb out of the pool at %d by %s" % [x, way], not duck.afloat and duck.global_position.y < 302.0 and duck.hp > 0, duck.global_position)
+
+
+func test_pipe_umbrella_is_a_boat() -> void:
+	await enter_pipe(2930, 280)
+	get_first_node_in_group("flush").free()
+	Input.action_press("aim_down")
+	Input.action_press("umbrella")
+	await wait(0.8)
+	Input.action_release("aim_down")
+	check("the open umbrella floats upside down", duck.boating, duck.umbrella.angle)
+	var was: float = duck.global_position.x
+	var food: int = duck.food
+	await wait(3.0)
+	check("the current carries it along", duck.global_position.x > was + 150.0, duck.global_position.x - was)
+	check("and the poison can't touch you", duck.food == food and duck.hp == 5, [duck.food, duck.hp])
+	Input.action_press("jump")
+	await wait(0.2)
+	check("you can jump out of it", not duck.boating and duck.global_position.y < 285.0, duck.global_position.y)
+
+
+func test_pipe_bloom_clears_gas() -> void:
+	await enter_pipe(1628, 299)
+	var gas: Node2D = room.get_node("Gas")
+	var before: float = gas.thickness(duck.center())
+	await tap("umbrella", 0.35)
+	var after: float = gas.thickness(duck.center())
+	check("a bloom blows poison gas away", before > 0.4 and after < before * 0.4, [before, after])
+
+
+func test_pipe_crab_drops() -> void:
+	await enter_pipe(1300, 299, true)
+	var crab: Node2D = room.get_node("GrownCrab")
+	crab._wait = 0.0
+	for i in 500:
+		await physics_frame
+		place(crab.global_position.x, 299)
+		if crab.mood == crab.M.LANDED:
+			break
+	check("a crab lands on whoever walks under it", duck.hp == 4, duck.hp)
+	await enter_pipe(1300, 299, true)
+	crab = room.get_node("GrownCrab")
+	crab._wait = 0.0
+	Input.action_press("aim_up")
+	Input.action_press("umbrella")
+	for i in 500:
+		await physics_frame
+		if crab.mood < crab.M.DROP:
+			place(crab.global_position.x, 299)
+		if crab.mood in [crab.M.LANDED, crab.M.ON_BACK]:
+			break
+	check("an umbrella overhead throws it on its back", crab.mood == crab.M.ON_BACK and duck.hp == 5, [crab.mood, duck.hp])
+
+
+func test_pipe_crab_stays_out_of_the_light() -> void:
+	await enter_pipe(240, 299, true)
+	var crab: Node2D = room.get_node("GrownCrab")
+	crab.global_position = Vector2(420, 299)
+	crab.middle = Vector2(0, -8)
+	crab.go(crab.M.CRAWL)
+	var nearest := 999.0
+	for i in 900:
+		await physics_frame
+		nearest = minf(nearest, crab.global_position.x - duck.global_position.x)
+	check("the light under a grate is safe", duck.hp == 5 and nearest > 50.0, nearest)
+
+
+func test_pipe_wasps_hunt_by_ear() -> void:
+	await enter_pipe(2395, 299, true)
+	var wasps := get_nodes_in_group("ears").filter(func(w): return w.global_position.y > 200.0)
+	await wait(0.5)
+	Input.action_press("umbrella")
+	await wait(0.4)
+	for w in wasps:
+		w._heard = 0.0
+	Input.action_press("move_right")
+	await wait(0.35)
+	check("nothing hears you behind an open umbrella", wasps.all(func(w): return w._heard <= 0.0), wasps.map(func(w): return snappedf(w._heard, 0.1)))
+	Input.action_release("umbrella")
+	await wait(0.4)
+	check("running wakes them", wasps.any(func(w): return w._heard > 0.0), wasps.map(func(w): return snappedf(w._heard, 0.1)))
+
+
+func test_pipe_leech_grabs_and_lets_go() -> void:
+	await enter_pipe(2630, 299, true)
+	for w in get_nodes_in_group("ears"):
+		w.free()
+	var leech: Node2D = room.get_node("BlackLeech")
+	for i in 400:
+		await physics_frame
+		if leech.mood == leech.M.DRINK:
+			break
+	check("it grabs the umbrella", leech.mood == leech.M.DRINK, leech.mood)
+	await tap("umbrella", 0.3)
+	check("and holds it shut", duck.umbrella.open < 0.2, duck.umbrella.open)
+	await wait(1.4)
+	check("and drinks your food", duck.food < 6, duck.food)
+	check("and hoists you off the ground", not duck.is_on_floor(), duck.global_position.y)
+	await tap("dash")
+	await wait(0.2)
+	check("a dash tears you free", not duck.umbrella.seized and leech.mood == leech.M.LIMP, leech.mood)
+	await tap("umbrella", 0.3)
+	check("and the umbrella works again", duck.umbrella.open > 0.4, duck.umbrella.open)
+	await enter_pipe(2600, 299, true)
+	leech = room.get_node("BlackLeech")
+	Input.action_press("umbrella")
+	await wait(0.3)
+	place(2630, 299)
+	await wait(1.6)
+	check("it can't grip an open umbrella", not duck.umbrella.seized and duck.food == 6, [leech.mood, duck.food])
+
+
+func test_pipe_flush_carries_you_out() -> void:
+	for boat: bool in [true, false]:
+		await enter_pipe(3080, 300)
+		duck.food = 10
+		if boat:
+			Input.action_press("umbrella")
+			Input.action_press("aim_down")
+		var flush: Node2D = room.get_node("Flush")
+		var ran_once := false
+		for i in 200:
+			await wait(0.1)
+			if not boat:
+				duck.food = 10  # Only the wave itself matters here.
+			ran_once = ran_once or flush.running()
+			if ran_once and not flush.running():
+				break
+		await wait(0.5)
+		check("the wave carries %s to the far side" % ["a boat" if boat else "a swimmer"], ran_once and duck.global_position.x > 4480.0, duck.global_position)
+		check("and costs %s" % ["nothing" if boat else "one egg"], duck.hp == (5 if boat else 4), duck.hp)
+		check("and then it is quiet again", not game.siren and room.get_node("Channel").surge == 0.0, room.get_node("Channel").surge)
+
+
+func test_pipe_grates_are_checkpoints() -> void:
+	await enter_pipe(2060, 299)
+	await wait(0.3)
+	place(1100, 318)
+	duck.food = 0
+	duck.hp = 1
+	await wait(1.4)
+	check("poison can kill", duck.hp <= 0 or duck.global_position.x > 1900.0, duck.hp)
+	await wait(2.6)
+	check("you wake up under the last grate", duck.hp == 5 and absf(duck.global_position.x - 2060.0) < 12.0, duck.global_position)
+
+
+func test_pipe_random_buttons_never_break_it() -> void:
+	var lost := 0
+	var broken := 0
+	for start: Vector2 in [Vector2(700, 299), Vector2(2200, 299), Vector2(3300, 280), Vector2(4700, 299)]:
+		await enter_pipe(start.x, start.y, true)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(start.x)
+		for i in 1500:
+			if rng.randf() < 0.09:
+				var a: String = ACTIONS[rng.randi() % ACTIONS.size()]
+				if Input.is_action_pressed(a):
+					Input.action_release(a)
+				else:
+					Input.action_press(a)
+			await physics_frame
+			paused = false
+			var p: Vector2 = duck.global_position
+			if not p.is_finite() or not is_finite(duck.umbrella.angle):
+				broken += 1
+			if p.x < 100.0 or p.x > 5345.0 or p.y > 470.0 or p.y < -230.0:
+				lost += 1
+	check("the numbers stay sane in the pipe", broken == 0, broken)
+	check("the duck never leaves the pipe", lost == 0, lost)
 
 
 # --------------------------------------------------------------------------- touching animals

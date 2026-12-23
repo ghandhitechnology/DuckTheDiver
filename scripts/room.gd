@@ -1,7 +1,11 @@
 class_name Room
 extends Node2D
-## The test room: camera, foreground, arena rules, notes, sleeping and restarting.
+## Any room: camera, foreground, notes, sleeping and restarting. A room with a boss in it also
+## gets arena rules and weather.
 
+## The duck's own name for this place, shown the first time it gets here.
+@export var place := ""
+@export var look_up := 46.0  ## How far above the duck the middle of the picture sits.
 @export var bounds := Rect2(0, -150, 1640, 510)
 @export var arena := Rect2(930, -150, 640, 510)
 
@@ -21,13 +25,13 @@ var _storm := 0.0  ## 0 is the calm evening. A boss at half health brings it to 
 var _golden := 0.0  ## Seconds left of golden feathers falling after a win.
 
 @onready var duck: Duckling = $Duckling
-@onready var heron: Heron = $Heron
+@onready var heron: Heron = get_node_or_null("Heron")
 @onready var camera: Camera2D = $Camera
-@onready var backdrop: Backdrop = $Backdrop
+@onready var backdrop: Node2D = $Backdrop
 @onready var front: Node2D = $Foreground
 @onready var hud: Hud = $Hud
 @onready var post: ColorRect = $Post/Rect
-@onready var wall_shape: CollisionShape2D = $ArenaWall/Shape
+@onready var wall_shape: CollisionShape2D = get_node_or_null("ArenaWall/Shape")
 @onready var music: AudioStreamPlayer = $Wind
 
 
@@ -36,12 +40,15 @@ func _ready() -> void:
 	hud.room = self
 	front.z_index = 60
 	front.draw.connect(_draw_front)
+	Game.echo(0.0)
+	Game.settle_in(place)
 	_cam = _wanted()
 	camera.position = _cam
-	heron.woke.connect(_on_woke)
-	heron.beaten.connect(_on_beaten)
+	if heron:
+		heron.woke.connect(_on_woke)
+		heron.beaten.connect(_on_beaten)
+		wall_shape.set_deferred("disabled", true)
 	duck.learned.connect(func(what: String): hud.banner("YOU LEARNED: " + what, "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER"))
-	wall_shape.set_deferred("disabled", true)
 	for i in 46:
 		_motes.append({"p": Vector2(randf() * 640, randf() * 360), "d": randf_range(0.5, 1.5), "w": randf() * 9.0})
 	if not Game.muted:
@@ -77,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _wanted() -> Vector2:
-	var goal := duck.global_position + Vector2(_look, -46)
+	var goal := duck.global_position + Vector2(_look, -look_up)
 	if _locked:
 		# Keep both of them in view.
 		var middle := (duck.global_position.x + heron.global_position.x) * 0.5 if heron.active() else duck.global_position.x
@@ -113,7 +120,7 @@ func _process(dt: float) -> void:
 
 ## Half beaten, a boss drags a storm in with it: dark sky, driving rain and a howling wind.
 func _weather(dt: float) -> void:
-	var goal := heron.storm()
+	var goal := heron.storm() if heron else 0.0
 	_storm = move_toward(_storm, goal, dt * (1.6 if goal > _storm else 0.45))
 	music.volume_db = lerpf(-20.0, -10.0, _storm)
 	music.pitch_scale = 1.0 + 0.35 * _storm
@@ -163,7 +170,7 @@ func _on_pixels() -> Vector2:
 func _back_to_nest() -> void:
 	duck.revive()
 	hud.banner("YOU WAKE UP HUNGRY", "TODAY'S FOOD IS GONE")
-	if heron.active():
+	if heron and heron.active():
 		_locked = false
 		wall_shape.set_deferred("disabled", true)
 		heron.queue_free()

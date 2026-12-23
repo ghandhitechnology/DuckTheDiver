@@ -8,6 +8,14 @@ var fx: Fx
 var trauma := 0.0
 var muted := false
 
+## What the duck carries from one room into the next.
+var _carry := {}
+var _arriving := ""
+var _travelling := false
+var time := 0.0  ## Seconds of game time. Slows down with everything else.
+var siren := false  ## The factory is about to flush its waste.
+var _seen := {}  ## Places whose names have been shown.
+
 ## Seconds left of an impact frame: the picture turns into two flat colours for an instant.
 var impact_left := 0.0
 
@@ -24,6 +32,9 @@ var _slow_for := 0.0
 var _slow_scale := 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
+var _far: Array[AudioStreamPlayer2D] = []  ## Voices that come from a place in the world.
+var _next_far := 0
+var _reverb := AudioEffectReverb.new()
 var _sounds := {}
 
 
@@ -33,13 +44,26 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = _steps
 	# Keeps several loud hits at once from distorting.
 	AudioServer.set_bus_volume_db(0, -4.0)
+	AudioServer.add_bus_effect(0, _reverb)
+	echo(0.0)
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -1.0
 	AudioServer.add_bus_effect(0, limiter)
+	for i in 12:
+		var p := AudioStreamPlayer2D.new()
+		p.max_distance = 700.0
+		p.attenuation = 1.6
+		p.panning_strength = 1.6
+		add_child(p)
+		_far.append(p)
 	for i in 14:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
 		_voices.append(v)
+
+
+func _physics_process(delta: float) -> void:
+	time += delta
 
 
 func _process(delta: float) -> void:
@@ -109,6 +133,7 @@ func reset() -> void:
 	_slow_left = 0.0
 	trauma = 0.0
 	impact_left = 0.0
+	siren = false
 	kick = Vector2.ZERO
 	Engine.time_scale = 1.0
 
@@ -138,6 +163,87 @@ func sfx(sound: String, volume_db := 0.0, wobble := 0.06, pitch := 1.0) -> void:
 	v.volume_db = volume_db - 6.0
 	v.pitch_scale = pitch * randf_range(1.0 - wobble, 1.0 + wobble)
 	v.play()
+
+
+## A sound with a place in the world. It is quieter far away and comes from its own side.
+func sfx_at(sound: String, at: Vector2, volume_db := 0.0, wobble := 0.06, pitch := 1.0) -> void:
+	if muted:
+		return
+	if not _sounds.has(sound):
+		_sounds[sound] = load(SOUND_DIR + sound + ".wav")
+	var p := _far[_next_far]
+	_next_far = (_next_far + 1) % _far.size()
+	p.stream = _sounds[sound]
+	p.global_position = at
+	p.volume_db = volume_db - 6.0
+	p.pitch_scale = pitch * randf_range(1.0 - wobble, 1.0 + wobble)
+	p.play()
+
+
+## A sound that repeats without a gap.
+func loop(sound: String) -> AudioStreamWAV:
+	var s: AudioStreamWAV = load(SOUND_DIR + sound + ".wav").duplicate()
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = int(s.get_length() * s.mix_rate)
+	return s
+
+
+## How much every sound echoes, from 0 outdoors to about 0.4 in a huge pipe.
+func echo(wet: float, size := 0.85) -> void:
+	_reverb.wet = wet
+	_reverb.dry = 1.0 - wet * 0.35
+	_reverb.room_size = size
+	_reverb.damping = 0.45
+	_reverb.hipass = 0.12
+	_reverb.predelay_msec = 55.0
+	AudioServer.set_bus_effect_enabled(0, 0, wet > 0.0)
+
+
+## Tells everything with ears that something made a sound, and how far away it can be heard.
+func noise(at: Vector2, reach: float) -> void:
+	get_tree().call_group("ears", "heard", at, reach)
+
+
+## True where the light is strong enough that things from the dark stay away.
+func is_lit(point: Vector2) -> bool:
+	for source in get_tree().get_nodes_in_group("safe_light"):
+		if source.covers(point):
+			return true
+	return false
+
+
+# --------------------------------------------------------------------------- from room to room
+
+## Fades out and comes out of the door with that name in another room.
+func travel(scene: String, door: String) -> void:
+	if _travelling:
+		return
+	_travelling = true
+	_carry = {"hp": player.hp, "food": player.food, "knows_long_thrust": player.knows_long_thrust}
+	_arriving = door
+	get_tree().paused = true
+	get_tree().call_group("hud", "fade", 1.0)
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	reset()
+	get_tree().paused = false
+	_travelling = false
+	get_tree().change_scene_to_file(scene)
+
+
+## Every room calls this once it is ready.
+func settle_in(place: String) -> void:
+	if not _carry.is_empty():
+		for key: String in _carry:
+			player.set(key, _carry[key])
+		_carry = {}
+		for door in get_tree().get_nodes_in_group("doors"):
+			if String(door.name) == _arriving:
+				door.welcome(player)
+				player.respawn_at = player.global_position
+		get_tree().call_group("hud", "fade", 0.0)
+	if place != "" and not _seen.has(place):
+		_seen[place] = true
+		get_tree().call_group("hud", "place_card", place)
 
 
 ## Shortest distance from a point to a line segment.

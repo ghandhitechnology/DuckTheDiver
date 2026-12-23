@@ -13,6 +13,13 @@ func _ready() -> void:
 	top_level = true
 	z_as_relative = false
 	z_index = 7
+	add_to_group("lights")
+
+
+func shine(on: Node2D, _seen: Rect2) -> void:
+	for i in range(0, _cuts.size(), 3):
+		var c := _cuts[i]
+		Dark.glow(on, c.b, 34.0, Color("#ffdf9e"), 0.4 * c.t / c.life)
 
 
 ## Adds the umbrella's position this step. heat from 0 to 1 makes the ribbon last longer.

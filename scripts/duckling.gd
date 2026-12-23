@@ -57,6 +57,10 @@ const LINK := 0.58  ## How much of a swing must play before the next one may sta
 const ARM := 21.0  ## Attacks stop this far from what they hit.
 const TOUCH_GRACE := 0.05  ## Brushing past an animal for less than this does nothing.
 
+const SWIM := 62.0
+const FLOAT_DEPTH := 7.0  ## How deep a floating duck sits.
+const BOAT_DEPTH := -6.0
+
 const FLOAT_TIME := 1.1  ## Seconds of slow falling that air attacks can spend per jump.
 
 @export var spawn_facing := 1
@@ -115,8 +119,17 @@ var _safe := 0.0  ## Seconds in which touching an animal does nothing, after bou
 var _touch_for := 0.0
 var _braking := false  ## Opened out of a dive: stay overhead until Down is let go.
 
+# Water and poison
+var afloat := false
+var boating := false  ## Sitting in the upside-down umbrella.
+var sick := 0.0  ## 0 to 1, for looks: how poisoned it is right now.
+var _toxin := 0.0  ## Every time this reaches 1 it costs a seed, or an egg if there are none.
+var _water: Sewer
+var _wade_off := 0.0  ## After a jump the water lets go for a moment.
+
 # Looks. The body itself is in duck_body.gd.
 var _flash := 0.0
+var _drift := 0.0
 var _hurt_for := 0.0  ## Seconds left of flickering after being hit.
 var _hand := Vector2(-1, -9)
 var _ghosts: Array[Dictionary] = []
@@ -135,6 +148,11 @@ func _ready() -> void:
 	respawn_at = global_position
 	body.setup(self, $Rig/Front)
 	add_child(trail)
+	var inside := Node2D.new()
+	rig.add_child(inside)
+	rig.move_child(inside, 0)
+	inside.draw.connect(func(): inside.draw_set_transform(_hand); umbrella.draw_far_side(inside))
+	umbrella.draw.connect(inside.queue_redraw)
 	umbrella.bloomed.connect(_on_bloom)
 	umbrella.flipped_out.connect(_on_flipped_out)
 	rig.scale.x = facing
@@ -190,6 +208,9 @@ func touched_by(a: Vector2, b: Vector2, r: float) -> String:
 func _physics_process(dt: float) -> void:
 	_read_input(dt)
 	on_floor = is_on_floor()
+	_feel_water(dt)
+	if afloat:
+		on_floor = true
 	if on_floor:
 		coyote = COYOTE
 		_refresh_air()
@@ -293,7 +314,7 @@ func face(dir: int) -> void:
 
 func _free(dt: float) -> void:
 	var open := umbrella.open > 0.35 and not umbrella.flipped
-	if ix != 0.0 and not (on_floor and open):
+	if ix != 0.0 and (boating or not (on_floor and open)):
 		face(int(ix))
 	_walk_control(dt, SHIELD_WALK if (open and on_floor) else 1.0)
 	_umbrella_control()
@@ -311,7 +332,75 @@ func _free(dt: float) -> void:
 		go(S.EAT)
 
 
+## Floating, drifting with the current, and whatever is in the water.
+func _feel_water(dt: float) -> void:
+	_wade_off -= dt
+	var was := afloat
+	afloat = false
+	_water = null
+	var foul := 0.0
+	var at := global_position
+	for w: Sewer in get_tree().get_nodes_in_group("sewer"):
+		if not w.contains(at.x):
+			continue
+		var under := at.y - w.surface_at(at.x)
+		if under > (-13.0 if boating else 1.0) and at.y < w.global_position.y + w.depth + 6.0:
+			if w.deep and _wade_off <= 0.0:
+				afloat = true
+				_water = w
+			if w.toxic and not boating:
+				foul = maxf(foul, 1.5 if under > 3.0 else 0.8)
+	for g: Gas in get_tree().get_nodes_in_group("gas"):
+		foul = maxf(foul, g.thickness(center()) * 1.1)
+	if foul > 0.25 and not state in [S.DEAD, S.REST]:
+		sicken(foul * dt)
+	else:
+		_toxin = maxf(0.0, _toxin - dt * 0.5)
+	sick = move_toward(sick, clampf(foul, 0.0, 1.0), dt * (3.0 if foul > sick else 0.9))
+
+	if boating and (not umbrella.wants_open or umbrella.flipped or (not afloat and _wade_off > 0.0)):
+		boating = false
+	elif not boating and afloat and umbrella.wants_open and umbrella.open > 0.4 and aim_dir().y > 0.75:
+		boating = true
+		_water.splash(at.x, 0.6)
+	umbrella.boat = boating
+	if afloat and not was and state == S.DIVE:
+		go(S.FREE)
+
+
+## Poison eats the food first, one seed at a time. An empty stomach costs an egg instead.
+func sicken(amount: float) -> void:
+	_toxin += amount
+	if randf() < amount * 9.0:
+		Game.fx.fumes(center(), 1)
+	if _toxin < 1.0:
+		return
+	_toxin -= 1.0
+	Game.fx.fumes(center(), 9)
+	body.squash_vel += Vector2(5.0, -6.0)
+	body.beak_open = 0.2
+	Game.sfx("sizzle", -3.0, 0.08)
+	if food > 0:
+		food -= 1
+		return
+	hp -= 1
+	_flash = 1.0
+	_hurt_for = 0.8
+	flow = 0.0
+	Game.sfx("hurt", 0.0)
+	Game.shake(0.3)
+	if hp <= 0:
+		umbrella.release()
+		go(S.DEAD)
+		Game.slow(0.7, 0.3)
+		died.emit()
+
+
 func _walk_control(dt: float, scale := 1.0) -> void:
+	if afloat:
+		var pull := _water.pull_at(global_position.x) * (1.0 if boating or _water.surge > 0.0 else 0.6)
+		velocity.x = move_toward(velocity.x, pull + ix * SWIM * (0.8 if boating else 1.0), (260.0 + absf(pull) * 2.0) * dt)
+		return
 	var run := RUN * (1.0 + 0.14 * flow)
 	var goal := ix * run * scale
 	var fast := absf(velocity.x) > run and velocity.x * ix > 0.0
@@ -338,7 +427,7 @@ func _umbrella_control() -> void:
 	if open_buf > 0.0 and held:
 		open_buf = 0.0
 		umbrella.press_open()
-		if not on_floor and iy > 0.0:
+		if (afloat or not on_floor) and iy > 0.0:
 			umbrella.angle = PI / 2.0
 			umbrella.angle_vel = 0.0
 	elif held and not umbrella.wants_open:
@@ -366,7 +455,9 @@ func _aim_free() -> void:
 		_braking = false
 	if umbrella.wants_open:
 		umbrella.stiff_aim = 1500.0 if umbrella.open > 0.7 else 7000.0
-		if on_floor:
+		if boating or (afloat and iy > 0.0):
+			a = 90.0 + sin(_drift * 1.7) * 4.0
+		elif on_floor:
 			a = -14.0
 			if iy < 0.0:
 				a = -90.0 if ix == 0.0 else -52.0
@@ -393,6 +484,10 @@ func _try_jump() -> void:
 			return
 		jump_buf = 0.0
 		coyote = 0.0
+		if afloat:
+			_wade_off = 0.25
+			_water.splash(global_position.x, 0.8)
+			afloat = false
 		velocity.y = -JUMP
 		_jumping = true
 		body.squash_vel += Vector2(-5.0, 8.0)
@@ -430,6 +525,7 @@ func _try_dash() -> bool:
 	velocity = Vector2(facing * DASH_SPEED, 0.0)
 	body.squash = Vector2(1.35, 0.7)
 	Game.sfx("dash", -3.0)
+	Game.noise(global_position, 170.0)
 	Game.fx.dust(global_position, 6, Vector2(-facing * 70, -20))
 	go(S.DASH)
 	return true
@@ -451,6 +547,9 @@ func _air(dt: float) -> void:
 		_float_left -= dt  # Fighting in the air holds you there for a while.
 		g *= 0.16
 		velocity.y = minf(velocity.y, lerpf(velocity.y, 24.0, 1.0 - pow(0.001, dt * 3.0)))
+	if afloat and state != S.DASH:
+		var under := global_position.y - _water.surface_at(global_position.x)
+		g = clampf((( BOAT_DEPTH if boating else FLOAT_DEPTH) - under) * 190.0 - velocity.y * 13.0, -1900.0, 1300.0)
 	velocity.y += g * dt
 
 	last_wind = Game.wind_at(center())
@@ -480,6 +579,7 @@ func _land() -> void:
 		_dive_impact()
 	elif hard > 0.25:
 		Game.sfx("land", -10.0 + hard * 5.0)
+		Game.noise(global_position, 100.0 + 90.0 * hard)
 		Game.fx.dust(global_position, int(3 + hard * 5))
 	Game.burst(global_position, 16.0 + 14.0 * hard, 0.35 * hard, Vector2.DOWN)
 
@@ -491,6 +591,7 @@ func _on_bloom(strength: float) -> void:
 	var in_air := not on_floor
 	Game.sfx("bloom_big" if strength > 1.45 else "bloom", -3.0 + minf(strength, 2.0) * 2.0)
 	Game.burst(at, 34.0 + 20.0 * strength, strength, dir)
+	Game.noise(at, 34.0)  # Cloth and air. You can open it near something that listens.
 	Game.fx.bloom_ring(at, dir, reach, strength)
 	body.squash_vel += Vector2(6.0, -7.0) * strength
 	var landed := false
@@ -584,6 +685,7 @@ func _begin_swing(kind: Dictionary) -> void:
 		if on_floor:
 			velocity.y = -118.0 if _target().y < 0.0 or _target().x > 60.0 else -70.0
 			_jumping = false
+	Game.noise(global_position, 200.0)
 	# Each swing in a chain sounds a little higher than the last.
 	Game.sfx("cut" if not kind.has("wheel") else "wheel", -7.0, 0.04, 0.92 + 0.09 * combo + 0.12 * flow)
 
@@ -1149,7 +1251,8 @@ func receive(attack: Dictionary) -> String:
 ## anything in the group "touchy" needs
 ##   touch_at(at, r)   where it touches that circle, or Vector2.INF
 ##   touch_hit()       damage, force and strain, and strike: true while it charges. A charge can be
-##                     parried, blocked and dodged like any other attack.
+##                     parried, blocked and dodged like any other attack. dir is only needed when
+##                     the hit does not come from the side.
 ##   touched(answer)   what came of it
 ## Dashing through, bouncing off and striking home are safe, and so is an animal that has lost
 ## its balance. An open umbrella pushes you away instead.
@@ -1167,7 +1270,8 @@ func _feel_touch(dt: float) -> void:
 		var hit: Dictionary = foe.touch_hit()
 		var away := signf(center().x - foe.nearest_point(center()).x)
 		hit.at = at
-		hit.dir = Vector2(away if away != 0.0 else float(-facing), 0.0)
+		if not hit.has("dir"):  # Unless it comes from above, say.
+			hit.dir = Vector2(away if away != 0.0 else float(-facing), 0.0)
 		if not hit.strike:
 			if _safe > 0.0 or iframes > 0.0 or invuln > 0.0 or umbrella.is_expanding() or state in [S.DASH, S.SNAP, S.LUNGE, S.SPIN, S.DIVE, S.FINISH, S.REST, S.DEAD]:
 				continue
@@ -1335,6 +1439,7 @@ func _ghost(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	_since_parry += dt
+	_drift += dt
 	_step_feet(dt)
 	body.tick(dt)
 
@@ -1342,7 +1447,9 @@ func _process(dt: float) -> void:
 
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	var m: ShaderMaterial = rig.material
-	m.set_shader_parameter("flash_amount", _flash)
+	var queasy := sick * (0.2 + 0.14 * sin(_drift * 9.0))
+	m.set_shader_parameter("flash", Color.WHITE if _flash > queasy else Color("#8fd13c"))
+	m.set_shader_parameter("flash_amount", maxf(_flash, queasy))
 	_hurt_for -= dt
 	var blinking := _hurt_for > 0.0 and state != S.HURT and hp > 0
 	m.set_shader_parameter("fade", 0.45 if blinking and fmod(_hurt_for, 0.12) < 0.06 else 1.0)
@@ -1364,6 +1471,10 @@ func _hold_umbrella(dt: float) -> void:
 		umbrella.flat = lerpf(1.0, clampf((height + 15.0) / 42.0, 0.34, 1.0), smoothstep(0.0, 0.75, n.y))
 	if state == S.SWING:  # Arm out straight, swinging around the body.
 		_hand = _hand.lerp(Vector2(0.5, -10.0) + n * Vector2(7.0, 7.0 * umbrella.flat), 1.0 - pow(0.0001, dt * 14.0))
+		return
+	if boating:  # Handle in the lap, canopy all around.
+		_hand = _hand.lerp(Vector2(0, -7), 1.0 - pow(0.0001, dt * 5.0))
+		umbrella.extend = -5.0
 		return
 	var goal := Vector2(1, -9.5) + n * Vector2(5.5, 5.0)
 	if state == S.FREE and not umbrella.wants_open and on_floor:
@@ -1388,7 +1499,8 @@ func _step_feet(dt: float) -> void:
 		body.walk += dt * speed * 0.15
 		if int(body.walk / PI) != int(before / PI):
 			Game.sfx("step", -6.0, 0.2)
-			if speed > 90.0:
+			if speed > 90.0:  # Behind an open umbrella you walk slowly, and nothing hears you.
+				Game.noise(global_position, 130.0)
 				Game.fx.dust(global_position, 1)
 	else:
 		body.walk = lerpf(body.walk, roundf(body.walk / PI) * PI, minf(1.0, dt * 12.0))

@@ -184,19 +184,28 @@ Rusty signs show what people called it: "The Hum" to the duck is "Harrow Works" 
 The waste pipe under the whole world. Nearly black, almost empty, and it connects everything. You
 fall in once as a duckling, then come back much later to explore it.
 
+**Built:** the first full version is in `scenes/long_throat.tscn`. A drain in the pit of The Quiet
+Mud leads into it.
+
 **Agreed:** dark and gloomy, empty and eerie, with poisonous stretches and dark, mutated things
 that crawl. No giant monster.
 
-The details below are suggestions.
+The details below are suggestions. All of them are in the game now except the locked ways out.
 
 - **Shortcuts.** Every way in opens from the inside, and stays open.
 - **Light.** Grates let in the colour of the area above: gold, sick green, cold blue. You also
-  faintly hear its music, so you always know where you are.
+  faintly hear its music, so you always know where you are. Standing in the light clears the poison
+  and is where you wake up if you die. Each grate gives you one note of the flock's song.
 - **Poison.** It glows, so the brightest thing down here is the most dangerous. It eats your food
   one seed at a time, and then your eggs. A bloom blows the gas away for a moment.
-- **The current** runs to the ocean. Turn the umbrella upside down and ride it like a boat, safely
-  over the poison. Going back to the factory means fighting the water.
-- **The siren** means the factory is flushing its waste. A wall of water comes from the left.
+- **The current** runs to the ocean. A duck floats, but it floats in the poison. Hold Down + Umbrella
+  on the water to turn the umbrella over and ride it like a boat, safely over the poison. Going back to the factory means fighting the water.
+- **The siren** means the factory is flushing its waste. Every eye in the dark opens, then closes,
+  and a wall of water comes from the left. In the boat you ride its crest. Swimming costs an egg.
+- **Sound gives you away.** Running, landing and fighting are loud. Walking behind an open umbrella
+  is silent.
+- **Eyes.** They open in the dark, follow you, and go out when you come close. Nobody ever finds out
+  what they belong to.
 - **It gets worse towards the factory.** More poison and stranger animals. Towards the ocean the
   water clears.
 
@@ -206,8 +215,8 @@ every grate is a safe place to breathe. They are rare. Mostly you only hear them
 | Crawler | What it was | What it does | The trick |
 |---|---|---|---|
 | **Grown-in crab** | A tin crab that never left its can | Walks on the ceiling with too many legs, and drops as you pass | Hold the umbrella overhead and it lands on its back |
-| **Wingless wasps** | Marsh wasps | Skitter along the floor in threes, straight at any noise | Bloom to throw the whole group at once |
-| **Black leech** | A leech the length of a duck | Hangs like a cable, grabs the umbrella and holds it shut | Dash or spin to shake it off |
+| **Wingless wasps** | Marsh wasps | Blind. Skitter along the floor in threes, straight at any noise, and take turns to leap | Walk quietly past, or bloom to throw the whole group at once |
+| **Black leech** | A leech the length of a duck | Hangs like a cable, grabs the umbrella, holds it shut and hoists you up to drink your food | Dash to tear free. It can't grip an open umbrella |
 
 The heron rules The Quiet Mud. The other animals still need a place on this map.
 

@@ -54,7 +54,10 @@ var spin := 0.2
 var spin_vel := 0.0
 var extend := 0.0  ## How far a thrust pushes the umbrella out.
 var flat := 1.0  ## Below 1 it is foreshortened, because it is swinging past in front.
+var boat := false  ## Upside down on the water with the duck inside.
 var air_load := 0.0  ## Set by the duck: the air pushing into the canopy.
+
+var seized := false  ## Something is holding it shut.
 
 var _driven := false  ## A swing is moving it by hand this step.
 var _armed := false
@@ -72,7 +75,7 @@ func _ready() -> void:
 
 
 func press_open() -> void:
-	if wants_open or flipped:
+	if wants_open or flipped or seized:
 		return
 	wants_open = true
 	_armed = open < 0.45
@@ -262,7 +265,7 @@ func _rib_point(i: float, part: float, n: Vector2, side: Vector2, apex: Vector2)
 	return apex - n * (along + out * sin(phi) * TILT) + side * out * cos(phi)
 
 
-func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool) -> void:
+func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool, on: CanvasItem = self) -> void:
 	var phi := spin + (i + 0.5) * TAU / RIBS
 	var odd := i % 2 == 1
 	var torn := i == 6
@@ -285,8 +288,18 @@ func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool) -> v
 		if b == 1:
 			m1 = m1.lerp((a0 + b0) * 0.5, 0.2)  # Cloth curves in between the ribs.
 		var pts := PackedVector2Array([a0, a1, m1, b1, b0])
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),
+		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(),
 				PackedInt32Array([0, 1, 2, 0, 2, 4, 4, 2, 3]), pts, PackedColorArray([col]))
+
+
+## The far side of the canopy, drawn behind the duck while it sits in it like a boat.
+func draw_far_side(on: CanvasItem) -> void:
+	if not boat:
+		return
+	var n := Vector2.from_angle(angle)
+	for i in RIBS:
+		if sin(spin + (i + 0.5) * TAU / RIBS) < 0.0:
+			_panel(i, n, n.orthogonal(), n * (SHAFT + extend), true, on)
 
 
 func _draw() -> void:
@@ -297,7 +310,7 @@ func _draw() -> void:
 	var base := n * minf(extend, 4.0)
 	var apex := n * (SHAFT + extend)
 	for i in RIBS:
-		if sin(spin + (i + 0.5) * TAU / RIBS) < 0.0:
+		if not boat and sin(spin + (i + 0.5) * TAU / RIBS) < 0.0:
 			_panel(i, n, side, apex, not flipped)
 	# Handle: a hook, a grip, a thin shaft and a blunt metal point.
 	var grip := Color("#33434c")

@@ -7,9 +7,14 @@ extends StaticBody2D
 	set(v):
 		size = v
 		_build()
-@export_enum("mud", "concrete") var look := "mud":
+@export_enum("mud", "concrete", "pipe", "iron") var look := "mud":
 	set(v):
 		look = v
+		queue_redraw()
+## Seen from below: the lit edge and everything that hangs from it are drawn underneath.
+@export var ceiling := false:
+	set(v):
+		ceiling = v
 		queue_redraw()
 @export var one_way := false:
 	set(v):
@@ -17,8 +22,12 @@ extends StaticBody2D
 		_build()
 
 # Preloaded, because a texture that nothing holds on to disappears after it is drawn.
-const FILL := {"mud": preload("res://art/fill_mud.png"), "concrete": preload("res://art/fill_concrete.png")}
-const TOP := {"mud": preload("res://art/top_mud.png"), "concrete": preload("res://art/top_concrete.png")}
+const FILL := {"mud": preload("res://art/fill_mud.png"), "concrete": preload("res://art/fill_concrete.png"),
+	"pipe": preload("res://art/fill_pipe.png")}
+const TOP := {"mud": preload("res://art/top_mud.png"), "concrete": preload("res://art/top_concrete.png"),
+	"pipe": preload("res://art/top_pipe.png")}
+const UNDER := preload("res://art/under_pipe.png")
+const IRON := preload("res://art/walk_iron.png")
 
 var _shape: CollisionShape2D
 
@@ -43,6 +52,9 @@ func _build() -> void:
 
 
 func _draw() -> void:
+	if look == "iron":
+		draw_texture_rect_region(IRON, Rect2(0, 0, size.x, 14), Rect2(global_position.x, 0, size.x, 14))
+		return
 	var fill: Texture2D = FILL[look]
 	var top: Texture2D = TOP[look]
 	draw_texture_rect_region(fill, Rect2(Vector2.ZERO, size), Rect2(global_position, size))
@@ -51,9 +63,13 @@ func _draw() -> void:
 	var dark := 0.0
 	while y < size.y:
 		dark = minf(0.72, dark + 0.12)
-		draw_rect(Rect2(0, y, size.x, minf(14.0, size.y - y)), Color(0.02, 0.07, 0.1, dark))
+		var tall := minf(14.0, size.y - y)
+		draw_rect(Rect2(0, size.y - y - tall if ceiling else y, size.x, tall), Color(0.02, 0.07, 0.1, dark))
 		y += 14.0
 	draw_rect(Rect2(0, 0, 1, size.y), Color("#6f8b7e", 0.55))
 	draw_rect(Rect2(size.x - 2, 0, 2, size.y), Color("#e0b87a", 0.4))
+	if ceiling:
+		draw_texture_rect_region(UNDER, Rect2(0, size.y - 1, size.x, 26), Rect2(global_position.x, 0, size.x, 26))
+		return
 	draw_rect(Rect2(0, size.y - 2, size.x, 2), Color("#0a1a22", 0.8))
 	draw_texture_rect_region(top, Rect2(0, 0, size.x, minf(16.0, size.y)), Rect2(global_position.x, 0, size.x, minf(16.0, size.y)))
