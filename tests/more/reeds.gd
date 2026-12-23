@@ -25,6 +25,25 @@ func _stop() -> void:
 		Input.action_release(a)
 
 
+## Has the duck gone through a door or out of the side of the room? Then it waits until it is on the other side:
+## a room that is still on its way out would take the next test's room with it.
+func _left() -> bool:
+	var was: Variant = t.room
+	while t.game._travelling:
+		await t.process_frame
+	for i in 5:
+		await t.process_frame
+	if is_instance_valid(was) and t.current_scene == was:
+		return false
+	for i in 60:
+		if t.current_scene:
+			break
+		await t.process_frame
+	t.room = t.current_scene
+	t.duck = t.room.duck
+	return true
+
+
 func test_reeds_cattails_burst() -> void:
 	await _enter(512, 238)
 	t.duck.face(1)
@@ -259,6 +278,46 @@ func test_reeds_notes_say_what_they_should() -> void:
 	t.check("which comes in the last third", lesson.global_position.x > t.room.bounds.end.x * 0.66)
 
 
+## The first siren of the game. A new player hears it, looks around, and runs for the roof ahead or for the hill
+## behind it. Both have to work, even for somebody who first stands there for a while.
+func test_reeds_first_siren_is_fair() -> void:
+	for plan: Array in [["the boat", 0.8], ["the boat", 4.5], ["the hill", 0.8], ["the hill", 3.5]]:
+		t.game.done.clear()  # Nobody has heard it yet.
+		t.game.done["hatched"] = true
+		SirenClock.rest()
+		await t.enter("reeds", 2756, 298)
+		t.duck.food = 5
+		_run(1)
+		for i in 200:
+			await t.physics_frame
+			if t.room.event == SwampRoom.WARNING:
+				break
+		_run(0)
+		t.check("it sounds when you walk past the notice", t.room.event == SwampRoom.WARNING and t.game.done.has("heard_siren"), t.duck.global_position.x)
+		await t.wait(plan[1])
+		var goal := 2960.0 if plan[0] == "the boat" else 3108.0
+		var clock := 0.0
+		_run(1)
+		while t.duck.global_position.x < goal and clock < 8.0:
+			await t.physics_frame
+			clock += 1.0 / Engine.physics_ticks_per_second
+			if t.duck.is_on_wall() and t.duck.on_floor:
+				Input.action_press("jump")
+			elif t.duck.velocity.y > 0.0:
+				Input.action_release("jump")
+		_stop()
+		if plan[0] == "the hill":
+			Input.action_press("aim_up")
+			Input.action_press("umbrella")
+		for i in 6000:
+			await t.physics_frame
+			if t.room.event == SwampRoom.OVER and t.room.event_t > 3.0:
+				break
+		_stop()
+		t.check("%s, %.1f s late: every egg is still there" % plan, t.duck.hp == 5 and t.duck.food >= 5, [t.duck.hp, t.duck.food, clock])
+	SirenClock.rest()
+
+
 ## Is the duck out of the rain's reach and of the smog's?
 func _dry() -> bool:
 	return t.duck.center().y < t.room.flood - 2.0 and t.duck.on_floor or t.get_nodes_in_group("shelter").any(func(s): return s.covers(t.duck.center()))
@@ -335,13 +394,8 @@ func test_reeds_without_a_fight() -> void:
 			stuck = 0.0
 		stuck += dt
 	_stop()
-	for i in 30:
-		await t.process_frame
-	var file: String = t.current_scene.scene_file_path.get_file() if t.current_scene else ""
-	t.check("somebody who never fights gets through", file == "fish_ponds.tscn", [clock, last])
-	await t.wait(0.6)
-	t.room = t.current_scene
-	t.duck = t.room.duck
+	var out := await _left()
+	t.check("somebody who never fights gets through", out and t.room.scene_file_path.ends_with("fish_ponds.tscn"), [clock, last])
 
 
 func test_reeds_survives_random_buttons() -> void:
@@ -357,17 +411,15 @@ func test_reeds_survives_random_buttons() -> void:
 			var wait := randf_range(0.03, 0.35)
 			await t.wait(wait)
 			clock += wait
-			if t.current_scene != t.room:
+			if t.game._travelling or t.current_scene != t.room:
 				break
 			if randf() < 0.7:
 				Input.action_release(b)
 			var p: Vector2 = t.duck.global_position
 			ok = ok and p.is_finite() and p.x > -20.0 and p.x < 3330.0 and p.y < 360.0
 		_stop()
-		if t.current_scene != t.room:  # It walked out of the room, which is fine.
-			for i in 60:
-				await t.process_frame
-			t.room = t.current_scene
-			t.duck = t.room.duck
-		t.check("random buttons from %d" % start[0], ok, t.duck.global_position)
+		if await _left():
+			t.check("random buttons from %d led into %s" % [start[0], t.room.name], ok, t.duck.global_position)
+		else:
+			t.check("random buttons from %d" % start[0], ok, t.duck.global_position)
 	t.game.reset()
