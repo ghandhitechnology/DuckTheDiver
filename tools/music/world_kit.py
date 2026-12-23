@@ -50,6 +50,7 @@ SOUNDS = {
     "cello": ([(MS, 0, 42, 0, 0), (MS, 40, 49, -13, 4)], 0.14, 0.24, 36, 72, 800),
     "horns": ([(MS, 0, 60, 0, -3), (FR, 0, 60, -2, 5), (MS, 0, 57, -11, 0)], 0.10, 0.26, 41, 77, 600),
     "horn": ([(MS, 0, 60, 0, 0), (FR, 0, 60, -5, 3)], 0.10, 0.28, 41, 77, 600),
+    "muted_trumpets": ([(MS, 0, 59, 0, -4), (FR, 0, 59, -2, 5)], 0.10, 0.24, 52, 84, 900),
     "trombones": ([(MS, 0, 57, 0, 0)], 0.10, 0.24, 40, 70, 600),
     "oboe": ([(MS, 0, 68, 0, 0)], 0.07, 0.14, 58, 91, 2200),
     "english_horn": ([(FR, 0, 69, 0, 0), (MS, 0, 69, -4, 3)], 0.08, 0.16, 52, 81, 1600),
@@ -303,10 +304,23 @@ class World:
         """breathe: seconds the players lean back in the middle of a phrase of `phrase` beats, and catch up at its end."""
         self.bpm, self.beats, self.beat = float(bpm), beats, 60.0 / bpm
         self.breathe, self.phrase = breathe, phrase
+        self.paces = []
         self.parts = {}
         self.extra = []
 
+    def pace(self, beat, bpm):
+        """From this beat on it goes at another tempo."""
+        self.paces.append((beat, 60.0 / bpm))
+        return self
+
     def seconds(self, beat):
+        if self.paces:
+            sec, at, long = 0.0, 0.0, self.beat
+            for start, new in self.paces:
+                if beat <= start:
+                    break
+                sec, at, long = sec + (start - at) * long, start, new
+            return sec + (beat - at) * long
         lean = self.breathe * np.sin(np.pi * (beat / self.phrase)) ** 2 if self.phrase else 0.0
         return beat * self.beat + float(lean)
 
@@ -435,7 +449,7 @@ def _loudest(y):
 
 NAMES = "C C# D Eb E F F# G G# A Bb B".split()
 KINDS = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 7, 10), "m7": (0, 3, 7, 10), "maj7": (0, 4, 7, 11), "m9": (0, 2, 3, 7, 10), "add9": (0, 2, 4, 7), "madd9": (0, 2, 3, 7),
-         "sus": (0, 5, 7), "sus2": (0, 2, 7), "9": (0, 2, 4, 7, 10), "9sus": (0, 2, 5, 7, 10), "7sus": (0, 5, 7, 10), "maj9": (0, 2, 4, 7, 11), "lyd": (0, 2, 4, 6, 7, 11), "5": (0, 7),
+         "sus": (0, 5, 7), "sus2": (0, 2, 7), "9": (0, 2, 4, 7, 10), "9sus": (0, 2, 5, 7, 10), "7sus": (0, 5, 7, 10), "maj9": (0, 2, 4, 7, 11), "lyd": (0, 2, 4, 6, 7, 11), "5": (0, 7), "dim": (0, 3, 6, 9),
          "m11": (0, 2, 3, 5, 7, 10), "6": (0, 4, 7, 9), "m6": (0, 3, 7, 9), "6add9": (0, 2, 4, 7, 9)}
 
 
@@ -501,6 +515,26 @@ def boom(seconds=5.0, freq=43.0):
     y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(x / 0.02, 0, 1) * np.exp(-x / 0.8)
     y += 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.02) / SR) * np.clip(x / 0.02, 0, 1) * np.exp(-x / 0.4)
     return y * 0.5
+
+
+def tap(key, seed=0, wood=0.5):
+    """The wood of a bow dropped on a string: a dry knock with a short note in it."""
+    rng = np.random.default_rng(seed)
+    x = np.arange(int(SR * 0.35)) / SR
+    f0 = 440 * 2 ** ((key - 69) / 12)
+    y = sum(np.sin(2 * np.pi * f0 * k * x * (1 + 0.0004 * k * k)) * np.exp(-x * (22 + 9 * k)) / k for k in range(1, 8))
+    knock = sosfilt(butter(2, [500, 2100], "band", fs=SR, output="sos"), rng.normal(0, 1, len(x))) * np.exp(-x * 160)
+    return (y * 0.35 + knock * wood * 1.4) * np.clip(x / 0.0012, 0, 1)
+
+
+def breath(seconds, low=350, high=1500, seed=0):
+    """Many people breathing in, and then not breathing out: it grows and stops."""
+    rng = np.random.default_rng(seed)
+    n = int(SR * (seconds + 0.12))
+    x = np.arange(n) / SR
+    shape = np.clip(x / seconds, 0, 1) ** 2.2 * np.clip((seconds + 0.12 - x) / 0.12, 0, 1)
+    y = np.stack([sosfilt(butter(2, [low, high], "band", fs=SR, output="sos"), rng.normal(0, 1, n)) for _ in range(2)], 1)
+    return y * shape[:, None] * 0.5
 
 
 def bowed_metal(key, seconds, seed=0, rough=0.35):
