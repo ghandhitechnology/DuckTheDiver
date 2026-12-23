@@ -1,8 +1,23 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
+[ext_resource type="Script" path="res://scripts/lines_behind.gd" id="lines_behind"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/lines_block.gd" id="lines_block"]
+[ext_resource type="Script" path="res://scripts/lines_thing.gd" id="lines_thing"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/washing_line.gd" id="washing_line"]
+[ext_resource type="Script" path="res://scripts/pigeon.gd" id="pigeon"]
+[ext_resource type="Script" path="res://scripts/lines_gust.gd" id="lines_gust"]
+[ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
+[ext_resource type="Script" path="res://scripts/curtain.gd" id="curtain"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/furniture.gd" id="furniture"]
+[ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
+[ext_resource type="Script" path="res://scripts/litter.gd" id="litter"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/song.gd" id="song"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
@@ -16,7 +31,7 @@ shader = ExtResource("post")
 script = ExtResource("city_room")
 place = "EMPTY WINDOWS"
 look_up = 58.0
-bounds = Rect2(0, -660, 720, 1030)
+bounds = Rect2(0, -940, 1800, 1310)
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("city_backdrop")
@@ -24,10 +39,13 @@ script = ExtResource("city_backdrop")
 [node name="Ground" type="Node2D" parent="."]
 z_index = -10
 
+[node name="Behind" type="Node2D" parent="."]
+script = ExtResource("lines_behind")
+
 [node name="Street" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(-80, 300)
-size = Vector2(920, 180)
+size = Vector2(2000, 180)
 look = "road"
 
 [node name="LeftEnd" type="StaticBody2D" parent="Ground"]
@@ -39,27 +57,548 @@ visible = false
 
 [node name="RightEnd" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(720, -1500)
+position = Vector2(1800, -1500)
 size = Vector2(120, 1800)
 look = "concrete"
 visible = false
 
+[node name="LeftBlock" type="Node2D" parent="."]
+script = ExtResource("lines_block")
+position = Vector2(-40, 300)
+across = 4
+storeys = 5
+look = 1
+corner = 1
+bare = PackedVector2Array(3, 1, 3, 3, 2, 3)
+random_seed = 4
+
+[node name="RightBlock" type="Node2D" parent="."]
+script = ExtResource("lines_block")
+position = Vector2(1400, 300)
+across = 4
+storeys = 6
+look = 2
+corner = -1
+bare = PackedVector2Array(0, 2, 0, 3)
+random_seed = 9
+
+[node name="Mast" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, 300)
+kind = "mast"
+tall = 990.0
+
 [node name="Yard" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(60, 300)
+position = Vector2(306, 110)
 scene = "res://scenes/playground.tscn"
 leads_to = "Lines"
 text = "{up}  DOWN TO THE PLAYGROUND"
+reach = Vector2(20, 26)
+
+[node name="WayDown" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(306, 110)
+kind = "way_down"
+
+[node name="Balcony" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(200, 110)
+kind = "balcony"
+
+[node name="Balcony2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(336, 110)
+kind = "balcony"
+
+[node name="Pots" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(176, 110)
+kind = "pots"
+
+[node name="Hint" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(520, 40)
+text = "{jump}  HOLD IT WHILE THE LINE PUSHES BACK"
+reach = 150.0
+
+[node name="Sheets" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, 128)
+to = Vector2(412, -16)
+slack = 26.0
+washing = PackedStringArray("sheet 82", "shirt 170", "mended 252", "stripes 342")
+
+[node name="Arms" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, 112)
+kind = "arms"
+
+[node name="Stand" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, 58)
+kind = "stand"
+
+[node name="Work" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(984, 100)
+to = Vector2(412, -130)
+slack = 20.0
+washing = PackedStringArray("overalls 60", "trousers 120", "overalls 186", "towel 246", "trousers 300", "shirt 356")
+
+[node name="Hint2" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(1190, 60)
+text = "{down}  LET IT SLIP THROUGH"
+reach = 120.0
+
+[node name="Pigeon" type="CharacterBody2D" parent="."]
+script = ExtResource("pigeon")
+position = Vector2(1106, -92)
+roam = 130.0
+
+[node name="Pigeon2" type="CharacterBody2D" parent="."]
+script = ExtResource("pigeon")
+position = Vector2(1196, -104)
+roam = 130.0
+
+[node name="Pigeon3" type="CharacterBody2D" parent="."]
+script = ExtResource("pigeon")
+position = Vector2(1290, -118)
+roam = 130.0
+
+[node name="Socks" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(984, -92)
+to = Vector2(412, -54)
+slack = 18.0
+washing = PackedStringArray("sock 40", "odd_sock 62", "sock 96", "odd_sock 140", "sock 176", "sock 204", "odd_sock 262", "sock 300", "odd_sock 334", "sock 372")
+frayed = true
+pegs = 9
+
+[node name="Arms2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, -92)
+kind = "arms"
+
+[node name="ShutDoor" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1455, -80)
+kind = "shut_door"
+
+[node name="Balcony3" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1468, -80)
+kind = "balcony"
+
+[node name="Flowers" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1566, -112)
+kind = "flowers"
+
+[node name="Cooler" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1506, -168)
+kind = "cooler"
+
+[node name="Cooler2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1574, -206)
+kind = "cooler"
+
+[node name="Flowers2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1546, -238)
+kind = "flowers"
+
+[node name="ShutDoor2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1452, -270)
+kind = "shut_door"
+
+[node name="Slab" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1468, -270)
+kind = "slab"
+
+[node name="Hint3" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(1440, -330)
+text = "{open}  WAIT FOR THE WASHING TO MOVE"
+reach = 90.0
+
+[node name="Gust" type="Node2D" parent="."]
+script = ExtResource("lines_gust")
+position = Vector2(330, -470)
+size = Vector2(1110, 330)
+wind = Vector2(-265, -66)
+breath = Vector2(4.0, 2.6)
+phase = 3.2
+fade_at_end = 0.0
+
+[node name="Dog" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, -172)
+to = Vector2(412, 14)
+slack = 22.0
+washing = PackedStringArray("blanket 90", "towel 160", "blanket 250", "sock 312")
+
+[node name="Arms3" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, -158)
+kind = "arms"
+
+[node name="ShutDoor3" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(236, -270)
+kind = "shut_door"
+
+[node name="Balcony4" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(200, -270)
+kind = "balcony"
+
+[node name="Balcony5" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(336, -270)
+kind = "balcony"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(282, -270)
+lamp_on = false
+
+[node name="Pots2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(196, -270)
+kind = "pots"
+
+[node name="Pots3" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(352, -270)
+kind = "pots"
+flip = true
+
+[node name="Flowers3" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(366, -306)
+kind = "flowers"
+
+[node name="Children" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, -322)
+to = Vector2(412, -16)
+slack = 22.0
+washing = PackedStringArray("kid0 34", "kid1 72", "kid2 114", "kid3 162", "kid4 216", "kid5 276")
+pegs = 8
+
+[node name="Shirts" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, -406)
+to = Vector2(412, -68)
+slack = 14.0
+washing = PackedStringArray("stripes 70", "shirt 150", "towel 214", "stripes 280", "trousers 350")
+
+[node name="Arms4" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, -338)
+kind = "arms"
+
+[node name="Arms5" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, -474)
+kind = "arms"
+
+[node name="Stand2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, -500)
+kind = "stand"
+
+[node name="Pigeon4" type="CharacterBody2D" parent="."]
+script = ExtResource("pigeon")
+position = Vector2(560, -574)
+roam = 130.0
+
+[node name="Pigeon5" type="CharacterBody2D" parent="."]
+script = ExtResource("pigeon")
+position = Vector2(676, -570)
+roam = 130.0
+
+[node name="Last" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(984, -480)
+to = Vector2(412, 104)
+slack = 18.0
+washing = PackedStringArray("sheet 96", "mended 214", "sheet 330")
+
+[node name="Gust2" type="Node2D" parent="."]
+script = ExtResource("lines_gust")
+position = Vector2(930, -760)
+size = Vector2(640, 330)
+wind = Vector2(270, -70)
+breath = Vector2(3.4, 2.8)
+phase = 0.0
+fade_at_end = 0.0
+
+[node name="Hint4" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(1010, -560)
+text = "{down} + {attack}  THE HIGHEST BOUNCE"
+reach = 90.0
+
+[node name="WayIn" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1455, -515)
+kind = "way_in"
+
+[node name="Slab2" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1468, -515)
+kind = "slab"
+
+[node name="Curtain" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(1428, -611)
+width = 26.0
+length = 78.0
+color = "rose"
+torn = 0.4
 
 [node name="Stairs" type="Node2D" parent="."]
 script = ExtResource("door")
-position = Vector2(640, 300)
+position = Vector2(1455, -515)
 scene = "res://scenes/stairwell.tscn"
 leads_to = "Lines"
 text = "{up}  IN THROUGH THE WINDOW"
+reach = Vector2(22, 26)
+arrive = Vector2(-14, -2)
+
+[node name="Rotten" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, -590)
+to = Vector2(412, 24)
+slack = 14.0
+washing = PackedStringArray("odd_sock 60", "trousers 330")
+frayed = true
+
+[node name="Top" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, -694)
+to = Vector2(992, 0)
+slack = 32.0
+washing = PackedStringArray("dress 700")
+pegs = 12
+
+[node name="Arms6" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(900, -566)
+kind = "arms"
+
+[node name="Lit" type="Node2D" parent="."]
+script = ExtResource("lines_thing")
+position = Vector2(1455, -705)
+kind = "lit"
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(930, -700)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1010, -706)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth3" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1100, -712)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth4" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1180, -708)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth5" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1260, -716)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Moth6" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1330, -730)
+kind = "moth"
+roam = 8.0
+regrow = 22.0
+
+[node name="Tarp" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(984, 196)
+to = Vector2(412, -18)
+slack = 30.0
+washing = PackedStringArray()
+look = "tarp"
+
+[node name="Awning" type="Node2D" parent="."]
+script = ExtResource("washing_line")
+position = Vector2(404, 214)
+to = Vector2(136, 22)
+slack = 8.0
+washing = PackedStringArray()
+look = "awning"
+
+[node name="Grate" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(620, 300)
+kind = "grate"
+
+[node name="WarmAir" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(570, 104)
+size = Vector2(100, 196)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Grate2" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(900, 300)
+kind = "grate"
+
+[node name="WarmAir2" type="Node2D" parent="."]
+script = ExtResource("wind_zone")
+position = Vector2(855, 26)
+size = Vector2(90, 274)
+wind = Vector2(0, -285)
+fade_at_end = 0.22
+
+[node name="Bench" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(700, 300)
+kind = "bench"
+
+[node name="Boxes" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1180, 300)
+kind = "boxes"
+
+[node name="Cases" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(1300, 300)
+kind = "cases"
+
+[node name="CarTree" type="Node2D" parent="."]
+script = ExtResource("furniture")
+position = Vector2(780, 300)
+kind = "car_tree"
+flip = true
+
+[node name="Leaves" type="Node2D" parent="."]
+script = ExtResource("litter")
+position = Vector2(410, 300)
+width = 980.0
+count = 120
+random_seed = 22
+
+[node name="Grass" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(420, 300)
+width = 120.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 64
+
+[node name="Grass2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(660, 300)
+width = 210.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 37
+
+[node name="Grass3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(960, 300)
+width = 180.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 70
+
+[node name="Grass4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1200, 300)
+width = 190.0
+per_pixel = 0.1
+tall = 11.0
+random_seed = 43
+
+[node name="Moth7" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(620, 200)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth8" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(620, 130)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth9" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(905, 170)
+kind = "moth"
+roam = 9.0
+regrow = 22.0
+
+[node name="Moth10" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(560, 30)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Moth11" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(720, 26)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Moth12" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1240, -30)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Moth13" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(700, -420)
+kind = "moth"
+roam = 12.0
+regrow = 22.0
+
+[node name="Song" type="Node2D" parent="."]
+script = ExtResource("song")
+position = Vector2(1476, -745)
+howl_from = Vector2(1900, 1150)
+radio_db = 2.0
+howl_db = 1.0
 
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(60, 298)
+position = Vector2(306, 108)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")
