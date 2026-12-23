@@ -282,7 +282,7 @@ func take_hit(hit: Dictionary) -> void:
 	if hit.kind != "finish":
 		vx += hit.dir.x * 26.0 * hit.power
 	Game.sfx("hit_big" if damage > 9.0 else "hit", -2.0 if damage > 9.0 else -4.0, 0.05, 1.0 + 0.25 * Game.player.flow)
-	Game.fx.feathers(hit.at, hit.dir * 40.0, int(1 + damage * 0.35))
+	Game.fx.feathers(hit.at, hit.dir * 40.0, int(1 + minf(damage, 30.0) * 0.35))
 	if hit.kind != "finish":
 		Game.fx.blow(hit.at, hit.dir, damage / 13.0)
 	elif damage < 25.0:
@@ -948,7 +948,7 @@ func _gust_attack(dt: float) -> void:
 					stage.gust(global_position.x + dir * 20.0, dir, 0.9)
 			if randf() < dt * 17.0:
 				Game.fx.gale(chest() + Vector2(dir * randf_range(-10, 70), randf_range(-58, 44)), dir, randf_range(110, 230),
-						Color("#f6f3dc") if randf() < 0.6 else air())
+						Color("#d6dccb") if randf() < 0.6 else air())
 			if randf() < dt * 26.0:
 				Game.fx.feathers(chest() + Vector2(dir * 20, randf_range(-10, 30)), Vector2(dir * 190, -40), 1)
 			if t > 1.35:
@@ -1358,7 +1358,7 @@ func _process(dt: float) -> void:
 	var m := rig.material as ShaderMaterial
 	var shape := Game.fx.flat_left > 0.0  # In the middle of the finishing move it is only a black shape.
 	m.set_shader_parameter("flash", Color("#0b111c") if shape else Color("#cfeaf0"))
-	m.set_shader_parameter("flash_amount", 1.0 if shape else minf(0.62, _flash * 1.2))
+	m.set_shader_parameter("flash_amount", 1.0 if shape else minf(0.5, _flash))
 	rig.position = Game.rattle() if _flash > 0.0 else Vector2.ZERO
 	art.queue_redraw()
 	queue_redraw()

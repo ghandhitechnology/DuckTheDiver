@@ -306,6 +306,11 @@ func breeze(at: Vector2) -> Vector2:
 	return stage.air_at(at) if stage else Vector2.ZERO
 
 
+## 1 while a boss's entrance holds its breath. Reeds and cloth stand still then.
+func hush() -> float:
+	return stage.hush if stage else 0.0
+
+
 ## True if the whole screen may become much brighter now. Lightning, impact frames and the finishing move
 ## all ask here, so there is never more than about one flash a second.
 func may_flash() -> bool:
@@ -407,7 +412,7 @@ func feathers(at: Vector2, push: Vector2, count: int, color := Color("#a4bcc2"))
 	for i in count:
 		_add(B.FEATHER, at + Vector2(randf_range(-8, 8), randf_range(-8, 8)),
 				push + Vector2.from_angle(randf() * TAU) * randf_range(20, 130),
-				randf_range(0.8, 2.0), 1.0, color.lightened(randf_range(0.0, 0.35)), 2.6, 46.0)
+				randf_range(0.8, 2.0), 1.0, color.lightened(randf_range(0.0, 0.2)), 2.6, 46.0)
 
 
 ## Leaves and bits of reed.
@@ -430,6 +435,7 @@ func scrap(at: Vector2, push: Vector2, floor_y: float, color: Color) -> void:
 ## Something was hit. A scratch is a small star and a cut. A heavy hit adds splashes, smoke and light.
 func blow(at: Vector2, dir: Vector2, power: float, color := Color("#fff4d6"), dark := INK) -> void:
 	dir = dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT
+	power = clampf(power, 0.0, 2.5)
 	sparks(at, dir, int(4 + power * 9.0), color)
 	cut_mark(at, dir, 15.0 + power * 15.0)
 	_shape("flash", at, 32.0, 0.1 + minf(power, 2.0) * 0.05, 1.0, color, {"kind": 0 if power >= 0.7 else 1})
@@ -509,6 +515,11 @@ func glow(at: Vector2, radius: float, color: Color, seconds := 0.25) -> void:
 ## The warning before a strike: a star with lines that run into it.
 func warn(at: Vector2, color := Color("#ffe27a"), seconds := 0.24) -> void:
 	_shape("warn", at, 30.0, seconds, 1.0, color, {"a": randf() * TAU})
+
+
+## A tiny star, for a drop that catches the sun.
+func glint(at: Vector2, color := Color("#fff0c0")) -> void:
+	_shape("glint", at, 8.0, randf_range(0.3, 0.6), 1.0, color)
 
 
 ## A ring that bends everything on screen as it runs outwards. power is in pixels.
@@ -732,7 +743,7 @@ func _move(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var real := minf(dt / maxf(Engine.time_scale, 0.001), 0.05)
+	var real := dt / maxf(Engine.time_scale, 0.001)
 	if Game.player and Game.player.on_floor:
 		_ground = Game.player.global_position.y
 	for list: Array[Dictionary] in [waves, _shapes]:
@@ -803,7 +814,7 @@ func _draw_bits() -> void:
 			B.SMOKE:
 				_behind.sprite(p, Vector2(mini(7, int((1.0 - f) * 8.0)) * 32, int(_size[i]) * 32), Vector2(32, 32), Color(c * tint, minf(1.0, 0.2 + f * 1.4)), _spin[i] < 0.0)
 			B.FEATHER:
-				_before.sprite(p, Vector2(int(fposmod(_turn[i], PI) / PI * 7.99) * 16, 320), Vector2(16, 16), Color(c, f * 5.0))
+				_before.sprite(p, Vector2(int(fposmod(_turn[i], PI) / PI * 7.99) * 16, 320), Vector2(16, 16), Color(c * tint.lerp(Color.WHITE, 0.4), f * 5.0))
 			B.LEAF:
 				_before.sprite(p, Vector2(int(fposmod(_turn[i], PI) / PI * 7.99) * 8, 336), Vector2(8, 8), Color(c * tint, f * 5.0))
 			B.CHIP:
@@ -851,7 +862,7 @@ func _draw_gale(s: Dictionary, f: float) -> void:
 			p = s.p + Vector2(p.x * s.w, p.y)
 			if last != Vector2.INF:
 				var thick := sin(i / 18.0 * PI)
-				_behind.line(last, p, 1.0 + thick * (1.0 - strand), Color(s.c, s.c.a * (0.25 + 0.75 * thick)))
+				_behind.line(last, p, 1.0 if strand == 1 or thick < 0.8 else 2.0, Color(s.c * tint, s.c.a * (0.2 + 0.7 * thick)))
 			last = p
 
 
@@ -875,6 +886,9 @@ func _draw_shape(s: Dictionary) -> void:
 				var d := Vector2.from_angle(s.a + i * TAU / 6.0)
 				_before.blade(at + d * (9.0 + 26.0 * f), at + d * (15.0 + 36.0 * f), 1.4, s.c)
 			_light.turned(at, Vector2(0, 384), Vector2(96, 96), Vector2(30, 0), Vector2(0, 30), Color(s.c, 0.8 * sin(f * PI)))
+		"glint":
+			var step := 2 if absf(f - 0.5) > 0.2 else 1  # Only ever a few pixels across.
+			_before.sprite(at, Vector2(256 + (3 if step == 2 else 0) * 32, 256), Vector2(32, 32), s.c)
 		"glow":
 			var r: float = s.r * (0.75 + 0.35 * grow)
 			_light.turned(at, Vector2(0, 384), Vector2(96, 96), Vector2(r, 0), Vector2(0, r), Color(s.c, 0.46 * f))
@@ -922,7 +936,7 @@ func _draw_shape(s: Dictionary) -> void:
 		"blade":
 			for k in 3:
 				_behind.crescent(at - Vector2.from_angle(s.a) * k * 7.0, s.r * (0.8 + 0.5 * grow), s.a - 0.95 + k * 0.12, s.a + 0.95 - k * 0.12, s.w * f * [1.0, 0.7, 0.45][k],
-						Color(s.c, minf(1.0, f * 1.4) * [0.85, 0.5, 0.3][k]))
+						Color(s.c * tint.lerp(Color.WHITE, 0.3), minf(1.0, f * 1.4) * [0.85, 0.5, 0.3][k]))
 		"bubble":
 			if f > 0.14:
 				var r: float = s.r * minf(1.0, (1.0 - f) * 2.4)

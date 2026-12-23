@@ -26,7 +26,7 @@ void fragment() {
 	float n = texture(noise, vec2(q * 0.0017, p.y * 0.0062 + TIME * 0.004)).r * 0.62
 			+ texture(noise, vec2(q * 0.0046 + 0.3, p.y * 0.015 - TIME * 0.007)).r * 0.38;
 	float a = smoothstep(0.34, 0.74, n) * smoothstep(from, to, p.y) * strength;
-	a = clamp((a - 0.22) * 2.6, 0.0, 1.0);  // Solid banks with narrow ragged edges.
+	a = clamp((a - 0.3) * 4.5, 0.0, 1.0);  // Solid banks with narrow ragged edges.
 	if (a <= b * 0.94 + 0.03) {
 		discard;
 	}

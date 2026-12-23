@@ -154,6 +154,7 @@ func _process(dt: float) -> void:
 	if backdrop.visible:
 		backdrop.follow(camera.position - Vector2(320, 180), dt)
 	if stage:
+		stage.storm_goal = boss.storm() if boss else 0.0
 		stage.step(camera.position - Vector2(320, 180), dt)
 	front.queue_redraw()
 	_hurt = move_toward(_hurt, 0.35 if duck.hp == 1 else 0.0, dt)
@@ -173,7 +174,6 @@ func _weather(dt: float) -> void:
 	music.volume_db = lerpf(-20.0, -10.0, _storm)
 	music.pitch_scale = 1.0 + 0.35 * _storm
 	if stage:  # It has its own weather, and knows when to hold its breath.
-		stage.storm_goal = goal
 		music.volume_db -= 46.0 * stage.hush
 		_golden = 0.0
 		return

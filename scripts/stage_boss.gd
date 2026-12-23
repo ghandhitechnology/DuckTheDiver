@@ -43,11 +43,11 @@ const LOOK := {
 	"cold": ["#070d16", "#132334", "#2a4056", "#567389", "#9db8c6", "#e4f0f2"],
 	# Painted layers from far to near: picture, sideways speed, up and down speed, x, y, 4 colours, 4 colours in
 	# the storm, how much haze lies in front of its foot (0 to 1), where on the picture that begins and ends, and
-	# how strongly the sun burns on its edges. Speeds and places as in the room's backdrop, so nothing jumps.
+	# how strongly the sun burns on its edges, and how many pixels its tops lean in the storm. Speeds and places as in the room's backdrop, so nothing jumps.
 	"layers": [
-		[preload("res://art/bg_far.png"), 0.07, 0.05, 520.0, 0.0, ["#1b3643", "#2c4a55", "#7a5c4a", "#c98149"], ["#0f1d2a", "#1b2f3c", "#4d4b45", "#a0784a"], 1.0, 185.0, 262.0, 1.0],
-		[preload("res://art/bg_mid.png"), 0.2, 0.16, 60.0, 0.0, ["#122b37", "#1b3843", "#4a4c4c", "#8a634a"], ["#0a1620", "#11232f", "#2b3a40", "#64594a"], 0.72, 232.0, 300.0, 0.8],
-		[preload("res://art/bg_near.png"), 0.46, 0.42, 300.0, 0.0, ["#0a1b26", "#0f2833", "#17323d", "#2b4147"], ["#060d15", "#0a1722", "#101f2b", "#1c2c35"], 0.35, 262.0, 312.0, 0.25],
+		[preload("res://art/bg_far.png"), 0.07, 0.05, 520.0, 0.0, ["#1b3643", "#2c4a55", "#7a5c4a", "#c98149"], ["#0f1d2a", "#1b2f3c", "#4d4b45", "#a0784a"], 1.0, 185.0, 262.0, 1.0, 0.0],
+		[preload("res://art/bg_mid.png"), 0.2, 0.16, 60.0, 0.0, ["#122b37", "#1b3843", "#4a4c4c", "#8a634a"], ["#0a1620", "#11232f", "#2b3a40", "#64594a"], 0.72, 232.0, 300.0, 0.8, 0.0],
+		[preload("res://art/bg_near.png"), 0.46, 0.42, 300.0, 0.0, ["#0a1b26", "#0f2833", "#17323d", "#2b4147"], ["#060d15", "#0a1722", "#101f2b", "#1c2c35"], 0.35, 262.0, 312.0, 0.25, 9.0],
 	],
 	# Little lights that go out one by one: a picture as large as the first layer. Null for none.
 	"lamps": null,
@@ -55,7 +55,7 @@ const LOOK := {
 	"sun": Vector2(372, 216), "sun_size": 58.0,
 	"sun_storm": Vector2(372, 258), "sun_size_storm": 42.0,
 	"sun_home": Vector2(452, 208), "sun_size_home": 26.0,  ## Where it hangs in the room's own sky. It goes back there after the win.
-	"disc": "#ffcb70", "disc_low": "#f59a48", "disc_foot": "#d4683a",  ## The sun, from its top to its foot.
+	"disc": ["#ffcb70", "#f59a48", "#d4683a"], "disc_storm": ["#eeae58", "#cf8242", "#98563a"],  ## The sun, from its top to its foot.
 	"rim": Color("#ffc27c"), "rim_storm": Color("#cfd9c8"),  ## The edge of light on the fighters.
 	"mist": Color("#4c5a5e"), "mist_lit": Color("#d08a52"),
 	"mist_storm": Color("#2c3f4a"), "mist_storm_lit": Color("#8f7450"),
@@ -65,7 +65,7 @@ const LOOK := {
 	# What drifts through the air: ember, feather, leaf, seed, drop.
 	"loose": ["ember", "seed", "ember", "feather"], "loose_storm": ["leaf", "leaf", "drop", "drop", "feather"], "loose_won": ["gold", "gold", "seed"],
 	"feather": Color("#4b616d"), "leaf": Color("#4d5b3c"),
-	"floor": 300.0,
+	"floor": 300.0,  ## Height of the arena's ground in the world.
 }
 const TOWERS := preload("res://art/stage_towers.png")
 const ROOF := preload("res://art/stage_ceiling.png")
@@ -329,7 +329,7 @@ func _rect(m: ShaderMaterial, z: int, size := VIEW) -> ColorRect:
 
 
 func _build() -> void:
-	_rect(_mat("sky", preload("res://shaders/stage_sky.gdshader"), {"noise": NOISE, "cold": _colors(look.cold), "disc": Color(look.disc), "disc_low": Color(look.disc_low), "disc_foot": Color(look.disc_foot)}), -99)
+	_rect(_mat("sky", preload("res://shaders/stage_sky.gdshader"), {"noise": NOISE, "cold": _colors(look.cold)}), -99)
 	var cloud: Shader = preload("res://shaders/stage_clouds.gdshader")
 	for c: Array in [["towers", TOWERS, -98, look.clouds_far], ["roof", ROOF, -95, look.clouds_roof], ["scud", SCUD, -94, look.clouds_low]]:
 		if c[3] <= 0.0:
@@ -341,7 +341,7 @@ func _build() -> void:
 	for i in look.layers.size():
 		var l: Array = look.layers[i]
 		var n := Node2D.new()
-		n.material = _mat("layer%d" % i, preload("res://shaders/stage_shade.gdshader"), {"haze": l[7], "haze_from": l[8], "haze_to": l[9], "rims": l[10]})
+		n.material = _mat("layer%d" % i, preload("res://shaders/stage_shade.gdshader"), {"haze": l[7], "haze_from": l[8], "haze_to": l[9], "rims": l[10], "sway": l[11]})
 		n.z_as_relative = false
 		n.z_index = zs[mini(i, 2)]
 		n.draw.connect(_draw_layer.bind(n, l))
@@ -365,10 +365,10 @@ func _build() -> void:
 	plus.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_beam_node.material = plus
 	var mist: Shader = preload("res://shaders/stage_mist.gdshader")
-	_rect(_mat("mist_far", mist, {"noise": NOISE, "strength": 0.62, "from": 170.0, "to": 300.0}), -91)
-	_rect(_mat("mist_near", mist, {"noise": NOISE, "strength": 0.5, "from": 232.0, "to": 300.0}), -4)
+	_rect(_mat("mist_far", mist, {"noise": NOISE, "strength": 0.62}), -91)
+	_rect(_mat("mist_near", mist, {"noise": NOISE, "strength": 0.5}), -4)
 	var rain: Shader = preload("res://shaders/stage_rain.gdshader")
-	_rect(_mat("rain_far", rain, {"noise": NOISE, "near": 0.0, "curtain": 0.85, "color": Color(look.rain).darkened(0.25), "foot": look.floor}), -3)
+	_rect(_mat("rain_far", rain, {"noise": NOISE, "near": 0.0, "curtain": 0.85, "color": Color(look.rain).darkened(0.25)}), -3)
 	_rect(_mat("rain_near", rain, {"noise": NOISE, "near": 1.0, "curtain": 0.5, "color": look.rain, "foot": 360.0}), 19)
 	var layer := CanvasLayer.new()
 	layer.layer = 9
@@ -392,6 +392,7 @@ func step(at: Vector2, dt: float) -> void:
 	bars = move_toward(bars, _bars_goal, real * 2.6)
 	_bar_node.queue_redraw()
 	if dark <= 0.0 and _dark_goal <= 0.0:
+		hush = move_toward(hush, 0.0, real * 0.12)  # After a win the wind comes back by itself, after a while.
 		visible = false
 		room.backdrop.visible = true
 		return
@@ -404,6 +405,9 @@ func step(at: Vector2, dt: float) -> void:
 	var out := 1.0 - smoothstep(0.42, 0.98, dark)
 	if dawn >= 0.0:
 		dawn += dt
+		if dawn > 1.8 and dawn < 12.0 and randf() < dt * 11.0:  # Wet things catch the light.
+			var x := corner.x + randf() * 640.0
+			Game.fx.glint(Vector2(x, air.top_at(x) - randf_range(-3.0, 16.0)))
 	_step_lightning(dt)
 	_step_wind(dt)
 	if out < _lamps_left:
@@ -475,10 +479,15 @@ func _step_lightning(dt: float) -> void:
 			return
 	if randf() < 0.35:
 		var x := randf_range(30, 610)
-		if strike(Vector2(x, look.floor - 62.0), 0.8):
+		if strike(Vector2(x, _ground() - 62.0), 0.8):
 			_next_flash = randf_range(5.0, 9.0)
 	elif lightning(randf_range(0.4, 0.7)):
 		_next_flash = randf_range(3.5, 7.0)
+
+
+## Where the ground is on screen.
+func _ground() -> float:
+	return look.floor - corner.y
 
 
 func _on_layer(i: int, at: Vector2) -> Vector2:
@@ -520,13 +529,18 @@ func _dress(_dt: float) -> void:
 		strip.mat.set_shader_parameter("scroll", v[2])
 		strip.mat.set_shader_parameter("tear", tear)
 		strip.mat.set_shader_parameter("sun_power", lerpf(1.0, 0.8, s))
-		strip.mat.set_shader_parameter("fill", lerpf(0.3, 0.4, s))
-		strip.mat.set_shader_parameter("moon_power", 0.78 * s)
+		strip.mat.set_shader_parameter("fill", lerpf(0.3, 0.46, s))
+		strip.mat.set_shader_parameter("moon_power", 0.9 * s)
 		strip.mat.set_shader_parameter("moon", Vector2(150.0 - corner.x * 0.02, 34.0) if key != "towers" else Vector2(210.0, 70.0))
 	for i in look.layers.size():
 		var m: ShaderMaterial = _materials["layer%d" % i]
 		m.set_shader_parameter("show", [smoothstep(0.25, 0.62, open), smoothstep(0.42, 0.8, open), smoothstep(0.58, 0.95, open)][mini(i, 2)])
 		m.set_shader_parameter("sun_power", look.layers[i][10] * lerpf(1.0, 0.5, s))
+		if look.layers[i][11] > 0.0:
+			m.set_shader_parameter("wind", _wind)
+			for k in 2:
+				var g := _fronts[k] if k < _fronts.size() else {}
+				m.set_shader_parameter(["front_a", "front_b"][k], Vector3(g.x - corner.x, g.way, g.w) if not g.is_empty() else Vector3.ZERO)
 		get_node("Layer%d" % i).queue_redraw()
 	if _materials.has("lamps"):
 		_materials.lamps.set_shader_parameter("left", _lamps_left)
@@ -539,6 +553,9 @@ func _dress(_dt: float) -> void:
 		m.set_shader_parameter("drift", _drift * (0.5 if key == "mist_far" else 1.0) + corner.x * (0.3 if key == "mist_far" else 1.0))
 		m.set_shader_parameter("strength", (0.62 if key == "mist_far" else 0.66) * smoothstep(0.4, 1.0, open) * (1.0 + 0.35 * s + 0.4 * _shadow))
 		m.set_shader_parameter("sun_power", lerpf(1.0, 0.6, s))
+		m.set_shader_parameter("from", _ground() - (130.0 if key == "mist_far" else 68.0))
+		m.set_shader_parameter("to", _ground())
+	_materials.rain_far.set_shader_parameter("foot", _ground())
 	var wet := smoothstep(0.3, 1.0, storm) * (1.0 - smoothstep(0.0, 1.6, dawn))
 	var u: Umbrella = room.duck.umbrella
 	var dry := Vector3(-999, 0, 0)
@@ -560,6 +577,9 @@ func _dress(_dt: float) -> void:
 	if absf(s - _palette_was) > 0.02 or (s in [0.0, 1.0] and s != _palette_was):
 		_palette_was = s
 		sky.set_shader_parameter("sky", _between(look.sky, look.sky_storm, s))
+		var discs := _between(look.disc, look.disc_storm, s)
+		for i in 3:
+			sky.set_shader_parameter(["disc", "disc_low", "disc_foot"][i], discs[i])
 		for key: String in _strips:
 			_strips[key].mat.set_shader_parameter("warm", _between(look.clouds, look.clouds_storm, s))
 		for i in look.layers.size():
@@ -568,7 +588,7 @@ func _dress(_dt: float) -> void:
 	_shadow_node.visible = _shadow > 0.0 and boss != null and is_instance_valid(boss) and boss.has_method("draw_shadow")
 	if _shadow_node.visible:
 		var rise := smoothstep(0.0, 1.0, _shadow)
-		_shadow_node.position = Vector2(lerpf(boss.global_position.x - corner.x, sun.x, 0.6), 330.0).round()
+		_shadow_node.position = Vector2(lerpf(boss.global_position.x - corner.x, sun.x, 0.6), _ground() + 30.0).round()
 		_shadow_node.scale = Vector2.ONE * lerpf(1.2, 2.55, rise)
 		_materials.shadow.set_shader_parameter("show", minf(1.0, _shadow * 1.5))
 		_shadow_node.queue_redraw()
@@ -712,7 +732,7 @@ func _draw_beam() -> void:
 		var late := 1.0 if i == 0 else smoothstep(2.4 + i * 0.25, 3.6 + i * 0.3, dawn)
 		var x: float = hole.x + [0.0, -74.0, 80.0, -140.0, 150.0][i]
 		var wide: float = [30.0, 14.0, 18.0, 11.0, 12.0][i] * (0.7 + 0.3 * sin(_time * 0.4 + i))
-		var foot := Vector2(x + (x - hole.x) * 0.5 - 24.0, look.floor + 2.0 - corner.y)
+		var foot := Vector2(x + (x - hole.x) * 0.5 - 24.0, _ground() + 2.0)
 		var top := Vector2(x + 26.0, -12.0)
 		for k in 3:
 			var w: float = wide * [1.0, 0.72, 0.4][k]

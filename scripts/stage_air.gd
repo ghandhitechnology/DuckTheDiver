@@ -79,6 +79,12 @@ func _find_tops() -> void:
 			_wet_to = _wet_from + w.width
 
 
+## The surface that rain would hit there: ground, a ledge or water.
+func top_at(x: float) -> float:
+	var y := _tops[clampi(int((x - _tops_from) / 8.0), 0, _tops.size() - 1)]
+	return minf(y, _wet_y) if x > _wet_from and x < _wet_to else y
+
+
 func alive() -> bool:
 	return stage.dawn >= 0.0 and stage.dawn < 26.0
 
@@ -194,9 +200,7 @@ func _splashes(dt: float) -> void:
 				x = top.x + randf_range(-half, half)
 			elif i == 1 and randf() < 0.3 and is_instance_valid(stage.boss):
 				x = stage.boss.global_position.x + randf_range(-34, 34)
-			var y := _tops[clampi(int((x - _tops_from) / 8.0), 0, _tops.size() - 1)]
-			if y > _wet_y and x > _wet_from and x < _wet_to:
-				y = _wet_y
+			var y := top_at(x)
 			if under and absf(x - top.x) < half:
 				y = top.y - 9.0 * (1.0 - pow((x - top.x) / half, 2.0))
 			elif is_instance_valid(stage.boss) and stage.boss.has_method("rain_top"):

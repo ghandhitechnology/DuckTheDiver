@@ -70,7 +70,7 @@ def main():
     crack = filt(noise(len(x)), 700, 7000) * (env(x, 0.0005, 0.03) + 0.7 * env(np.maximum(0, x - 0.06), 0.001, 0.05) * (x > 0.06) + 0.4 * env(np.maximum(0, x - 0.15), 0.001, 0.09) * (x > 0.15))
     sub = tone(x, 74, 31, 0.3) * env(x, 0.004, 0.6)
     save("thunder_near", np.tanh((y / np.abs(y).max() * 1.1 + crack / np.abs(crack).max() * 0.8 + sub * 0.7) * 1.4), 0.86)
-    y = rolls(4.6, ((0.0, 0.5, 0.9), (0.5, 1.0, 0.9), (1.2, 0.8, 1.0), (2.1, 0.5, 1.1)), 26, 105)
+    y = rolls(4.6, ((0.0, 0.5, 0.9), (0.5, 1.0, 0.9), (1.2, 0.8, 1.0), (2.1, 0.5, 1.1)), 45, 230)
     save("thunder_far", y, 0.62)
 
     n = int(SR * 7)
@@ -101,8 +101,8 @@ def main():
 
     x = t(3.4)  # The light goes: a breath drawn backwards, and something very low that wakes.
     swell = (x / 3.4) ** 2.2 * np.clip((3.4 - x) / 0.12, 0, 1)
-    y = filt(noise(len(x)), 90, 700, 3) * swell * 0.7
-    for f0, a in ((36.7, 1.0), (55.0, 0.8), (58.3, 0.4), (110.2, 0.25)):  # D and A, with one note that does not belong.
+    y = filt(noise(len(x)), 120, 1300, 2) * swell * 0.9
+    for f0, a in ((36.7, 0.6), (55.0, 0.6), (73.4, 0.7), (110.0, 0.55), (116.6, 0.3), (146.8, 0.4), (220.4, 0.22)):  # D and A, with one note that does not belong.
         y += np.sin(2 * np.pi * f0 * x + 0.4 * np.sin(x * 5)) * a * np.minimum(1, x / 0.8) * (0.4 + 0.8 * swell)
     save("stage_dark", np.tanh(y * 0.8), 0.7)
 

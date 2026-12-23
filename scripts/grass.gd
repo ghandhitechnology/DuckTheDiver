@@ -42,15 +42,17 @@ func on_burst(center: Vector2, radius: float, power: float, dir: Vector2) -> voi
 func _process(dt: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	dt = minf(dt, 0.05)
 	_time += dt
 	var duck: Vector2 = to_local(Game.player.global_position) if Game.player else Vector2.INF
 	var push: float = Game.player.velocity.x if Game.player else 0.0
 	var wind := 0.0
+	var alive := 1.0 - (Game.fx.hush() if Game.fx else 0.0)
 	for i in _x.size():
 		if i % 6 == 0:
 			var here := to_global(Vector2(_x[i], -8))
 			wind = (Game.wind_at(here).x + (Game.fx.breeze(here).x if Game.fx else 0.0)) * 0.011
-		var goal := sin(_time * 1.5 + _x[i] * 0.045) * 0.16 + 0.1 + wind * (1.0 + 0.25 * sin(_time * 31.0 + i))
+		var goal := sin(_time * 1.5 + _x[i] * 0.045) * 0.16 * alive + 0.1 + wind * (1.0 + 0.25 * sin(_time * 31.0 + i))
 		if absf(_x[i] - duck.x) < 8.0 and absf(duck.y) < 8.0:
 			goal += push * 0.011
 		_vel[i] += ((goal - _bend[i]) * 150.0 - _vel[i] * 7.0) * dt

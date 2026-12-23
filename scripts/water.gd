@@ -85,6 +85,7 @@ func on_burst(center: Vector2, radius: float, power: float, dir: Vector2) -> voi
 
 
 func _process(dt: float) -> void:
+	dt = minf(dt, 0.033)  # The springs would shake themselves apart in longer steps.
 	var duck := Game.player
 	if duck:
 		var x := duck.global_position.x
