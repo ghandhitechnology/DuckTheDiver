@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/tower_ribbon.gd" id="tower_ribbon"]
 [ext_resource type="Script" path="res://scripts/tower_gust.gd" id="tower_gust"]
 [ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
+[ext_resource type="Script" path="res://scripts/curtain.gd" id="curtain"]
 [ext_resource type="Script" path="res://scripts/tower_hoist.gd" id="tower_hoist"]
 [ext_resource type="Script" path="res://scripts/village_smoke.gd" id="village_smoke"]
 [ext_resource type="Script" path="res://scripts/wind_zone.gd" id="wind_zone"]
@@ -107,13 +108,13 @@ flip = false
 
 [node name="Thing6" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
-position = Vector2(292, 300)
+position = Vector2(288, 300)
 kind = "helmet"
 flip = false
 
 [node name="Counter" type="Node2D" parent="."]
 script = ExtResource("siren_counter")
-position = Vector2(318, 300)
+position = Vector2(308, 300)
 
 [node name="Note" type="Node2D" parent="."]
 script = ExtResource("note")
@@ -277,6 +278,14 @@ position = Vector2(470, 150)
 roam = 40.0
 sight = 100.0
 
+[node name="Curtain" type="Node2D" parent="."]
+script = ExtResource("curtain")
+position = Vector2(392, 12)
+width = 60.0
+length = 82.0
+color = "green"
+torn = 0.7
+
 [node name="Thing12" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(560, 0)
@@ -418,6 +427,18 @@ phase = 0.0
 push = 0.0
 fade_at_end = 0.2
 
+[node name="Thing17" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(398, -596)
+kind = "sheet"
+flip = true
+
+[node name="Thing18" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(540, -780)
+kind = "stool"
+flip = false
+
 [node name="Ribbon7" type="Node2D" parent="."]
 script = ExtResource("tower_ribbon")
 position = Vector2(409.6247067665239, -652)
@@ -430,7 +451,7 @@ position = Vector2(418.69454141808285, -810)
 long = 30.0
 strips = 2
 
-[node name="Thing17" type="Node2D" parent="."]
+[node name="Thing19" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(556, -620)
 kind = "birdboxes"

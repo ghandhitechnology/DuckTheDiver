@@ -476,6 +476,12 @@ position = Vector2(1392, 303)
 kind = "beetle"
 roam = 14.0
 
+[node name="TinCrab2" type="CharacterBody2D" parent="."]
+script = ExtResource("tin_crab")
+position = Vector2(1392, 304)
+roam = 16.0
+sight = 90.0
+
 [node name="Thing10" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1268, 262)
@@ -518,7 +524,7 @@ size = Vector2(120, 250)
 look = "concrete"
 visible = false
 
-[node name="TinCrab2" type="CharacterBody2D" parent="."]
+[node name="TinCrab3" type="CharacterBody2D" parent="."]
 script = ExtResource("tin_crab")
 position = Vector2(1786, 162)
 roam = 34.0
@@ -600,12 +606,6 @@ kind = "barrel"
 script = ExtResource("village_bell")
 position = Vector2(2578, 298)
 side = 1
-
-[node name="TinCrab3" type="CharacterBody2D" parent="."]
-script = ExtResource("tin_crab")
-position = Vector2(2600, 298)
-roam = 22.0
-sight = 90.0
 
 [node name="HouseFour" type="Node2D" parent="."]
 script = ExtResource("village_house")

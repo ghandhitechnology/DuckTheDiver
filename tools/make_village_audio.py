@@ -150,8 +150,6 @@ def tower():
     save("tower_wind", y, 0.55, fade=False)
     x = t(0.5)
     save("tower_flag", band(len(x), 100, 1500, R) * (env(x, 0.012, 0.05) + 0.7 * env(np.maximum(0, x - 0.17), 0.012, 0.05) * (x > 0.17) + 0.4 * env(np.maximum(0, x - 0.33), 0.012, 0.04) * (x > 0.33)), 0.5)
-    x = t(0.05)  # The counter: a dry little click.
-    save("tower_click", band(len(x), 1800, 9000, R) * np.exp(-x / 0.0022) + np.sin(2 * np.pi * 2400 * x) * np.exp(-x / 0.004) * 0.4, 0.5)
 
 
 def flock():

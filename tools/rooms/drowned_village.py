@@ -116,7 +116,7 @@ reeds(1300, 60, 15, h(8)), reeds(1352, 62, 20, h(8)), reeds(1296, 120, 9, h(6), 
 thing("well", 1340, 8)
 node("Sweep", "Node2D", "village_beam", position=(1376, h(112)))
 hot(1340, h(20), 130.0, 0.8)
-beetle(1392, h(9), 14.0)
+beetle(1392, h(9), 14.0), crab(1392, h(8), 16.0, 90.0)
 thing("wasp_nest", 1268, 50)
 wasp(1300, h(96), 40.0), spitfish(1450, W)
 
@@ -143,7 +143,6 @@ spitfish(2100, W), wasp(2330, h(110), 60.0)
 # --- Number 4
 thing("pier", 2564), thing("barrel", 2622, 14)
 node("BellRight", "Node2D", "village_bell", position=(2578, h(14)), side=1)
-crab(2600, h(14), 22.0, 90.0)
 village_house("four")
 f = plan.HOUSES["four"]["x"]
 node("Number4", "Node2D", "village_her", position=(f + 164, h(62)))

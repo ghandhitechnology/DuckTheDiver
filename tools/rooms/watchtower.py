@@ -35,8 +35,8 @@ door("Down", 80, G, "fish_ponds", "Tower", "{up}  BACK TO THE PONDS")
 thing("gate", 80)
 thing("fence", 236), thing("fence", 780), thing("fence", 914, flip=True)
 thing("guard", 224)
-thing("helmet", 292)
-node("Counter", "Node2D", "siren_counter", position=(318, G))
+thing("helmet", 288)
+node("Counter", "Node2D", "siren_counter", position=(308, G))
 note(268, G, "They said one hour.\\nNobody came to relieve me.\\nThe counter still works. Take it.", "Post 9")
 thing("sentry", 150)
 shelter(130, G - 78, 40, 78)
@@ -52,6 +52,8 @@ thing("light", 600, F[1]), thing("boxes", 500, F[1])
 ribbon(CX + plan.half_at(F[1]) + 4, F[1] - 32), ribbon(646, 74, 28)
 gust(420, F[2] - 40, 330, 170, (150, 0), 1.7, 3.4, 0.6)
 crab(470, F[1], 40.0, 100.0)
+
+curtain(392, F[2] + 12, 60, 82, "green", 0.7)  # What is left of a net that was to hide all this.
 
 # --- the hoist, on the outside of its left leg
 thing("sandbags", 560, F[2])
@@ -77,6 +79,7 @@ ribbon(CX - plan.half_at(F[4]) - 4, F[4] - 32), ribbon(CX + plan.half_at(-540), 
 
 # --- a sheet of iron throws the wind upwards. Open the umbrella when it comes.
 gust(380, F[6] - 50, 104, F[5] - F[6] + 66, (0, -330), 2.6, 2.2, 0.0, 0.0)
+thing("sheet", 398, F[5] + 24, True), thing("stool", 540, F[6])
 ribbon(CX - plan.half_at(F[5]) - 4, F[5] - 32, 40, 3), ribbon(CX - plan.half_at(F[6]) - 2, F[6] - 30, 30)
 thing("birdboxes", 556, F[5])
 gust(420, H["floor"] + 6, 170, F[6] - H["floor"] - 10, (-190, 0), 1.6, 3.0, 1.4)

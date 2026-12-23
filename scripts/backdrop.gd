@@ -145,7 +145,7 @@ func _draw_smoke() -> void:
 # --------------------------------------------------------------------------- life, far away
 
 ## Where the wires of the pylons can carry a crow: x and y in bg_mid.png.
-const PERCHES := [Vector2(204, 167), Vector2(212, 169), Vector2(226, 172), Vector2(604, 152), Vector2(611, 153), Vector2(842, 154), Vector2(866, 159), Vector2(1190, 158)]
+const PERCHES := [Vector2(204, 157), Vector2(212, 159), Vector2(226, 177), Vector2(604, 164), Vector2(611, 163), Vector2(842, 170), Vector2(866, 175), Vector2(1190, 164)]
 const CROW := Color("#24464d")
 
 var _crows: Array[Dictionary] = []

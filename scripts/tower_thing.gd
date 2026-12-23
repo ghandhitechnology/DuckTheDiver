@@ -12,6 +12,8 @@ const KINDS := {
 	"sandbags": [preload("res://art/tw_sandbags.png"), -3, [[-26, 26, 20], [-14, 12, 32]]],
 	"light": [preload("res://art/tw_light.png"), -4, [[-14, 14, 26]]],
 	"boxes": [preload("res://art/tw_boxes.png"), -4, [[-24, 8, 32], [8, 31, 16]]],
+	"sheet": [preload("res://art/tw_sheet.png"), -4, []],
+	"stool": [preload("res://art/tw_stool.png"), -4, [[-28, -8, 26]]],
 	"birdboxes": [preload("res://art/tw_birdboxes.png"), -6, []],
 	"helmet": [preload("res://art/tw_helmet.png"), -1, []],
 	"guard": [preload("res://art/tw_guard.png"), -3, []],

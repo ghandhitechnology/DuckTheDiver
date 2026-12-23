@@ -1669,6 +1669,28 @@ def tower_things():
                     s.box(x - 1, yy - 1, x + 2, yy + 2, 2, "rust", 0.1)
     s.moss(0.4, 6)
     pack(s.image(0.42, 0.15, rim=0.8), "tw_fence")
+    s = Paint(46, 74, 251)  # A sheet of roofing that came down in some storm and got caught. Now it throws the wind upwards.
+    q = 8 + np.clip((s.ys - 2) / 70, 0, 2) ** 2.2 * 30
+    on = (s.xs > q - 4) & (s.xs < q + 5) & (s.ys > 2) & (s.ys < 72)
+    s.put(on, 4 + np.sin(s.ys * 0.9) * 1.3, "rust", 0.04, 0.6)
+    s.m = np.where(on & (s.n > 0.06), ID["iron"], s.m)
+    s.box(4, 0, 16, 3, 6, "iron", 0.1)
+    s.moss(0.3, 4)
+    pack(s.image(0.42, 0.15, rim=0.9), "tw_sheet")
+    s = Paint(60, 40, 252)  # A stool, a coil of rope, and a lantern without a flame.
+    s.box(2, 14, 22, 18, 5, "wood", 0.08)
+    for x in (3, 18):
+        s.box(x, 18, x + 3, 40, 4, "wood", -0.04)
+    for k in range(4):
+        s.put((np.hypot((s.xs - 34) / 1.6, s.ys - 36 + k * 3) < 5) & (np.hypot((s.xs - 34) / 1.6, s.ys - 36 + k * 3) > 2.4), 5 + k, "straw", -0.06 + k * 0.03)
+    s.box(48, 24, 57, 38, 4, "glass", 0.0)
+    s.box(47, 38, 58, 40, 6, "iron", 0.1)
+    s.box(47, 21, 58, 24, 6, "iron", 0.12)
+    s.line(49, 21, 56, 21, 0.8, 6, "iron", 0.1)
+    s.line(49, 20, 52, 13, 0.8, 5, "iron", 0.1)
+    s.line(56, 20, 52, 13, 0.8, 5, "iron", 0.1)
+    s.moss(0.3, 4)
+    pack(s.image(0.42, 0.15, rim=0.9), "tw_stool")
     s = Paint(44, 40, 248)  # Boxes for birds that nest in holes.
     for x, y, m_ in ((2, 8, "blue"), (24, 14, "ochre")):
         s.box(x, y, x + 17, y + 22, 4, m_, 0.0)
