@@ -6,7 +6,7 @@ uniform sampler2D noise : repeat_enable, filter_nearest;
 uniform sampler2D map : filter_nearest, repeat_disable;
 uniform vec2 plan = vec2(0.0, 1.0);  // Where the map begins, and how many places it has.
 uniform vec3 ink : source_color = vec3(0.02, 0.035, 0.04);
-uniform vec3 shine : source_color = vec3(0.62, 0.66, 0.5);
+uniform vec3 shine : source_color = vec3(0.3, 0.34, 0.29);
 uniform vec3 veil : source_color = vec3(0.66, 0.66, 0.44);
 uniform float amount = 1.0;
 uniform float slant = 0.07;
@@ -62,13 +62,13 @@ void fragment() {
 		if (dry.z > 0.0 && s.y > dry.y - 3.0 && abs(s.x - dry.x + (s.y - dry.y) * slant) < dry.z) {
 			discard;
 		}
-		float dense = amount * (0.55 + 0.75 * gusts);
-		float a = drops(p, 34.0, 150.0, 30.0, 1.5, 1.08, dense * 0.34, 1.0);
+		float dense = amount * (0.6 + 0.75 * gusts);
+		float a = drops(p, 26.0, 132.0, 34.0, 1.5, 1.08, dense * 0.36, 1.0);
 		if (a <= 0.0) {
-			a = drops(p, 15.0, 92.0, 17.0, 1.0, 0.9, dense * 0.42, 5.0);
+			a = drops(p, 11.0, 84.0, 20.0, 1.0, 0.9, dense * 0.46, 5.0);
 		}
 		if (a <= 0.0) {
-			a = min(1.0, drops(p, 9.0, 66.0, 12.0, 0.5, 0.78, dense * 0.4, 9.0)) * 0.7;
+			a = min(1.0, drops(p, 6.0, 58.0, 14.0, 0.5, 0.78, dense * 0.5, 9.0)) * 0.78;
 		}
 		if (a <= 0.0) {
 			discard;
@@ -76,9 +76,9 @@ void fragment() {
 		COLOR = a > 1.5 ? vec4(shine, 1.0) : vec4(ink, a);
 	} else {
 		float dense = amount * (0.35 + gusts);
-		float a = drops(p, 8.0, 58.0, 13.0, 0.5, 0.6, dense * 0.6, 2.0) * 0.62;
+		float a = drops(p, 6.0, 52.0, 13.0, 0.5, 0.6, dense * 0.7, 2.0) * 0.55;
 		if (a <= 0.0) {
-			a = drops(p, 5.0, 40.0, 8.0, 0.5, 0.44, dense * 0.62, 3.0) * 0.4;
+			a = drops(p, 5.0, 36.0, 8.0, 0.5, 0.44, dense * 0.75, 3.0) * 0.34;
 		}
 		if (a > 0.0) {
 			COLOR = vec4(ink * 1.6, a);

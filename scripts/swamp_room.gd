@@ -41,7 +41,6 @@ var asleep := false  ## The duck sleeps through it.
 
 var _here := 0.0  ## Seconds since the duck came in.
 var _piece := ""
-var _mob_wait := 0.0
 var _hidden := false
 var _dry_for := 0.0
 var _choked := false
@@ -59,7 +58,7 @@ func _ready() -> void:
 	sound.room = self
 	add_child(sound)
 	(post.material as ShaderMaterial).set_shader_parameter("noise", preload("res://art/noise.png"))
-	_piece = track
+	_piece = _music()
 	Game.siren = event == WARNING or event == RAIN
 	if event != CALM:
 		_follow_music()
@@ -109,7 +108,7 @@ func _physics_process(dt: float) -> void:
 		if SirenClock.step(dt * (SLEEP_SPEED if asleep else 1.0)):
 			_begin()
 	_feel(dt)
-	_hide_animals(dt)
+	_warn_animals()
 	if siren and event == OVER and event_t > 1.0 and not _food_out:
 		_food_out = true
 		SirenFood.come_out(self)
@@ -141,7 +140,7 @@ func _begin() -> void:
 ## The room's piece leaves with the first sound of the siren, black_rain comes with the rain, and the room's own
 ## piece comes back when the first frogs have sung.
 func _follow_music() -> void:
-	var piece := track
+	var piece := ""
 	match event:
 		WARNING: piece = ""
 		RAIN: piece = PIECE
@@ -149,13 +148,13 @@ func _follow_music() -> void:
 		CALM: piece = _music()
 	if piece != _piece:
 		_piece = piece
-		Music.enter(piece)
+		# The first bar of the black rain is a blow. It has to fall together with the first drops.
+		Music.enter(piece, {WARNING: 2.5, RAIN: 0.4}.get(event, 4.0))
 
 
 func _back_to_nest() -> void:
 	SirenClock.rest()
 	super()
-	_piece = track
 	_here = 0.0
 	_begin()
 
@@ -187,26 +186,12 @@ func _feel(dt: float) -> void:
 		Game.done["climbed_out"] = true
 
 
-## Animals run for cover. Whoever is caught outside shivers and grows weak.
-func _hide_animals(dt: float) -> void:
-	if not siren:
-		return
-	var goal := (event == WARNING and event_t > 0.7) or event == RAIN
+## Animals run for cover, and come out again hungry. What the rain does to those it catches is in mob.gd.
+func _warn_animals() -> void:
+	var goal := siren and ((event == WARNING and event_t > 0.7) or event == RAIN)
 	if goal != _hidden:
 		_hidden = goal
 		get_tree().call_group("mobs", "siren", goal)
-	_mob_wait -= dt
-	if _mob_wait > 0.0:
-		return
-	_mob_wait = 0.5
-	var falls := event == RAIN and event_t > 0.7
-	for m in get_tree().get_nodes_in_group("mobs"):
-		if not m is Mob or m.dead or m is Spitfish:
-			continue
-		var caught: bool = falls and (not is_dry(m.center()) or in_smog(m.center())) and not m.get("hiding")
-		m.set_meta("shivers", caught)
-		if caught:
-			m.hp = minf(m.hp, maxf(m.max_hp * 0.3, m.hp - m.max_hp * 0.045))
 
 
 func is_dry(p: Vector2) -> bool:
@@ -218,7 +203,7 @@ func under_roof(p: Vector2) -> bool:
 	for s: Shelter in get_tree().get_nodes_in_group("shelter"):
 		if s.covers(p):
 			return true
-	var ray := PhysicsRayQueryParameters2D.create(p, p + Vector2(0, -520), 1)
+	var ray := PhysicsRayQueryParameters2D.create(p, p + Vector2(0, -1500), 1)
 	return not get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 
@@ -318,17 +303,15 @@ func _process(dt: float) -> void:
 	super(dt)
 	if sky:
 		sky.step(camera.position - Vector2(320, 180), dt * (SLEEP_SPEED * 0.5 if asleep else 1.0))
-		_shiver()
+		_dim_water()
 
 
-func _shiver() -> void:
-	if event == CALM and _moods <= 0.0:
-		return
-	for m in get_tree().get_nodes_in_group("mobs"):
-		if m is Mob and m.has_meta("shivers"):
-			m.art.position.x = roundf(sin(_shake_t * 47.0 + m.position.x) * 0.9) if m.get_meta("shivers") else 0.0
-	# Ponds go dark with the sky.
+## Ponds go dark with the sky.
+func _dim_water() -> void:
+	var was := _moods
 	_moods = dark_now() * (1.0 - clearing_now())
+	if _moods <= 0.0 and was <= 0.0:
+		return
 	for w in get_tree().get_nodes_in_group("water"):
 		if w is MarshWater and not w is Sewer:
 			w.mood(0.75 * _moods, 0.22 * rain_now(), 0.0)

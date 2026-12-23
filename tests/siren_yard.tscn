@@ -116,7 +116,8 @@ one_way = true
 [node name="Deep" type="Node2D" parent="."]
 script = ExtResource("sewer")
 position = Vector2(1400, 316)
-size = Vector2(260, 120)
+width = 260.0
+depth = 120.0
 deep = true
 
 [node name="PoolBed" type="StaticBody2D" parent="Ground"]

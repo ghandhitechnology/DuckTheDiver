@@ -14,6 +14,7 @@ uniform vec2 corner = vec2(0.0);
 uniform vec4 holes[4];          // x, y, radius in the world. w is how open it still is.
 uniform vec4 roofs[6];          // Dry places: left, top, width, height.
 uniform int roof_count = 0;
+uniform vec2 duck = vec2(-9999.0);  // It thins out a little around the duck, so that you never lose it.
 const float BAYER[16] = {0.0, 0.5, 0.125, 0.625, 0.75, 0.25, 0.875, 0.375, 0.1875, 0.6875, 0.0625, 0.5625, 0.9375, 0.4375, 0.8125, 0.3125};
 
 void fragment() {
@@ -67,7 +68,7 @@ void fragment() {
 	} else {
 		float v = 3.1 - d * 0.034 + (curl - 0.5) * 5.2 + edge * 2.6 + smoothstep(9.0, 0.0, d) * 0.9;
 		int i = int(clamp(floor(v + 0.5 + (b - 0.47) * 0.9), 0.0, 4.0));
-		float a = front > 0.5 ? mix(0.5, 0.74, smoothstep(0.0, 34.0, d)) : 0.97;
+		float a = front > 0.5 ? mix(0.5, 0.74, smoothstep(0.0, 34.0, d)) * mix(0.42, 1.0, smoothstep(9.0, 26.0, length(w - duck) + b * 5.0)) : 0.97;
 		COLOR = vec4(tones[i], a * smoothstep(b * 0.5, b * 0.5 + 0.5, show));
 	}
 }

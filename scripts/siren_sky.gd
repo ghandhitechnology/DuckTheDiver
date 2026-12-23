@@ -12,8 +12,8 @@ const AIR := preload("res://art/sky_air.png")
 const NOISE := preload("res://art/noise.png")
 const GLOW := preload("res://art/glow.png")
 const SCUD := preload("res://art/stage_scud.png")
-const CLOUDS: Array[Color] = [Color("#070d10"), Color("#0e1719"), Color("#172322"), Color("#25322c"), Color("#404a38"), Color("#707148"), Color("#a9a463"), Color("#dcd28e")]
-const RAGS: Array[Color] = [Color("#060b0e"), Color("#0c1517"), Color("#141f1f"), Color("#1f2b27"), Color("#323c30"), Color("#565a3e"), Color("#8a8656")]
+const CLOUDS: Array[Color] = [Color("#121a1b"), Color("#202a28"), Color("#353f38"), Color("#525a4a"), Color("#777b5b"), Color("#9f9f6c"), Color("#c6c081"), Color("#ede4a4")]
+const RAGS: Array[Color] = [Color("#0d1415"), Color("#162021"), Color("#222c29"), Color("#323b34"), Color("#4a5142"), Color("#6f7252"), Color("#9c9867")]
 const SMOG: Array[Color] = [Color("#2c3a14"), Color("#4d6120"), Color("#76892f"), Color("#a2ae45"), Color("#cdd467")]
 const SICK_FOG := Color("#a8a862")
 const LAMPS: Array[Vector2] = [Vector2(891, 71), Vector2(913, 95), Vector2(701, 113)]  ## On the far painting.
@@ -246,6 +246,7 @@ func _step_smog() -> void:
 		var m: ShaderMaterial = r.material
 		m.set_shader_parameter("show", smoothstep(0.0, 0.3, much))
 		m.set_shader_parameter("surface", y)
+		m.set_shader_parameter("duck", room.duck.center())
 		m.set_shader_parameter("corner", corner)
 		var holes := PackedVector4Array()
 		for h in _holes:
@@ -313,7 +314,7 @@ func _draw_bow() -> void:
 		return
 	var at := Vector2(170.0 - corner.x * 0.03, 330.0 - corner.y * 0.05)
 	for i in RAINBOW.size():
-		_bow.draw_arc(at, 236.0 - i * 3.0, PI * 1.02, PI * 1.98, 64, Color(RAINBOW[i], 0.34 * much), 3.0)
+		_bow.draw_arc(at, 236.0 - i * 2.0, PI * 1.02, PI * 1.98, 64, Color(RAINBOW[i], 0.2 * much), 2.0)
 
 
 ## Drops on the glass of the picture. They cling, let go and run. Never in the middle, where you are looking.

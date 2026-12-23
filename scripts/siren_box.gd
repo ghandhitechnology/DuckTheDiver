@@ -13,6 +13,7 @@ const LOUD := 46.0  ## And right beside the hottest thing there is.
 const CRACKLE := 0.62  ## From this heat on, single clicks are no longer enough.
 
 var heat := 0.0  ## 0 to 1.
+var film := 0.0  ## The same without the weather: how much of it gets on the picture.
 var clicks := 0  ## How many there have been, for the tests.
 
 var duck: Duckling
@@ -44,11 +45,16 @@ static func carried() -> bool:
 	return Game.done.has("counter")
 
 
-## How hot it is at a place: everything in the group "hot", the smog, and the rain.
-static func heat_at(p: Vector2, tree: SceneTree) -> float:
+static func hot_things(p: Vector2, tree: SceneTree) -> float:
 	var h := 0.0
 	for s in tree.get_nodes_in_group("hot"):
 		h = maxf(h, s.heat_at(p))
+	return h
+
+
+## How hot it is at a place: everything in the group "hot", the smog, and the rain.
+static func heat_at(p: Vector2, tree: SceneTree) -> float:
+	var h := hot_things(p, tree)
 	var room := tree.current_scene as SwampRoom
 	if room and room.event != SwampRoom.CALM:
 		var rain := room.rain_now()
@@ -69,6 +75,7 @@ static func rate(h: float) -> float:
 
 func _physics_process(dt: float) -> void:
 	heat = lerpf(heat, heat_at(duck.center(), get_tree()), 1.0 - pow(0.02, dt))
+	film = lerpf(film, hot_things(duck.center(), get_tree()), 1.0 - pow(0.1, dt))
 	if not carried():
 		return
 	_swing(dt)

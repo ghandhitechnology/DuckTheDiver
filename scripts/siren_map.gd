@@ -91,6 +91,8 @@ func look(i: int) -> void:
 	_under.to = Vector2(x, _deep)
 	hit = space.intersect_ray(_under)
 	var bottom: float = _deep if hit.is_empty() else hit.position.y
+	if not hit.is_empty() and hit.normal == Vector2.ZERO:
+		bottom = -9999.0  # It began inside the ground: this place stands out of the smog.
 	for w in _waters:
 		if is_instance_valid(w) and x > w.global_position.x and x < w.global_position.x + w.width:
 			var y: float = w.global_position.y
