@@ -382,9 +382,9 @@ roam = 34.0
 
 [node name="Crab1" type="CharacterBody2D" parent="."]
 script = ExtResource("crab")
-position = Vector2(236, 280)
-roam = 22.0
-sight = 66.0
+position = Vector2(298, 250)
+roam = 16.0
+sight = 58.0
 
 [node name="Crab2" type="CharacterBody2D" parent="."]
 script = ExtResource("crab")
