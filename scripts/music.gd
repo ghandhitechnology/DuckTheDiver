@@ -142,6 +142,7 @@ func _ready() -> void:
 		var d := Deck.new()
 		d.player = AudioStreamPlayer.new()
 		d.player.bus = "Music"
+		d.player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # A browser would unpack all of it first.
 		add_child(d.player)
 		_decks.append(d)
 

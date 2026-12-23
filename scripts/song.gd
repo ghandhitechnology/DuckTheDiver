@@ -33,6 +33,7 @@ func _ready() -> void:
 		p.volume_db = v[4]
 		p.panning_strength = 0.6
 		p.bus = bus
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # Or a browser would leave out the walls.
 		add_child(p)
 		_voices.append(p)
 	if Game.done.has("good_boy"):  # He is home. Nobody has to call for anybody any more.

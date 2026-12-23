@@ -24,6 +24,10 @@ Game="*res://scripts/game.gd"
 Pause="*res://scripts/pause.gd"
 Music="*res://scripts/music.gd"
 
+[audio]
+
+driver/output_latency.web=100
+
 [display]
 
 window/size/viewport_width=640
