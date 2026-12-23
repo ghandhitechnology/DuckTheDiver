@@ -701,7 +701,7 @@ script = ExtResource("door")
 position = Vector2(1034, -120)
 scene = "res://scenes/washing_lines.tscn"
 leads_to = "Stairs"
-text = "{up}  OUT TO THE WASHING LINES"
+text = "{up}  OUT THE WINDOW"
 reach = Vector2(24, 46)
 
 [node name="Moth12" type="Node2D" parent="."]

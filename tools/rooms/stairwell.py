@@ -90,7 +90,7 @@ cord(76, F[3] - 2, 24)
 thing("bed", 930, 2), nest(900, F[2] - 43)
 thing("dollhouse", 800, 2), thing("chest", 1010, 2)
 lamp(900, 2, 34, "mobile")
-door("Lines", 1034, -120, "washing_lines", "Stairs", "{up}  OUT TO THE WASHING LINES", reach=(24, 46))
+door("Lines", 1034, -120, "washing_lines", "Stairs", "{up}  OUT THE WINDOW", reach=(24, 46))
 moth(842, -190, 14.0)
 
 # --- third floor: the hole the television fell through, and the plants

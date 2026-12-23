@@ -397,6 +397,19 @@ def slab(s, k, x0, x1, seed):
             s.pipe([(e - way * 2, y + 2 + i * 2), (e + way * ln, y + 2 + i * 2 + ln * r.uniform(0, 0.4))], 1.1 if i < 3 else 0.6, "wood" if i < 3 else "rust", 0.05 - i * 0.03, 4)
 
 
+def frames(s):
+    """The far side of every doorway, further back than the wall it goes through."""
+    for x, floors, mat in ((350, (1, 2, 3, 4), "wood"), (738, (0, 1, 2, 3, 4), "metal")):
+        for k in floors:
+            top, low = FLOOR[k + 1] + SLAB, FLOOR[k]
+            s.box(x, top, x + 12, low, 0.8, "wood" if mat == "wood" else "road", -0.04)
+            s.evening((x, top, x + 12, low), 0.4 if mat == "wood" else 0.5)
+            s.keep = 0.24
+            s.box(x, low - DOORWAY, x + 2, low, 2.4, mat, 0.08), s.box(x + 10, low - DOORWAY, x + 12, low, 2.4, mat, 0.08)
+            s.box(x, low - DOORWAY, x + 12, low - DOORWAY + 3, 3, mat, 0.12)
+            s.keep = None
+
+
 def rug(s):
     """It slid half way through the hole after the television, and changed its mind."""
     y = FLOOR[3]
@@ -512,10 +525,7 @@ def rooms():
             slab(s, k, a, b, 60 + i)
         rug(s)
         s.keep = None
-        for x, w, top, low in ((350, 12, FLOOR[4] + SLAB, FLOOR[1]), (738, 12, FLOOR[5], 300)):  # Doorways, seen from the side.
-            s.box(x, top + SLAB, x + w, low, 0.6, "wood", -0.16)
-            s.evening((x, top + SLAB, x + w, low), 0.42)
-        s.box(350, FLOOR[5] + SLAB, 362, FLOOR[4], 0.6, "wood", -0.16), s.evening((350, FLOOR[5] + SLAB, 362, FLOOR[4]), 0.3)
+        frames(s)
         for k in range(1, 5):  # The floors go on underneath them.
             slab(s, k, 738, 754, 70 + k)
         s.box(46, FLOOR[4] - 34, 60, FLOOR[4], 0.4, "metal", -0.2), s.box(46, 264, 60, 300, 0.4, "metal", -0.2)
@@ -573,14 +583,26 @@ def cellar(s):
     s.box(652, 350, 724, 370, 6, "rust", 0.05), s.box(650, 348, 726, 352, 8, "metal", 0.05)
     s.box(676, 356, 700, 368, 2, "metal", -0.3)
     s.pipe([(604, 346), (660, 346)], 3, "metal", 0.0), s.pipe([(716, 344), (772, 344)], 3, "metal", 0.0)
-    for x, w in ((262, 20), (290, 26), (360, 30)):  # Jam nobody ate, on a cellar shelf.
-        s.box(x, 352, x + w, 370, 3, "wood", 0.0), s.box(x + 2, 344, x + w - 4, 352, 4, "ochre" if w > 24 else "rust", 0.05)
+    s.keep = 0.3
+    r = random.Random(9)
+    for x0, x1 in ((252, 404), (866, 984)):  # Jam nobody ate, on long cellar shelves.
+        s.box(x0, 356, x1, 360, 5, "wood", 0.06)
+        for x in range(x0 + 10, x1, 46):
+            s.box(x, 360, x + 4, 370, 3, "wood", -0.06)
+        x = x0 + 4
+        while x < x1 - 10:
+            w, h = r.choice([6, 7, 9]), r.choice([8, 10, 12])
+            if r.random() < 0.7:
+                s.box(x, 356 - h, x + w, 356, 4, r.choice(["rust", "ochre", "rose", "glass", "moss"]), 0.06)
+                s.box(x, 355 - h, x + w, 358 - h, 5, "china", -0.04)
+                s.box(x + 1, 359 - h, x + 2, 355, 4, "china", 0.0)
+            x += w + r.choice([1, 2, 6])
     s.keep = None
     c, x, y = s.on(600, 300, 776, 370)
     s.warm[c] = np.maximum(s.warm[c], 0.5 * np.clip(1 - np.hypot((x - 688) / 86, (y - 362) / 52), 0, 1))
     s.lamplight((678, 358, 698, 367), 0.7)
     s.keep = 0.2
-    for a, b, mat in ((60, 190, "china"), (190, 632, "china"), (738, 1046, "grey")):  # Floor tiles.
+    for a, b, mat in ((60, 190, "china"), (190, 638, "china"), (738, 1046, "grey")):  # Floor tiles.
         s.box(a, 300, b, 304, 5, mat, 0.05)
         for x in range(a, b, 13):
             s.box(x, 300, x + 1, 304, 3, mat, -0.2)
