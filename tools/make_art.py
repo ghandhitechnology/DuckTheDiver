@@ -228,6 +228,8 @@ def far():
                 d.rectangle([x, yy, x + w, yy + 4], fill=rgb("#8a5f55") + (255,))
         d.rectangle([x - 1, top - 1, x + w + 1, top], fill=rgb(dark) + (255,))
     r = random.Random(4)
+    lamps = layer()  # The windows are a picture of their own, because one day they go out.
+    order = random.Random(12)
     x = ox - 120
     while x < ox + 230:
         w, h = r.randint(16, 40), r.randint(26, 66)
@@ -237,12 +239,13 @@ def far():
         for wy in range(290 - h, 276, 7):
             for wx in range(x + 3, x + w - 2, 5):
                 if r.random() < 0.13:
-                    d.rectangle([wx, wy, wx + 1, wy + 1], fill=rgb("#ffd98a") + (255,))
+                    ImageDraw.Draw(lamps).rectangle([wx, wy, wx + 1, wy + 1], fill=rgb("#ffd98a") + (order.randint(130, 254),))
         x += w + r.randint(-6, 8)
     for y in (232, 250):  # Pipe bridges between the buildings.
         d.line([(ox - 110, y), (ox + 220, y)], fill=rgb(dark) + (255,), width=2)
     img = haze(img, 190, 300, "#d9ae78", 0.86)
     save(img, "bg_far")
+    save(lamps, "bg_lamps")
 
 
 def branch(d, x, y, ang, ln, w, color, r, depth):

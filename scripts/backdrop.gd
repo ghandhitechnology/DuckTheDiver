@@ -11,6 +11,7 @@ const LAYERS := [
 ]
 
 const GLOW := preload("res://art/glow.png")
+const LAMPS := preload("res://art/bg_lamps.png")
 
 var _nodes: Array[Node2D] = []
 var _smoke_group: CanvasGroup
@@ -76,6 +77,8 @@ func _draw_layer(i: int, n: Node2D) -> void:
 	var y: float = -global_position.y * l[2] + l[4]
 	while x < 640.0:
 		n.draw_texture(tex, Vector2(x, y).round())
+		if i == 1:
+			n.draw_texture(LAMPS, Vector2(x, y).round())
 		x += 1280.0
 	n.draw_rect(Rect2(0, y + 359, 640, 400), [Color.BLACK, Color("#c9a274"), Color("#8f8468"), Color("#4d6157")][i])
 	if i == 1:  # Warning lights on the chimneys.
