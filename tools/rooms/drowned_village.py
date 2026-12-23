@@ -107,7 +107,6 @@ solid("StoveTop", g + 24, h(23), 104, 6, "iron", one_way=True, visible=False)
 solid("Trunk", g + 68, h(84), 34, 5, "iron", one_way=True, visible=False)
 thing("crate", g + 52, 60)
 moth(g + 196, h(28), 20.0), moth(g + 60, h(44), 14.0)
-crab(g + 240, h(60), 26.0, 90.0)
 
 # --- the well
 thing("firewood", 1282, 0)
@@ -138,7 +137,7 @@ node("BellLeft", "Node2D", "village_bell", position=(1906, h(14)), side=-1)
 boat("BoatB", 1962, 1920, 2562)
 thing("hut", 2236)
 moth(2236, h(56), 26.0), moth(2420, h(60), 40.0)
-spitfish(2100, W), wasp(2330, h(110), 60.0)
+spitfish(2100, W), wasp(2330, h(118), 60.0, 92.0)
 
 # --- Number 4
 thing("pier", 2564), thing("barrel", 2622, 14)

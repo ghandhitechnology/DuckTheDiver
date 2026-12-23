@@ -25,9 +25,9 @@
 [ext_resource type="Script" path="res://scripts/note.gd" id="note"]
 [ext_resource type="Script" path="res://scripts/village_floor.gd" id="village_floor"]
 [ext_resource type="Script" path="res://scripts/village_float.gd" id="village_float"]
-[ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
 [ext_resource type="Script" path="res://scripts/village_beam.gd" id="village_beam"]
 [ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
+[ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
 [ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
 [ext_resource type="Script" path="res://scripts/spitfish.gd" id="spitfish"]
 [ext_resource type="Script" path="res://scripts/village_deep_bell.gd" id="village_deep_bell"]
@@ -411,12 +411,6 @@ kind = "moth"
 roam = 14.0
 regrow = 22.0
 
-[node name="TinCrab" type="CharacterBody2D" parent="."]
-script = ExtResource("tin_crab")
-position = Vector2(1180, 252)
-roam = 26.0
-sight = 90.0
-
 [node name="Thing8" type="Node2D" parent="."]
 script = ExtResource("village_thing")
 position = Vector2(1282, 312)
@@ -476,7 +470,7 @@ position = Vector2(1392, 303)
 kind = "beetle"
 roam = 14.0
 
-[node name="TinCrab2" type="CharacterBody2D" parent="."]
+[node name="TinCrab" type="CharacterBody2D" parent="."]
 script = ExtResource("tin_crab")
 position = Vector2(1392, 304)
 roam = 16.0
@@ -524,7 +518,7 @@ size = Vector2(120, 250)
 look = "concrete"
 visible = false
 
-[node name="TinCrab3" type="CharacterBody2D" parent="."]
+[node name="TinCrab2" type="CharacterBody2D" parent="."]
 script = ExtResource("tin_crab")
 position = Vector2(1786, 162)
 roam = 34.0
@@ -588,9 +582,9 @@ sight = 190.0
 
 [node name="Wasp2" type="CharacterBody2D" parent="."]
 script = ExtResource("wasp")
-position = Vector2(2330, 202)
+position = Vector2(2330, 194)
 roam = 60.0
-sight = 105.0
+sight = 92.0
 
 [node name="Thing17" type="Node2D" parent="."]
 script = ExtResource("village_thing")
