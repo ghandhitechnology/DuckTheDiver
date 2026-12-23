@@ -50,6 +50,9 @@ var stage: BossStage
 ## Smoke and water take on the light of the place.
 var tint := Color.WHITE
 
+## Effects have dice of their own, so that how a fight looks never changes how it goes.
+var luck := RandomNumberGenerator.new()
+
 # What flies about: one entry in every list for each bit.
 var _n := 0
 var _kind := PackedInt32Array()
@@ -336,90 +339,90 @@ func _add(kind: int, p: Vector2, v: Vector2, life: float, size: float, color: Co
 	_color[i] = color
 	_drag[i] = drag
 	_weight[i] = weight
-	_turn[i] = randf() * TAU
-	_spin[i] = randf_range(-6, 6)
+	_turn[i] = luck.randf() * TAU
+	_spin[i] = luck.randf_range(-6, 6)
 	_floor[i] = _ground if p.y < _ground else INF
 
 
 func dust(at: Vector2, count: int, push := Vector2(0, -14)) -> void:
 	for i in count:
-		_add(B.PUFF, at + Vector2(randf_range(-6, 6), randf_range(-4, -1)),
-				push + Vector2(randf_range(-52, 52), randf_range(-26, 4)),
-				randf_range(0.28, 0.6), randi() % 3, Color("#b9a878"), 4.0, -14.0)
+		_add(B.PUFF, at + Vector2(luck.randf_range(-6, 6), luck.randf_range(-4, -1)),
+				push + Vector2(luck.randf_range(-52, 52), luck.randf_range(-26, 4)),
+				luck.randf_range(0.28, 0.6), luck.randi() % 3, Color("#b9a878"), 4.0, -14.0)
 
 
 ## Big rolling clouds, drawn behind the fighters.
 func smoke(at: Vector2, count: int, spread := 40.0, color := Color("#9aa39a"), rise := 26.0) -> void:
 	for i in count:
-		_add(B.SMOKE, at + Vector2(randf_range(-10, 10), randf_range(-8, 2)),
-				Vector2(randf_range(-1.0, 1.0) * spread * 2.4, randf_range(-1.0, -0.2) * rise),
-				randf_range(0.5, 1.1), randi() % 3, color.darkened(randf() * 0.2), 3.4, -10.0)
+		_add(B.SMOKE, at + Vector2(luck.randf_range(-10, 10), luck.randf_range(-8, 2)),
+				Vector2(luck.randf_range(-1.0, 1.0) * spread * 2.4, luck.randf_range(-1.0, -0.2) * rise),
+				luck.randf_range(0.5, 1.1), luck.randi() % 3, color.darkened(luck.randf() * 0.2), 3.4, -10.0)
 
 
 func sparks(at: Vector2, dir: Vector2, count: int, color: Color) -> void:
 	for i in count:  # They start a little way out, because the picture often stands still just now.
-		var d := dir.rotated(randf_range(-0.95, 0.95))
-		_add(B.SPARK, at + d * randf_range(2.0, 20.0), d * randf_range(70, 290), randf_range(0.2, 0.55), 1.0, color, 1.7, 470.0)
+		var d := dir.rotated(luck.randf_range(-0.95, 0.95))
+		_add(B.SPARK, at + d * luck.randf_range(2.0, 20.0), d * luck.randf_range(70, 290), luck.randf_range(0.2, 0.55), 1.0, color, 1.7, 470.0)
 
 
 ## Warm breath in cold air.
 func breath(at: Vector2, push: Vector2, count := 2, color := Color("#b9c8cc")) -> void:
 	for i in count:
-		_add(B.PUFF, at, push * randf_range(0.6, 1.2) + Vector2(0, -8), randf_range(0.4, 0.8), randi() % 3, color, 2.6, -20.0)
+		_add(B.PUFF, at, push * luck.randf_range(0.6, 1.2) + Vector2(0, -8), luck.randf_range(0.4, 0.8), luck.randi() % 3, color, 2.6, -20.0)
 
 
 ## Glowing crumbs that float up and are carried off by the wind.
 func embers(at: Vector2, count: int, push := Vector2(0, -30), color := Color("#ff9d4a")) -> void:
 	for i in count:
-		_add(B.EMBER, at + Vector2(randf_range(-10, 10), randf_range(-10, 6)), push + Vector2(randf_range(-40, 40), randf_range(-40, 10)),
-				randf_range(0.7, 1.9), 1.0, color, 1.4, -26.0)
+		_add(B.EMBER, at + Vector2(luck.randf_range(-10, 10), luck.randf_range(-10, 6)), push + Vector2(luck.randf_range(-40, 40), luck.randf_range(-40, 10)),
+				luck.randf_range(0.7, 1.9), 1.0, color, 1.4, -26.0)
 
 
 ## Crumbs of whatever the ground is made of.
 func chips(at: Vector2, count: int, push := Vector2(0, -170), color := Color("#5d7068")) -> void:
 	for i in count:
-		_add(B.CHIP, at + Vector2(randf_range(-12, 12), -2), push * randf_range(0.5, 1.15) + Vector2(randf_range(-110, 110), 0),
-				randf_range(0.5, 1.0), 1.0, color.lightened(randf() * 0.2), 0.5, 640.0)
+		_add(B.CHIP, at + Vector2(luck.randf_range(-12, 12), -2), push * luck.randf_range(0.5, 1.15) + Vector2(luck.randf_range(-110, 110), 0),
+				luck.randf_range(0.5, 1.0), 1.0, color.lightened(luck.randf() * 0.2), 0.5, 640.0)
 
 
 func drops(at: Vector2, count: int, power: float) -> void:
 	for i in count:
-		_add(B.DROP, at + Vector2(randf_range(-5, 5), 0),
-				Vector2(randf_range(-55, 55), randf_range(-150, -50)) * power,
-				randf_range(0.35, 0.7), 1.0, Color("#d8efe2"), 0.4, 520.0)
+		_add(B.DROP, at + Vector2(luck.randf_range(-5, 5), 0),
+				Vector2(luck.randf_range(-55, 55), luck.randf_range(-150, -50)) * power,
+				luck.randf_range(0.35, 0.7), 1.0, Color("#d8efe2"), 0.4, 520.0)
 
 
 ## Water torn off a surface and thrown along in one direction.
 func spray(at: Vector2, push: Vector2, count: int, spread := 14.0) -> void:
 	for i in count:
-		_add(B.DROP, at + Vector2(randf_range(-spread, spread), randf_range(-3, 1)), push.rotated(randf_range(-0.35, 0.35)) * randf_range(0.45, 1.2),
-				randf_range(0.3, 0.75), 2.0 if randf() < 0.3 else 1.0, Color("#d8efe2"), 1.1, 380.0)
+		_add(B.DROP, at + Vector2(luck.randf_range(-spread, spread), luck.randf_range(-3, 1)), push.rotated(luck.randf_range(-0.35, 0.35)) * luck.randf_range(0.45, 1.2),
+				luck.randf_range(0.3, 0.75), 2.0 if luck.randf() < 0.3 else 1.0, Color("#d8efe2"), 1.1, 380.0)
 
 
 ## A bubble that swells on the surface of something foul, then pops.
 func bubble(at: Vector2, color: Color) -> void:
-	_shapes.append({"k": "bubble", "p": at, "a": 0.0, "r": randf_range(1.6, 4.2), "t": 0.8, "life": 0.8, "w": 1.0, "c": color})
+	_shapes.append({"k": "bubble", "p": at, "a": 0.0, "r": luck.randf_range(1.6, 4.2), "t": 0.8, "life": 0.8, "w": 1.0, "c": color})
 
 
 ## Motes of poison that rise off something.
 func fumes(at: Vector2, count: int, color := Color("#b6e04a")) -> void:
 	for i in count:
-		_add(B.MOTE, at + Vector2(randf_range(-7, 7), randf_range(-9, 3)), Vector2(randf_range(-12, 12), randf_range(-34, -12)),
-				randf_range(0.5, 1.1), 1.0, color, 1.2, -16.0)
+		_add(B.MOTE, at + Vector2(luck.randf_range(-7, 7), luck.randf_range(-9, 3)), Vector2(luck.randf_range(-12, 12), luck.randf_range(-34, -12)),
+				luck.randf_range(0.5, 1.1), 1.0, color, 1.2, -16.0)
 
 
 func feathers(at: Vector2, push: Vector2, count: int, color := Color("#a4bcc2")) -> void:
 	for i in count:
-		_add(B.FEATHER, at + Vector2(randf_range(-8, 8), randf_range(-8, 8)),
-				push + Vector2.from_angle(randf() * TAU) * randf_range(20, 130),
-				randf_range(0.8, 2.0), 1.0, color.lightened(randf_range(0.0, 0.2)), 2.6, 46.0)
+		_add(B.FEATHER, at + Vector2(luck.randf_range(-8, 8), luck.randf_range(-8, 8)),
+				push + Vector2.from_angle(luck.randf() * TAU) * luck.randf_range(20, 130),
+				luck.randf_range(0.8, 2.0), 1.0, color.lightened(luck.randf_range(0.0, 0.2)), 2.6, 46.0)
 
 
 ## Leaves and bits of reed.
 func leaves(at: Vector2, push: Vector2, count: int, color := Color("#6d7a4a")) -> void:
 	for i in count:
-		_add(B.LEAF, at + Vector2(randf_range(-12, 12), randf_range(-8, 2)), push + Vector2.from_angle(randf() * TAU) * randf_range(10, 120),
-				randf_range(0.8, 1.9), 1.0, color.lightened(randf() * 0.25), 2.2, 60.0)
+		_add(B.LEAF, at + Vector2(luck.randf_range(-12, 12), luck.randf_range(-8, 2)), push + Vector2.from_angle(luck.randf() * TAU) * luck.randf_range(10, 120),
+				luck.randf_range(0.8, 1.9), 1.0, color.lightened(luck.randf() * 0.25), 2.2, 60.0)
 
 
 ## Something solid that tumbles, bounces and rolls: a can, a shell, a piece of armour.
@@ -441,14 +444,14 @@ func blow(at: Vector2, dir: Vector2, power: float, color := Color("#fff4d6"), da
 	_shape("flash", at, 32.0, 0.1 + minf(power, 2.0) * 0.05, 1.0, color, {"kind": 0 if power >= 0.7 else 1})
 	glow(at, 24.0 + power * 26.0, color, 0.16 + power * 0.06)
 	if power >= 0.7:
-		_shape("ink", at + dir * 6.0, 32.0, 0.26 + power * 0.05, 1.0, dark, {"kind": randi() % 2, "flip": dir.x < 0.0})
+		_shape("ink", at + dir * 6.0, 32.0, 0.26 + power * 0.05, 1.0, dark, {"kind": luck.randi() % 2, "flip": dir.x < 0.0})
 		smoke(at + dir * 8.0, int(1 + power * 1.5), 26.0, Color("#8d9a98"), 14.0)
 		shock(at, 50.0 + power * 45.0, 1.5 + power * 1.8, 0.28)
 
 
 ## A cut that opens, shows the dark inside, and closes again.
 func cut_mark(at: Vector2, dir: Vector2, length: float) -> void:
-	var d := dir.rotated(randf_range(-0.5, 0.5)).normalized() * length
+	var d := dir.rotated(luck.randf_range(-0.5, 0.5)).normalized() * length
 	_shape("cut", at - d, 0.0, 0.17, 1.6 + length * 0.09, HOT, {"q": at + d})
 
 
@@ -466,14 +469,14 @@ func snap(at: Vector2, dir: Vector2, radius: float, power: float) -> void:
 
 
 func whirl(at: Vector2, radius: float) -> void:
-	_shapes.append({"k": "whirl", "p": at, "a": randf() * TAU, "r": radius, "t": 0.16, "life": 0.16, "w": 3.0})
+	_shapes.append({"k": "whirl", "p": at, "a": luck.randf() * TAU, "r": radius, "t": 0.16, "life": 0.16, "w": 3.0})
 
 
 func bloom_ring(at: Vector2, dir: Vector2, radius: float, strength: float) -> void:
 	_shapes.append({"k": "bloom", "p": at, "a": dir.angle(), "r": radius, "t": 0.22, "life": 0.22, "w": 2.0 + strength * 2.2})
 	for i in int(5 + 5 * strength):
-		var d := dir.rotated(randf_range(-1.2, 1.2))
-		_add(B.STREAK, at + d * 8.0, d * randf_range(130, 260) * minf(strength, 2.2), randf_range(0.1, 0.22), 1.0, Color("#f4efd8"), 5.0)
+		var d := dir.rotated(luck.randf_range(-1.2, 1.2))
+		_add(B.STREAK, at + d * 8.0, d * luck.randf_range(130, 260) * minf(strength, 2.2), luck.randf_range(0.1, 0.22), 1.0, Color("#f4efd8"), 5.0)
 
 
 ## The perfect parry: a star, two rings, and for an instant the colours around it turn inside out.
@@ -496,8 +499,8 @@ func slip(at: Vector2, danger: Vector2) -> void:
 	var past := (at - danger).normalized()
 	bend(danger, at + past * 40.0, 3.0, 0.22)
 	for i in 14:
-		_add(B.STREAK, at + Vector2(randf_range(-18, 18), randf_range(-18, 12)), past * randf_range(110, 280),
-				randf_range(0.14, 0.32), 1.0, Color("#d5fff0"), 3.0)
+		_add(B.STREAK, at + Vector2(luck.randf_range(-18, 18), luck.randf_range(-18, 12)), past * luck.randf_range(110, 280),
+				luck.randf_range(0.14, 0.32), 1.0, Color("#d5fff0"), 3.0)
 
 
 func ring(at: Vector2, radius: float) -> void:
@@ -514,12 +517,12 @@ func glow(at: Vector2, radius: float, color: Color, seconds := 0.25) -> void:
 
 ## The warning before a strike: a star with lines that run into it.
 func warn(at: Vector2, color := Color("#ffe27a"), seconds := 0.24) -> void:
-	_shape("warn", at, 30.0, seconds, 1.0, color, {"a": randf() * TAU})
+	_shape("warn", at, 30.0, seconds, 1.0, color, {"a": luck.randf() * TAU})
 
 
 ## A tiny star, for a drop that catches the sun.
 func glint(at: Vector2, color := Color("#fff0c0")) -> void:
-	_shape("glint", at, 8.0, randf_range(0.3, 0.6), 1.0, color)
+	_shape("glint", at, 8.0, luck.randf_range(0.3, 0.6), 1.0, color)
 
 
 ## A ring that bends everything on screen as it runs outwards. power is in pixels.
@@ -559,14 +562,14 @@ func blade(at: Vector2, dir: Vector2, radius: float, color := Color("#e8f0e4"), 
 ## Long thin beams of light bursting out of a point.
 func rays(at: Vector2, count: int, length: float, color: Color, seconds := 0.4) -> void:
 	for i in count:
-		_shapes.append({"k": "ray", "p": at, "a": TAU * (i + randf() * 0.8) / count, "r": length * randf_range(0.55, 1.0),
-			"t": seconds, "life": seconds * randf_range(0.75, 1.0), "w": randf_range(3.0, 8.0), "c": color})
+		_shapes.append({"k": "ray", "p": at, "a": TAU * (i + luck.randf() * 0.8) / count, "r": length * luck.randf_range(0.55, 1.0),
+			"t": seconds, "life": seconds * luck.randf_range(0.75, 1.0), "w": luck.randf_range(3.0, 8.0), "c": color})
 
 
 ## A column of water thrown up behind the fighters. Starts after wait seconds.
 func plume(at: Vector2, height: float, width: float, wait := 0.0, lean := 0.0) -> void:
-	_shapes.append({"k": "plume", "p": at, "a": randf() * TAU, "r": height * randf_range(0.75, 1.15), "t": 0.6, "life": 0.6,
-		"w": width, "wait": wait, "new": true, "lean": lean, "kind": randi() % 2})
+	_shapes.append({"k": "plume", "p": at, "a": luck.randf() * TAU, "r": height * luck.randf_range(0.75, 1.15), "t": 0.6, "life": 0.6,
+		"w": width, "wait": wait, "new": true, "lean": lean, "kind": luck.randi() % 2})
 
 
 ## Water thrown up in a row, running away from a point on both sides.
@@ -574,7 +577,7 @@ func plumes(at: Vector2, count: int, gap: float, height: float) -> void:
 	for i in count:
 		var f := 1.0 - float(i) / count
 		for side: float in [-1.0, 1.0]:
-			plume(at + Vector2(side * gap * (i + randf_range(0.35, 0.95)), 0), height * f, 7.0 * f + 3.0, i * 0.045, side * 0.32)
+			plume(at + Vector2(side * gap * (i + luck.randf_range(0.35, 0.95)), 0), height * f, 7.0 * f + 3.0, i * 0.045, side * 0.32)
 
 
 ## A flat ring that runs outwards over water or the ground.
@@ -597,14 +600,14 @@ func landing(at: Vector2, size := 1.0, wet := true, color := Color("#bfe9ff")) -
 		spray(at, Vector2(180, -210) * size, int(12 * size))
 	else:
 		smoke(at, int(12 * size), 80.0 * size, Color("#a89c86"), 34.0)
-		_shape("crack", at, 80.0 * size, 2.6, 1.0, INK, {"seed": randi() % 1000})
+		_shape("crack", at, 80.0 * size, 2.6, 1.0, INK, {"seed": luck.randi() % 1000})
 	dust(at, int(14 * size))
 
 
 ## A line of wind that ends in a curl.
 func gale(at: Vector2, way: float, length: float, color := Color("#f6f3dc")) -> void:
-	_shapes.append({"k": "gale", "p": at, "a": randf() * TAU, "r": length, "t": 0.75, "life": 0.75,
-		"w": way, "c": color, "curl": randf_range(5.0, 10.0)})
+	_shapes.append({"k": "gale", "p": at, "a": luck.randf() * TAU, "r": length, "t": 0.75, "life": 0.75,
+		"w": way, "c": color, "curl": luck.randf_range(5.0, 10.0)})
 
 
 # --------------------------------------------------------------------------- the finishing move
@@ -743,7 +746,7 @@ func _move(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var real := dt / maxf(Engine.time_scale, 0.001)
+	var real := minf(dt / maxf(Engine.time_scale, 0.001), 0.05)  # A freeze that began in this very frame would make it huge.
 	if Game.player and Game.player.on_floor:
 		_ground = Game.player.global_position.y
 	for list: Array[Dictionary] in [waves, _shapes]:

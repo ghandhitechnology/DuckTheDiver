@@ -24,6 +24,7 @@ var _hurt := 0.0
 var _fore: Texture2D = preload("res://art/bg_fore.png")
 var _motes: Array[Dictionary] = []
 var _storm := 0.0  ## 0 is the calm evening. A boss at half health brings it to 1.
+var _cut_was := true
 var _golden := 0.0  ## Seconds left of golden feathers falling after a win.
 ## The boss in this room, or null. A boss is a scene in the group "boss" with:
 ##   id, title      its name in Game.done, and on screen
@@ -210,6 +211,10 @@ func _screen() -> void:
 ## Slices, bent air and the disc of negative colours.
 func _cuts(m: ShaderMaterial, corner: Vector2) -> void:
 	var fx := Game.fx
+	var busy := not (fx.cuts.is_empty() and fx.bent.is_empty() and fx.negative.is_empty())
+	if not busy and not _cut_was:
+		return
+	_cut_was = busy
 	var lines := PackedVector4Array()
 	var long := PackedFloat32Array()
 	for c in fx.cuts:

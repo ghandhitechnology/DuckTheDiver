@@ -52,9 +52,9 @@ func _ready() -> void:
 	_drop_at.resize(SPLASHES)
 	_drop_t.resize(SPLASHES)
 	for i in MANY:
-		_deep[i] = [0.45, 0.6, 0.8, 0.95, 1.0, 1.15, 1.5][i % 7] + randf() * 0.08
-		_at[i] = Vector2(randf_range(-30, 670), randf_range(-20, 320))
-		_turn[i] = randf() * TAU
+		_deep[i] = [0.45, 0.6, 0.8, 0.95, 1.0, 1.15, 1.5][i % 7] + Game.fx.luck.randf() * 0.08
+		_at[i] = Vector2(Game.fx.luck.randf_range(-30, 670), Game.fx.luck.randf_range(-20, 320))
+		_turn[i] = Game.fx.luck.randf() * TAU
 		_kind[i] = -1
 	_find_tops()
 
@@ -105,7 +105,7 @@ func on_burst(center: Vector2, radius: float, power: float, dir: Vector2) -> voi
 func blow_out(at: Vector2, speed: float) -> void:
 	for i in MANY:
 		var d := _at[i] - (at - stage.corner)
-		_v[i] += d.normalized() * speed * randf_range(0.5, 1.2) * minf(1.2, _deep[i])
+		_v[i] += d.normalized() * speed * Game.fx.luck.randf_range(0.5, 1.2) * minf(1.2, _deep[i])
 
 
 func step(dt: float) -> void:
@@ -158,7 +158,7 @@ func step(dt: float) -> void:
 		p += v * dt * lerpf(1.0, calm, 0.9)
 		if p.x < -30.0 or p.x > 670.0 or p.y < -30.0 or p.y > 340.0:
 			p = Vector2(wrapf(p.x, -30.0, 670.0), wrapf(p.y, -30.0, 340.0))
-			_kind[i] = NAMES[names[randi() % names.size()]]
+			_kind[i] = NAMES[names[Game.fx.luck.randi() % names.size()]]
 		_at[i] = p
 		_paint(i, k, p + stage.corner, deep, minf(1.0, _show[i] * 1.5))
 	_splashes(dt)
@@ -194,12 +194,12 @@ func _splashes(dt: float) -> void:
 		var top := duck.canopy_center() if under else Vector2.ZERO
 		var half := duck.umbrella.canopy_radius() if under else 0.0
 		var many := dt * 300.0 * wet
-		for i in int(many) + int(randf() < fposmod(many, 1.0)):
-			var x := stage.corner.x + randf() * 640.0
-			if under and i == 0 and randf() < 0.35:
-				x = top.x + randf_range(-half, half)
-			elif i == 1 and randf() < 0.3 and is_instance_valid(stage.boss):
-				x = stage.boss.global_position.x + randf_range(-34, 34)
+		for i in int(many) + int(Game.fx.luck.randf() < fposmod(many, 1.0)):
+			var x := stage.corner.x + Game.fx.luck.randf() * 640.0
+			if under and i == 0 and Game.fx.luck.randf() < 0.35:
+				x = top.x + Game.fx.luck.randf_range(-half, half)
+			elif i == 1 and Game.fx.luck.randf() < 0.3 and is_instance_valid(stage.boss):
+				x = stage.boss.global_position.x + Game.fx.luck.randf_range(-34, 34)
 			var y := top_at(x)
 			if under and absf(x - top.x) < half:
 				y = top.y - 9.0 * (1.0 - pow((x - top.x) / half, 2.0))

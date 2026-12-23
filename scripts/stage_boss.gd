@@ -124,6 +124,7 @@ var _bolt_node := Node2D.new()
 var _beam_node := Node2D.new()
 var _shadow_node := Node2D.new()
 var _bar_node := Control.new()
+var _told := {}  ## What the shaders already know.
 var _strips := {}  ## The three strips of cloud.
 
 
@@ -216,10 +217,10 @@ func hold(seconds: float) -> void:
 func lightning(power := 0.6, at := Vector2.INF) -> bool:
 	if not Game.fx.may_flash():
 		return false
-	bolt = at if at != Vector2.INF else Vector2(randf_range(40, 600), randf_range(50, 130))
+	bolt = at if at != Vector2.INF else Vector2(Game.fx.luck.randf_range(40, 600), Game.fx.luck.randf_range(50, 130))
 	_flash_power = power
 	_flash_t = 0.0
-	get_tree().create_timer(randf_range(0.35, 1.3)).timeout.connect(func(): Game.sfx("thunder_far", -13.0 + power * 6.0, 0.1, randf_range(0.8, 1.15)))
+	get_tree().create_timer(Game.fx.luck.randf_range(0.35, 1.3)).timeout.connect(func(): Game.sfx("thunder_far", -13.0 + power * 6.0, 0.1, Game.fx.luck.randf_range(0.8, 1.15)))
 	return true
 
 
@@ -227,14 +228,14 @@ func lightning(power := 0.6, at := Vector2.INF) -> bool:
 func strike(at: Vector2, power := 0.95) -> bool:
 	if not Game.fx.may_flash():
 		return false
-	var from := Vector2(clampf(at.x + randf_range(-90, 90), 20, 620), 30.0)
+	var from := Vector2(clampf(at.x + Game.fx.luck.randf_range(-90, 90), 20, 620), 30.0)
 	bolt = from.lerp(at, 0.35)
 	_flash_power = power
 	_flash_t = 0.0
 	_bolts.append({"pts": _fork(from, at, 34.0), "t": 0.42, "wide": 2.0})
 	for i in 4:
-		var p := from.lerp(at, randf_range(0.15, 0.75))
-		_bolts.append({"pts": _fork(p, p + Vector2(randf_range(-80, 80), randf_range(24, 80)), 16.0), "t": randf_range(0.2, 0.32), "wide": 1.0})
+		var p := from.lerp(at, Game.fx.luck.randf_range(0.15, 0.75))
+		_bolts.append({"pts": _fork(p, p + Vector2(Game.fx.luck.randf_range(-80, 80), Game.fx.luck.randf_range(24, 80)), 16.0), "t": Game.fx.luck.randf_range(0.2, 0.32), "wide": 1.0})
 	Game.sfx("thunder_near", -1.0, 0.05)
 	return true
 
@@ -405,14 +406,14 @@ func step(at: Vector2, dt: float) -> void:
 	var out := 1.0 - smoothstep(0.42, 0.98, dark)
 	if dawn >= 0.0:
 		dawn += dt
-		if dawn > 1.8 and dawn < 12.0 and randf() < dt * 11.0:  # Wet things catch the light.
-			var x := corner.x + randf() * 640.0
-			Game.fx.glint(Vector2(x, air.top_at(x) - randf_range(-3.0, 16.0)))
+		if dawn > 1.8 and dawn < 12.0 and Game.fx.luck.randf() < dt * 11.0:  # Wet things catch the light.
+			var x := corner.x + Game.fx.luck.randf() * 640.0
+			Game.fx.glint(Vector2(x, air.top_at(x) - Game.fx.luck.randf_range(-3.0, 16.0)))
 	_step_lightning(dt)
 	_step_wind(dt)
 	if out < _lamps_left:
 		if int(out * 9.0) < int(_lamps_left * 9.0) and hush > 0.2:
-			Game.sfx("lamp_out", -9.0 - 5.0 * randf(), 0.12)
+			Game.sfx("lamp_out", -9.0 - 5.0 * Game.fx.luck.randf(), 0.12)
 		_lamps_left = out
 	_step_birds(dt)
 	air.step(dt)
@@ -437,18 +438,18 @@ func _step_wind(dt: float) -> void:
 		for w in get_tree().get_nodes_in_group("water"):
 			if w.has_method("push_wave"):
 				w.push_wave(was, g.x, 24.0 * g.w)
-		if randf() < dt * 30.0:
+		if Game.fx.luck.randf() < dt * 30.0:
 			Game.fx.spray(Vector2(g.x, look.floor - 3.0), Vector2(g.way * 190.0, -70.0), 2)
 		if g.gone > 1.7:
 			_fronts.remove_at(i)
 	if storm > 0.6 and dawn < 0.0:
 		_gust_in -= dt
 		if _gust_in < 0.0:
-			_gust_in = randf_range(3.2, 6.5)
-			gust(corner.x + 700.0, -1.0, randf_range(0.7, 1.15))
+			_gust_in = Game.fx.luck.randf_range(3.2, 6.5)
+			gust(corner.x + 700.0, -1.0, Game.fx.luck.randf_range(0.7, 1.15))
 			Game.sfx("stage_gust", -9.0, 0.12)
-		if randf() < dt * 1.6:
-			Game.fx.gale(corner + Vector2(randf_range(200, 560), randf_range(60, 240)), -1.0, randf_range(110, 220), Color("#a9bcc8", 0.6))
+		if Game.fx.luck.randf() < dt * 1.6:
+			Game.fx.gale(corner + Vector2(Game.fx.luck.randf_range(200, 560), Game.fx.luck.randf_range(60, 240)), -1.0, Game.fx.luck.randf_range(110, 220), Color("#a9bcc8", 0.6))
 	_fall += dt * 560.0
 	_drift += dt * (7.0 + 95.0 * _wind)
 	_scroll += Vector3(0.5 + 3.0 * _wind, 3.0 + 13.0 * _wind, 9.0 + 58.0 * _wind) * dt
@@ -475,14 +476,14 @@ func _step_lightning(dt: float) -> void:
 		if top.x > 30.0 and top.x < 610.0 and strike(top):
 			_hit_tower = true
 			Game.shake(0.3)
-			_next_flash = randf_range(5.0, 8.0)
+			_next_flash = Game.fx.luck.randf_range(5.0, 8.0)
 			return
-	if randf() < 0.35:
-		var x := randf_range(30, 610)
+	if Game.fx.luck.randf() < 0.35:
+		var x := Game.fx.luck.randf_range(30, 610)
 		if strike(Vector2(x, _ground() - 62.0), 0.8):
-			_next_flash = randf_range(5.0, 9.0)
-	elif lightning(randf_range(0.4, 0.7)):
-		_next_flash = randf_range(3.5, 7.0)
+			_next_flash = Game.fx.luck.randf_range(5.0, 9.0)
+	elif lightning(Game.fx.luck.randf_range(0.4, 0.7)):
+		_next_flash = Game.fx.luck.randf_range(3.5, 7.0)
 
 
 ## Where the ground is on screen.
@@ -507,7 +508,11 @@ func _dress(_dt: float) -> void:
 	var hole: Vector2 = _strips.values()[0].mat.get_shader_parameter("tear_at") if dawn >= 0.0 and not _strips.is_empty() else Vector2.ZERO
 	var wipe := Vector3(hole.x, hole.y + 60.0, maxf(0.0, tear - 150.0) * 1.25) if tear > 150.0 else Vector3(0, 0, -1)
 	var open := minf(1.0, dark * 1.02)
-	var common := {"sun": sun, "bolt": bolt, "flash": flash, "wipe": wipe}
+	var common := {}  # Only what has changed since the last frame.
+	for v: Array in [["sun", sun.round()], ["bolt", bolt], ["flash", flash], ["wipe", wipe]]:
+		if _told.get(v[0]) != v[1]:
+			_told[v[0]] = v[1]
+			common[v[0]] = v[1]
 	for key: String in _materials:
 		var m: ShaderMaterial = _materials[key]
 		for k: String in common:
@@ -667,7 +672,7 @@ func _fork(a: Vector2, b: Vector2, wild: float) -> PackedVector2Array:
 		var more := PackedVector2Array()
 		for i in pts.size() - 1:
 			more.append(pts[i])
-			more.append(pts[i].lerp(pts[i + 1], randf_range(0.35, 0.65)) + (pts[i + 1] - pts[i]).normalized().orthogonal() * randf_range(-wild, wild) * 0.5)
+			more.append(pts[i].lerp(pts[i + 1], Game.fx.luck.randf_range(0.35, 0.65)) + (pts[i + 1] - pts[i]).normalized().orthogonal() * Game.fx.luck.randf_range(-wild, wild) * 0.5)
 		more.append(pts[-1])
 		pts = more
 		wild *= 0.55
@@ -705,9 +710,9 @@ func _draw_bolts() -> void:
 ## Small flying things leave the trees all at once.
 func _scatter(at: Vector2) -> void:
 	for i in 26:
-		var from := Vector2(randf_range(20, 620), randf_range(214, 262))
-		var way := signf(from.x - (at.x - corner.x)) if randf() < 0.85 else -1.0
-		_birds.append({"p": from, "v": Vector2(way * randf_range(46, 110), randf_range(-78, -40)), "t": 0.0, "w": randf() * TAU, "wait": absf(from.x - at.x + corner.x) * 0.0016})
+		var from := Vector2(Game.fx.luck.randf_range(20, 620), Game.fx.luck.randf_range(214, 262))
+		var way := signf(from.x - (at.x - corner.x)) if Game.fx.luck.randf() < 0.85 else -1.0
+		_birds.append({"p": from, "v": Vector2(way * Game.fx.luck.randf_range(46, 110), Game.fx.luck.randf_range(-78, -40)), "t": 0.0, "w": Game.fx.luck.randf() * TAU, "wait": absf(from.x - at.x + corner.x) * 0.0016})
 
 
 func _step_birds(dt: float) -> void:

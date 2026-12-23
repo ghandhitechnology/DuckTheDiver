@@ -135,3 +135,24 @@ func test_stage_effects_stay_within_their_limits() -> void:
 	t.check("no more than four waves", fx.waves.size() <= fx.MAX_WAVES, fx.waves.size())
 	await t.wait(4.0)
 	t.check("and all of it goes away", fx._n == 0 and fx._shapes.is_empty() and fx.cuts.is_empty(), [fx._n, fx._shapes.size(), fx.cuts.size()])
+
+
+func test_stage_finishing_move_cuts_the_screen() -> void:
+	await _near_the_heron()
+	t.place(1250, 298)
+	t.heron.wake()
+	await t.wait(0.3)
+	t.game._impact_wait = 0.0
+	t.heron._lose_balance(999.0)
+	await t.wait(0.6)
+	t.place(t.heron.global_position.x + t.heron.dir * 45.0, 298)
+	await t.tap("attack")
+	var most := 0
+	var flat := 0
+	for i in 200:
+		await t.process_frame
+		most = maxi(most, t.game.fx.cuts.size())
+		flat += int(t.game.fx.flat_left > 0.0)
+	t.check("the finishing move cuts the picture five times", most == 5, most)
+	t.check("and there is a blink of nothing but shapes", flat > 2 and flat < 40, flat)
+	t.check("then the picture is whole again", t.game.fx.cuts.is_empty(), t.game.fx.cuts.size())

@@ -666,7 +666,7 @@ func _rage(dt: float) -> void:
 		Game.shake(0.7)
 		Game.slow(0.7, 0.45)
 		if stage:  # It calls the storm, and the storm answers.
-			stage.strike(_head - stage.corner + Vector2(-dir * 46.0, 60.0), 1.0)
+			stage.strike(_head - stage.corner + Vector2(-dir * 46.0, 60.0), 0.7)
 			stage.hold(4.5)
 			stage.gust(global_position.x, 1.0, 1.4)
 			stage.gust(global_position.x, -1.0, 1.4)

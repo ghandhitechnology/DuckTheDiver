@@ -39,6 +39,6 @@ python3 tools/build.py ../build
 |---|---|
 | `scenes/` | The rooms, the duckling and the bosses. `test_room.tscn` is The Quiet Mud. You can move things around there and in `long_throat.tscn`. |
 | `tools/rooms/` | The city's rooms, as short layout files. Change one and run it again to write its scene. `kit.py` explains how. |
-| `scripts/` | All game code. `umbrella.gd` holds the umbrella physics and `duck_body.gd` draws the duck. Both have their tuning numbers at the top. New mobs start from `mob.gd`, and `fx.gd` holds the effects any boss can use. Rooms start from `room.gd`, and `dark.gd` lights the ones without a sun. `house.gd` builds a whole house from a few settings, and `furniture.gd` holds everything you can put in it. |
+| `scripts/` | All game code. `umbrella.gd` holds the umbrella physics and `duck_body.gd` draws the duck. Both have their tuning numbers at the top. New mobs start from `mob.gd`, `fx.gd` holds the effects any boss can use, and `stage_boss.gd` puts dusk, a storm and an entrance around one. Rooms start from `room.gd`, and `dark.gd` lights the ones without a sun. `house.gd` builds a whole house from a few settings, and `furniture.gd` holds everything you can put in it. |
 | `art/`, `audio/` | Placeholder pixel art and sounds, made by the scripts in `tools/`. |
 | `tests/` | Automatic checks. Run `godot --headless --path . --fixed-fps 120 -s tests/run_tests.gd`. |

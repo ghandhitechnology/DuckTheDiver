@@ -79,7 +79,8 @@ void fragment() {
 		bend += part(at, bend_line, bend_power);
 	}
 	// Whole pixels only, so the art never blurs.
-	vec2 uv = clamp((at - round(bend)) * px, vec2(0.0), vec2(1.0));
+	vec2 uv = (at - round(bend)) * px;
+	uv = 1.0 - abs(1.0 - abs(uv));  // Slices that slide in from outside show a mirror image, not a smear.
 	vec3 c = textureLod(screen_texture, uv, 0.0).rgb;
 	float fringe = min(1.0, floor(length(bend) * 0.24));
 	if (fringe > 0.0) {
