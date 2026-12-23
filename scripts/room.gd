@@ -5,6 +5,8 @@ extends Node2D
 
 ## The duck's own name for this place, shown the first time it gets here.
 @export var place := ""
+## The piece of music that belongs here, a file in music/. Empty is silence.
+@export var track := ""
 @export var look_up := 46.0  ## How far above the duck the middle of the picture sits.
 @export var bounds := Rect2(0, -150, 1640, 510)
 @export var arena := Rect2(930, -150, 640, 510)
@@ -52,6 +54,7 @@ func _ready() -> void:
 	front.draw.connect(_draw_front)
 	Game.echo(0.0)
 	Game.settle_in(place)
+	Music.enter(track)
 	_cam = _wanted()
 	camera.position = _cam
 	if wall_shape:
@@ -79,6 +82,7 @@ func _meet(b: Node2D) -> void:
 
 
 func _on_woke() -> void:
+	Music.boss(boss.id)
 	_locked = true
 	if wall_shape:
 		wall_shape.set_deferred("disabled", false)
@@ -86,6 +90,7 @@ func _on_woke() -> void:
 
 func _on_beaten() -> void:
 	Game.done[boss.id] = true
+	Music.won()
 	_golden = 6.0
 	await get_tree().create_timer(4.0).timeout
 	if not is_inside_tree():
@@ -122,6 +127,8 @@ func _process(dt: float) -> void:
 	_cam = _cam.lerp(_wanted(), 1.0 - pow(0.004, dt))
 	var real := minf(dt / maxf(Engine.time_scale, 0.001), 0.05)
 	_shake_t += real
+	if boss and boss.active() and boss.storm() > 0.5:
+		Music.turn()
 	var s := Game.trauma * Game.trauma * 9.0 * Game.shaking
 	# Hits push the camera and it springs back.
 	_kick_vel += Game.kick * 60.0 * Game.shaking
@@ -193,6 +200,7 @@ func _on_pixels() -> Vector2:
 
 func _back_to_nest() -> void:
 	duck.revive()
+	Music.lost()
 	hud.banner("YOU WAKE UP HUNGRY", "TODAY'S FOOD IS GONE")
 	if boss and boss.active():
 		_locked = false
