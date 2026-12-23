@@ -72,6 +72,7 @@ var _for := 0.1
 var _into := 0.0  ## Seconds into the way back up.
 var _good := 0  ## 0 nothing, 1 a throw, 2 a perfect one.
 var _since_press := 9.0
+var _was_down := false
 var _stabbed := false
 var _down_for := 0.0
 var _stood := 0.0
@@ -90,6 +91,7 @@ var _break_at := 0.0
 var _time := 0.0
 var _glow := 0.0
 var _creak := 0.0
+var _winds: Array[WindZone] = []
 
 
 func _ready() -> void:
@@ -155,12 +157,14 @@ func point_at(x: float) -> Vector2:
 # --------------------------------------------------------------------------- what the duck does to it
 
 func _physics_process(dt: float) -> void:
-	var duck := Game.player
-	if Engine.is_editor_hint() or duck == null:
+	if Engine.is_editor_hint() or Game.player == null:
 		return
+	var duck := Game.player
 	_since_press += dt
-	if Input.is_action_just_pressed("jump"):
+	var down := Input.is_action_pressed("jump")
+	if Input.is_action_just_pressed("jump") or (down and not _was_down):
 		_since_press = 0.0
+	_was_down = down
 	if snapped:
 		if duck.state == Duckling.S.REST or duck.state == Duckling.S.DEAD:
 			mend()
@@ -172,7 +176,7 @@ func _physics_process(dt: float) -> void:
 
 func _near(duck: Duckling) -> bool:
 	var at := duck.global_position - global_position
-	return at.x > -430.0 and at.x < to.x + 430.0 and at.y > minf(0.0, to.y) - 330.0 and at.y < maxf(0.0, to.y) + slack + 350.0
+	return at.x > -400.0 and at.x < to.x + 400.0 and at.y > minf(0.0, to.y) - 250.0 and at.y < maxf(0.0, to.y) + slack + 320.0
 
 
 func _feel_duck(duck: Duckling, dt: float) -> void:
@@ -569,16 +573,32 @@ func _process(dt: float) -> void:
 	var duck := Game.player
 	var body := duck.center() - global_position
 	var step := minf(dt, 1.0 / 30.0)
+	if _winds.is_empty():
+		_find_winds()
 	if step > 0.0:
 		for c in _clothes:
+			if absf(body.x - c.at) > 440.0:
+				continue
 			var wind := Vector2.ZERO
 			var middle := c.points[c.points.size() / 2] + global_position
-			for w in get_tree().get_nodes_in_group("wind"):
-				wind += w.seen_at(middle) if w is LinesGust else w.wind_at(middle)
+			for w in _winds:
+				if w is LinesGust:
+					wind += w.seen_at(middle)
+				elif w:
+					wind += w.wind_at(middle)
 			if absf(body.x - c.at) < c.size.x * 0.5 + 30.0 and duck.velocity.length() > 40.0:
 				c.push(body, 17.0, duck.velocity * step * 0.1, 0.6)
 			c.tick(step, self, wind)
 	queue_redraw()
+
+
+## Only the wind that can reach this line. It ends with null, so an empty list means nobody looked yet.
+func _find_winds() -> void:
+	var here := Rect2(global_position, Vector2(to.x, 0)).expand(global_position + to).grow(130.0)
+	for w: WindZone in get_tree().get_nodes_in_group("wind"):
+		if here.intersects(Rect2(w.global_position, w.size)):
+			_winds.append(w)
+	_winds.append(null)
 
 
 # --------------------------------------------------------------------------- looks
@@ -588,8 +608,10 @@ func _draw() -> void:
 		for i in 24:
 			draw_line(Vector2(to.x * i / 24.0, rest_at(to.x * i / 24.0)), Vector2(to.x * (i + 1) / 24.0, rest_at(to.x * (i + 1) / 24.0)), Color("#c9b28a"), 2.0)
 		return
+	var duck := Game.player.global_position.x - global_position.x if Game.player else 0.0
 	for c in _clothes:
-		c.draw(self)
+		if absf(duck - c.at) < 440.0:
+			c.draw(self)
 	if snapped:
 		for h in _halves:
 			var own: PackedVector2Array = []

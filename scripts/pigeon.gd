@@ -314,8 +314,6 @@ func _sit(dt: float, duck: Duckling) -> void:
 	velocity = Vector2.ZERO
 	if is_instance_valid(_line):
 		global_position = _line.global_position + _line.point_at(_line_x)
-	elif not dead and mood == M.SIT and t < 0.4 and global_position.distance_to(_home) > 1.0 and _home_line == null and _goal == Vector2.ZERO:
-		global_position = _home
 	if _reel > 0.0:
 		return
 	var far := duck.center().distance_to(center())
@@ -525,6 +523,9 @@ func _draw_mob() -> void:
 
 ## The seeds shine, so you always see who has your food.
 func _process(dt: float) -> void:
+	var far := (global_position - Game.player.global_position).abs() if Game.player else Vector2.ZERO
+	if far.x > 420.0 or far.y > 320.0:  # Nobody sees it.
+		return
 	super(dt)
 	if loot > 0 or _shining:
 		_shining = loot > 0 and not dead

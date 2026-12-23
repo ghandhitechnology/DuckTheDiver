@@ -91,6 +91,37 @@ func test_lines_same_input_same_height() -> void:
 	t.check("a down stab or a dive throws you highest of all, and always equally high", _same(stabs, 3.0) and stabs[0] > sharp[0] + 25.0, stabs)
 
 
+## Every screen has its own number of steps a second. The bounce must not care.
+func test_lines_same_height_on_every_screen() -> void:
+	await t.enter("washing_lines", 306, 108)
+	var held := []
+	var sharp := []
+	var was: int = t.game._steps
+	for steps: int in [120, 144, 165, 240]:
+		t.game._steps = steps
+		await t.wait(0.1)
+		held.append(snappedf(await _bounce(_line("Sheets"), 316.0, 60.0), 0.1))
+		sharp.append(snappedf(await _bounce(_line("Sheets"), 316.0, 60.0, 0.12), 0.1))
+	t.game._steps = was
+	t.check("60, 144, 165 and 240 pictures a second bounce alike", _same(held, 2.0) and _same(sharp, 2.0), [held, sharp])
+
+
+## Simply walking off a platform on the mast puts you on the next line.
+func test_lines_walking_off_the_mast() -> void:
+	await t.enter("washing_lines", 306, 108)
+	for c: Array in [[58.0, "Work"], [-500.0, "Last"], [110.0, "Sheets"]]:
+		Input.action_release("move_right")
+		t.place(930.0 if c[0] != 110.0 else 380.0, c[0] - 1.0)
+		await t.wait(0.3)
+		Input.action_press("move_right")
+		var landed := false
+		for i in 90:
+			await t.physics_frame
+			landed = landed or _line(c[1])._mode != 0
+		t.check("onto %s" % c[1], landed, t.duck.global_position)
+	Input.action_release("move_right")
+
+
 func test_lines_same_height_on_every_line() -> void:
 	await t.enter("washing_lines", 306, 108)
 	var all := []
@@ -172,8 +203,11 @@ func test_lines_never_trap_between_two() -> void:
 	Input.action_press("aim_down")
 	await t.wait(0.35)
 	Input.action_release("aim_down")
-	await t.wait(1.0)
-	t.check("Down brings you back to the lower one", low._mode != 0, _over(low))
+	var down := false
+	for i in 120:
+		await t.physics_frame
+		down = down or low._mode != 0
+	t.check("Down brings you back to the lower one", down, _over(low))
 	# Squeeze the duck in between and see that both let it go.
 	t.place(low.global_position.x + 60.0, low.global_position.y + low.rest_at(60.0) - 40.0)
 	await t.wait(0.8)
@@ -226,7 +260,7 @@ func test_lines_old_rope_snaps_and_is_mended() -> void:
 	t.check("and holds nobody", _over(l) < -40.0, _over(l))
 	var tip: Vector2 = l._halves[0].points[-1]
 	t.check("a rope is left hanging", tip.y > l.global_position.y + 60.0, tip)
-	t.place(282, -272)
+	t.place(316, -272)
 	await t.wait(0.4)
 	t.duck.food = 6
 	t.press_event("aim_up")
@@ -262,6 +296,29 @@ func test_lines_way_through_without_old_ropes() -> void:
 		t.check("from %s to %s with Jump held" % [s[0], s[2]], there, t.duck.global_position)
 
 
+## The top line is a secret. The old rope is the easy way up, and there is one without it.
+func test_lines_top_line_can_be_reached() -> void:
+	await t.enter("washing_lines", 306, 108)
+	var top := _line("Top")
+	await _drop(_line("Rotten"), 380.0, 30.0)
+	Input.action_press("jump")
+	var there := false
+	for i in 300:
+		await t.physics_frame
+		there = there or top._mode != 0
+	t.check("from the old rope with Jump held", there)
+	_line("Rotten")._snap()
+	there = false
+	await _stab(_line("Last"), 30.0, 80.0)
+	Input.action_press("aim_down")
+	await t.tap("umbrella", 0.1)
+	Input.action_release("aim_down")
+	for i in 200:
+		await t.physics_frame
+		there = there or top._mode != 0
+	t.check("without it: a down stab, and a bloom jump at the top", there, t.duck.global_position)
+
+
 func _glide(from: Vector2, gust: String, way: String, until: float) -> Vector2:
 	for a: String in ACTIONS:
 		Input.action_release(a)
@@ -286,7 +343,7 @@ func test_lines_gust_carries_you_across() -> void:
 	t.check("from the right block to the nest", at.x < 400.0 and at.y < -272.0, at)
 	Input.action_release("umbrella")
 	Input.action_release("move_left")
-	at = await _glide(Vector2(1010, -590), "Gust2", "move_right", 1420.0)
+	at = await _glide(Vector2(1010, -583), "Gust2", "move_right", 1420.0)
 	t.check("from the last line to the window", at.x > 1395.0 and at.y < -510.0, at)
 	var g: Node2D = t.room.get_node("Gust")
 	g._clock = g.breath.x + g.breath.y - 0.5

@@ -40,7 +40,7 @@ hint(520, 40, "{jump}  HOLD IT WHILE THE LINE PUSHES BACK", 150.0)
 
 # --- first line: sheets
 line("Sheets", 404, 128, 816, 112, 26, "sheet 82", "shirt 170", "mended 252", "stripes 342")
-thing("arms", MAST, 112); thing("stand", MAST, 58)
+thing("arms", MAST, 112); thing("stand", MAST + 14, 58)  # Walk off it to the right and you land on the next line.
 
 # --- the work line, slanting up to the right. Bounce along it like a staircase
 line("Work", 984, 100, 1396, -30, 20, "overalls 60", "trousers 120", "overalls 186", "towel 246", "trousers 300", "shirt 356")
@@ -60,18 +60,18 @@ gust(330, -470, 1110, 330, (-265, -66), (4.0, 2.6), 3.2)
 line("Dog", 404, -172, 816, -158, 22, "blanket 90", "towel 160", "blanket 250", "sock 312")
 thing("arms", MAST, -158)
 thing("shut_door", 236, fl(3)); thing("balcony", 200, fl(3)); thing("balcony", 336, fl(3))
-nest(282, fl(3)); thing("pots", 196, fl(3)); thing("pots", 352, fl(3), flip=True)
+nest(316, fl(3)); thing("pots", 180, fl(3)); thing("pots", 372, fl(3), flip=True)
 
 # --- the children's line, one jumper for every year, and then nothing but pegs
 thing("flowers", 366, -306)
 line("Children", 404, -322, 816, -338, 22, "kid0 34", "kid1 72", "kid2 114", "kid3 162", "kid4 216", "kid5 276", pegs=8)
-line("Shirts", 404, -406, 816, -474, 14, "stripes 70", "shirt 150", "towel 214", "stripes 280", "trousers 350")
-thing("arms", MAST, -338); thing("arms", MAST, -474); thing("stand", MAST, -500)
+line("Shirts", 404, -406, 816, -468, 14, "stripes 70", "shirt 150", "towel 214", "stripes 280", "trousers 350")
+thing("arms", MAST, -338); thing("arms", MAST, -468); thing("stand", MAST + 14, -500)
 pigeon(560, -574, 130.0); pigeon(676, -570, 130.0)
 
 # --- the last line, and the window
-line("Last", 984, -480, 1396, -376, 18, "sheet 96", "mended 214", "sheet 330")
-gust(930, -760, 640, 330, (270, -70), (3.4, 2.8), 0.0)
+line("Last", 984, -466, 1396, -376, 18, "sheet 96", "mended 214", "sheet 330")
+gust(930, -760, 640, 330, (280, -95), (3.4, 2.8), 0.0)
 hint(1010, -560, "{down} + {attack}  THE HIGHEST BOUNCE", 90.0)
 thing("way_in", 1455, -515); thing("slab", 1468, -515)
 curtain(1428, -611, 26, 78, "rose", 0.4)

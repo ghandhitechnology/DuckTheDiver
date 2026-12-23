@@ -136,7 +136,7 @@ kind = "arms"
 
 [node name="Stand" type="Node2D" parent="."]
 script = ExtResource("lines_thing")
-position = Vector2(900, 58)
+position = Vector2(914, 58)
 kind = "stand"
 
 [node name="Work" type="Node2D" parent="."]
@@ -265,17 +265,17 @@ kind = "balcony"
 
 [node name="Nest" type="Node2D" parent="."]
 script = ExtResource("nest")
-position = Vector2(282, -270)
+position = Vector2(316, -270)
 lamp_on = false
 
 [node name="Pots2" type="Node2D" parent="."]
 script = ExtResource("lines_thing")
-position = Vector2(196, -270)
+position = Vector2(180, -270)
 kind = "pots"
 
 [node name="Pots3" type="Node2D" parent="."]
 script = ExtResource("lines_thing")
-position = Vector2(352, -270)
+position = Vector2(372, -270)
 kind = "pots"
 flip = true
 
@@ -295,7 +295,7 @@ pegs = 8
 [node name="Shirts" type="Node2D" parent="."]
 script = ExtResource("washing_line")
 position = Vector2(404, -406)
-to = Vector2(412, -68)
+to = Vector2(412, -62)
 slack = 14.0
 washing = PackedStringArray("stripes 70", "shirt 150", "towel 214", "stripes 280", "trousers 350")
 
@@ -306,12 +306,12 @@ kind = "arms"
 
 [node name="Arms5" type="Node2D" parent="."]
 script = ExtResource("lines_thing")
-position = Vector2(900, -474)
+position = Vector2(900, -468)
 kind = "arms"
 
 [node name="Stand2" type="Node2D" parent="."]
 script = ExtResource("lines_thing")
-position = Vector2(900, -500)
+position = Vector2(914, -500)
 kind = "stand"
 
 [node name="Pigeon4" type="CharacterBody2D" parent="."]
@@ -326,8 +326,8 @@ roam = 130.0
 
 [node name="Last" type="Node2D" parent="."]
 script = ExtResource("washing_line")
-position = Vector2(984, -480)
-to = Vector2(412, 104)
+position = Vector2(984, -466)
+to = Vector2(412, 90)
 slack = 18.0
 washing = PackedStringArray("sheet 96", "mended 214", "sheet 330")
 
@@ -335,7 +335,7 @@ washing = PackedStringArray("sheet 96", "mended 214", "sheet 330")
 script = ExtResource("lines_gust")
 position = Vector2(930, -760)
 size = Vector2(640, 330)
-wind = Vector2(270, -70)
+wind = Vector2(280, -95)
 breath = Vector2(3.4, 2.8)
 phase = 0.0
 fade_at_end = 0.0
