@@ -1,6 +1,10 @@
 class_name Backdrop
 extends Node2D
 ## Painted layers that slide at different speeds, with haze, smoke and sunbeams between them.
+##
+## A room can ask for another `mood`: in the drowned village the nearest layer is the rest of the village, and
+## the watchtower climbs out of all this (scripts/tower_view.gd). heron_water, the title and the boss's
+## stage rely on where everything is, so nothing that is here may move.
 
 ## [texture, sideways speed, up and down speed, x offset, y offset]
 const LAYERS := [
@@ -10,9 +14,16 @@ const LAYERS := [
 	[preload("res://art/bg_near.png"), 0.46, 0.42, 300, 0],
 ]
 
+## What takes the place of the nearest layer in the drowned village. Its water line meets the real one.
+const VILLAGE := [preload("res://art/bg_village.png"), 0.46, 0.42, 130, 0]
+
 const GLOW := preload("res://art/glow.png")
 const LAMPS := preload("res://art/bg_lamps.png")
 
+@export_enum("swamp", "village", "tower") var mood := "swamp"
+
+var layers: Array = LAYERS.duplicate()
+var view: TowerView  ## Only in the watchtower.
 var _nodes: Array[Node2D] = []
 var _smoke_group: CanvasGroup
 var _smoke_node: Node2D
@@ -23,7 +34,9 @@ var _time := 0.0
 
 func _ready() -> void:
 	z_index = -100
-	for i in LAYERS.size():
+	if mood == "village":
+		layers[3] = VILLAGE
+	for i in layers.size():
 		if i == 1:  # One see-through group, so overlapping puffs do not show their edges.
 			_smoke_group = CanvasGroup.new()
 			_smoke_group.self_modulate = Color(1, 1, 1, 0.62)
@@ -37,6 +50,10 @@ func _ready() -> void:
 		_nodes.append(n)
 		if i > 0:
 			_add_fog([0.0, 0.34, 0.3, 0.26][i], [Color("#f0c58c"), Color("#f0c58c"), Color("#cfa878"), Color("#8fa08c")][i], 0.004 * i)
+	if mood == "tower":
+		view = TowerView.new()
+		add_child(view)
+	_settle_life()
 	for i in 60:
 		_smoke.append({"c": i % 3, "f": i / 60.0, "r": randf_range(0.7, 1.3), "w": randf() * 10.0})
 
@@ -64,23 +81,37 @@ func follow(corner: Vector2, dt: float) -> void:
 		n.queue_redraw()
 	for i in _fogs.size():
 		var m: ShaderMaterial = _fogs[i].material
-		m.set_shader_parameter("scroll", Vector2(corner.x * LAYERS[i + 1][1], corner.y * LAYERS[i + 1][2]))
+		m.set_shader_parameter("scroll", Vector2(corner.x * layers[i + 1][1], corner.y * layers[i + 1][2]))
+	_live(dt)
+	if view:
+		view.follow(corner, dt)
+		var seen := view.shown < 1.0  # Above the mist nothing of this is left.
+		for i in range(1, _nodes.size()):
+			_nodes[i].visible = seen
+		for f in _fogs:
+			f.visible = seen
+		_smoke_group.visible = seen
 
 
 func _draw_layer(i: int, n: Node2D) -> void:
-	var l: Array = LAYERS[i]
+	var l: Array = layers[i]
 	var tex: Texture2D = l[0]
 	if i == 0:
 		n.draw_texture(tex, Vector2.ZERO)
 		return
-	var x := -fposmod(global_position.x * l[1] + l[3], 1280.0)
+	var wide := float(tex.get_width())
+	var x := -fposmod(global_position.x * l[1] + l[3], wide)
 	var y: float = -global_position.y * l[2] + l[4]
 	while x < 640.0:
 		n.draw_texture(tex, Vector2(x, y).round())
 		if i == 1:
 			n.draw_texture(LAMPS, Vector2(x, y).round())
-		x += 1280.0
-	n.draw_rect(Rect2(0, y + 359, 640, 400), [Color.BLACK, Color("#c9a274"), Color("#8f8468"), Color("#4d6157")][i])
+		x += wide
+	n.draw_rect(Rect2(0, y + tex.get_height() - 1, 640, 400), Color("#24424b") if tex == VILLAGE[0] else [Color.BLACK, Color("#c9a274"), Color("#8f8468"), Color("#4d6157")][i])
+	if i == 1:
+		_draw_far_life(n, Vector2(x - wide, y))
+	elif i == 2:
+		_draw_crows(n, Vector2(x - wide, y))
 	if i == 1:  # Warning lights on the chimneys.
 		if fmod(_time, 2.4) < 1.2:
 			for c: Vector2 in [Vector2(891, 71), Vector2(913, 95), Vector2(701, 113)]:
@@ -106,3 +137,88 @@ func _draw_smoke() -> void:
 			if r > 0.8:
 				var up := Vector2(1, -1) * tone * r * 0.16
 				_smoke_node.draw_circle((p + up).round(), roundf(r), [Color("#5a7a78"), Color("#6b8881"), Color("#7f988b")][tone])
+
+
+# --------------------------------------------------------------------------- life, far away
+
+## Where the wires of the pylons can carry a crow: x and y in bg_mid.png.
+const PERCHES := [Vector2(204, 167), Vector2(212, 169), Vector2(226, 172), Vector2(604, 152), Vector2(611, 153), Vector2(842, 154), Vector2(866, 159), Vector2(1190, 158)]
+const CROW := Color("#24464d")
+
+var _crows: Array[Dictionary] = []
+var _gnats: Array[Vector3] = []
+var _power := 1.0  ## The plant's lamps. Once in a while its power trips, and one after the other they come back.
+var _trip := 40.0
+
+
+func _settle_life() -> void:
+	for i in PERCHES.size():
+		_crows.append({"at": PERCHES[i], "home": PERCHES[i], "to": PERCHES[i], "f": 1.0, "wait": randf_range(6.0, 40.0), "w": randf() * 9.0})
+	for i in 26:
+		_gnats.append(Vector3(randf() * 9.0, randf_range(0.6, 1.5), randf_range(3.0, 11.0)))
+	_trip = randf_range(20.0, 70.0)
+
+
+## Every crow takes off at once, as they do when the siren sounds.
+func startle() -> void:
+	for c in _crows:
+		_fly(c, randf_range(0.0, 0.7), true)
+
+
+func _fly(c: Dictionary, after: float, far := false) -> void:
+	c.home = c.at
+	c.to = PERCHES.pick_random() if not far else PERCHES.pick_random() + Vector2(randf_range(-30, 30), -160)
+	c.f = -after
+	c.wait = randf_range(14.0, 60.0)
+
+
+func _live(dt: float) -> void:
+	_trip -= dt
+	if _trip < 0.0:
+		_power = 0.0
+		_trip = randf_range(50.0, 130.0)
+	_power = minf(1.0, _power + dt * 0.16)
+	for c in _crows:
+		if c.f < 1.0:
+			var before: float = c.f
+			c.f = minf(1.0, c.f + dt / maxf(2.6, c.home.distance_to(c.to) / 34.0))
+			var f := smoothstep(0.0, 1.0, maxf(0.0, c.f))
+			c.at = c.home.lerp(c.to, f) + Vector2(0, -sin(f * PI) * minf(46.0, c.home.distance_to(c.to) * 0.3))
+			if before < 1.0 and c.f >= 1.0 and not c.to in PERCHES:
+				c.at = Vector2(c.to.x, -200)
+		else:
+			c.wait -= dt
+			if c.wait < 0.0:
+				_fly(c, 0.0)
+
+
+func _draw_crows(n: Node2D, from: Vector2) -> void:
+	for c in _crows:
+		var p := Vector2(fposmod(c.at.x + from.x, 1280.0), c.at.y + from.y).round()
+		if p.x > 646.0:
+			continue
+		if c.f > 0.0 and c.f < 1.0:
+			var up := sin(_time * 11.0 + c.w) * 2.4
+			n.draw_line(p, p + Vector2(-3, -up), CROW, 1.0)
+			n.draw_line(p, p + Vector2(3, -up), CROW, 1.0)
+		else:
+			n.draw_rect(Rect2(p - Vector2(1, 3), Vector2(2, 3)), CROW)
+			n.draw_rect(Rect2(p + Vector2(0 if fmod(_time * 0.3 + c.w, 2.0) < 1.0 else -1, -4), Vector2(1, 1)), CROW)
+
+
+## Steam creeps out of the cooling towers, gnats dance over the reeds, and the plant has trouble with its power.
+func _draw_far_life(n: Node2D, from: Vector2) -> void:
+	for t: Vector3 in [Vector3(760, 143, 21), Vector3(832, 159, 17)]:
+		for i in 7:
+			var f := fposmod(i / 7.0 + _time * 0.03, 1.0)
+			var p := Vector2(fposmod(t.x + from.x, 1280.0), t.y + from.y) + Vector2(sin(i * 2.4 + _time * 0.2) * t.z * 0.5 - f * 26.0, -f * 24.0)
+			var r := (7.0 + f * 9.0) * minf(1.0, f * 5.0)
+			n.draw_texture_rect(GLOW, Rect2(p - Vector2(r * 1.5, r), Vector2(r * 3.0, r * 2.0)), false, Color(0.8, 0.86, 0.78, 0.3 * (1.0 - f)))
+	if _power < 1.0:  # Something hums, then gives up.
+		var a := (1.0 - _power) * (0.55 + 0.45 * float(fmod(_time * 7.0, 1.0) < 0.5 and _power > 0.5))
+		n.draw_rect(Rect2(fposmod(640.0 + from.x, 1280.0), 226.0 + from.y, 350, 52), Color(0.66, 0.6, 0.47, 0.5 * a))
+	for i in _gnats.size():
+		var g := _gnats[i]
+		var c := Vector2(fposmod((330.0 if i % 2 else 1100.0) + from.x, 1280.0), 252.0 + from.y)
+		var p := c + Vector2(sin(_time * g.y + g.x) * g.z, cos(_time * g.y * 1.7 + g.x * 2.0) * g.z * 1.4 - 8.0)
+		n.draw_rect(Rect2(p.round(), Vector2.ONE), Color(0.2, 0.36, 0.38, 0.55))

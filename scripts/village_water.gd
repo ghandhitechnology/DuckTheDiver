@@ -13,6 +13,7 @@ var _lap := 2.0
 
 func _ready() -> void:
 	super()
+	add_to_group("village_water")
 	_mesh_mat.shader = preload("res://shaders/village_water.gdshader")
 	_mesh_mat.set_shader_parameter("noise", preload("res://art/noise.png"))
 	_mesh_mat.set_shader_parameter("depth", depth)

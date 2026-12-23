@@ -27,8 +27,8 @@ BELOW = 100  # and this far down into the water.
 HOUSES = {
     "blue": dict(x=560, w=250, eaves=56, rise=88, over=16, paint="blue", seed=11, loose=[(28, 74), (152, 198)], holes=[], attic=False, chimney=(104, 34)),
     "green": dict(x=940, w=320, eaves=60, rise=112, over=16, paint="green", seed=23, loose=[], holes=[(24, 64), (262, 298)], attic=True, gives_way=(118, 204)),
-    "four": dict(x=2520, w=300, eaves=62, rise=118, over=16, paint="ochre", seed=37, loose=[(44, 90)], holes=[(214, 258)], attic=True),
-    "last": dict(x=2980, w=240, eaves=58, rise=84, over=16, paint="blue", seed=41, loose=[(34, 80)], holes=[(176, 212)], attic=True),
+    "four": dict(x=2640, w=300, eaves=62, rise=118, over=16, paint="ochre", seed=37, loose=[(44, 90)], holes=[(226, 266)], attic=True),
+    "last": dict(x=3100, w=240, eaves=58, rise=84, over=16, paint="blue", seed=41, loose=[(34, 80)], holes=[(176, 212)], attic=True),
 }
 
 
@@ -41,7 +41,7 @@ def roof_h(h, x):
 # The bell tower of the church fell over into the water. You walk up its side, from a to b, both seen in the world.
 TOWER = ((1436, -6), (1720, 150))
 CHURCH = dict(x=1720, w=120, top=150)
-SUNK = dict(x=2840, w=110, ridge=26)  # A house of which only the roof is left.
+SUNK = dict(x=2960, w=110, ridge=26)  # A house of which only the roof is left.
 
 
 # --------------------------------------------------------------------------- paint
@@ -424,32 +424,33 @@ def green_rooms(s, h):
 def her_rooms(s, h):
     """When the water came she carried everything that mattered one floor up. Mostly the chickens."""
     f = s.floor
-    view(s, s.x0 + 74, s.x0 + 122, 50, 14)
-    net = (s.xs > s.x0 + 70) & (s.xs < s.x0 + 126) & (s.ys > f - 56) & (s.ys < f - 40 + np.abs(((s.xs - s.x0 - 70) % 14) - 7) * 0.8)
+    view(s, s.x0 + 72, s.x0 + 122, 52, 10)
+    net = (s.xs > s.x0 + 70) & (s.xs < s.x0 + 126) & (s.ys > f - 58) & (s.ys < f - 44 + np.abs(((s.xs - s.x0 - 70) % 14) - 7) * 0.8)
     s.put(net & ((s.xs + s.ys) % 3 > 0), 5, "white", -0.02)  # A strip of lace over the window.
     s.box(s.x0 + 34, f - 18, s.x0 + 62, f, 3, "wood", -0.04)  # A laying box with straw in it.
     s.box(s.x0 + 36, f - 14, s.x0 + 60, f - 5, 1, "dark", 0.0)
     for k in range(16):
         x = s.x0 + 36 + (k * 7) % 24
         s.line(x, f - 6, x + math.sin(k * 2.1) * 6, f - 12 - k % 3, 0.7, 5, "straw", 0.05)
-    s.box(s.x0 + 184, f - 30, s.x0 + 212, f, 4, "wood", 0.0)  # A chest of drawers that serves as a table,
+    q = s.x0 + 217
+    s.box(q, f - 30, q + 28, f, 4, "wood", 0.0)  # A chest of drawers that serves as a table,
     for y in (f - 20, f - 10):
-        s.box(s.x0 + 186, y, s.x0 + 210, y + 1, 2, "wood", -0.2)
-        s.oval(s.x0 + 198, y + 5, 1.4, 1.4, 6, "straw", 0.1, 0.6)
-    s.box(s.x0 + 182, f - 32, s.x0 + 214, f - 29, 6, "white", 0.05)
-    s.put((s.xs > s.x0 + 183) & (s.xs < s.x0 + 213) & (s.ys >= f - 29) & (s.ys < f - 26 + np.abs((s.xs % 6) - 3)), 6, "white", -0.02)
-    s.oval(s.x0 + 192, f - 39, 6, 7, 7, "straw", 0.06)  # with the samovar,
-    s.box(s.x0 + 188, f - 34, s.x0 + 196, f - 32, 7, "straw", 0.0)
-    s.box(s.x0 + 190, f - 50, s.x0 + 194, f - 45, 7, "straw", 0.1)
-    s.line(s.x0 + 198, f - 38, s.x0 + 202, f - 37, 0.9, 8, "straw", 0.1)
-    s.box(s.x0 + 204, f - 36, s.x0 + 209, f - 32, 7, "white", 0.1)  # one cup,
-    s.box(s.x0 + 160, f - 82, s.x0 + 176, f - 62, 5, "straw", -0.02)  # and the picture that hung in the good corner.
-    s.box(s.x0 + 162, f - 80, s.x0 + 174, f - 64, 4, "wood", -0.05)
-    s.oval(s.x0 + 168, f - 74, 3.4, 4, 5, "straw", 0.12, 1)
-    s.oval(s.x0 + 168, f - 73.4, 1.8, 2.4, 6, "bone", 0.0, 1)
-    s.box(s.x0 + 165, f - 70, s.x0 + 172, f - 64, 5, "blue", 0.02)
-    s.put((s.xs > s.x0 + 156) & (s.xs < s.x0 + 180) & (s.ys > f - 86 + ((s.xs - s.x0 - 168) / 12) ** 2 * 3) & (s.ys < f - 82 + ((s.xs - s.x0 - 168) / 12) ** 4 * 16), 6, "white", 0.06)
-    s.box(s.x0 + 158, f - 61, s.x0 + 178, f - 59, 6, "wood", 0.08)
+        s.box(q + 2, y, q + 26, y + 1, 2, "wood", -0.2)
+        s.oval(q + 14, y + 5, 1.4, 1.4, 6, "straw", 0.1, 0.6)
+    s.box(q - 2, f - 32, q + 30, f - 29, 6, "white", 0.05)
+    s.put((s.xs > q - 1) & (s.xs < q + 29) & (s.ys >= f - 29) & (s.ys < f - 26 + np.abs((s.xs % 6) - 3)), 6, "white", -0.02)
+    s.oval(q + 4, f - 38, 5, 6, 7, "straw", 0.06)  # with the samovar,
+    s.box(q + 1, f - 34, q + 8, f - 32, 7, "straw", 0.0)
+    s.box(q + 2, f - 47, q + 6, f - 43, 7, "straw", 0.1)
+    s.line(q + 9, f - 37, q + 12, f - 36, 0.9, 8, "straw", 0.1)
+    s.box(q + 13, f - 36, q + 18, f - 32, 7, "white", 0.1)  # one cup,
+    s.box(s.x0 + 184, f - 74, s.x0 + 200, f - 54, 5, "straw", -0.02)  # and the picture that hung in the good corner.
+    s.box(s.x0 + 186, f - 72, s.x0 + 198, f - 56, 4, "wood", -0.05)
+    s.oval(s.x0 + 192, f - 66, 3.4, 4, 5, "straw", 0.12, 1)
+    s.oval(s.x0 + 192, f - 65.4, 1.8, 2.4, 6, "bone", 0.0, 1)
+    s.box(s.x0 + 189, f - 62, s.x0 + 196, f - 56, 5, "blue", 0.02)
+    s.put((s.xs > s.x0 + 180) & (s.xs < s.x0 + 204) & (s.ys > f - 78 + ((s.xs - s.x0 - 192) / 12) ** 2 * 3) & (s.ys < f - 74 + ((s.xs - s.x0 - 192) / 12) ** 4 * 16), 6, "white", 0.06)
+    s.box(s.x0 + 182, f - 53, s.x0 + 202, f - 51, 6, "wood", 0.08)
     door_inside(s, s.x0 + 122, True)
     stove(s, s.x0 + 26, 34)
     s.box(s.x0 + 200, s.sea - 38, s.x0 + 262, s.sea - 34, 5, "wood", 0.04)  # Plates in a rack. She took none of them down.
@@ -479,8 +480,49 @@ def last_rooms(s, h):
     door_inside(s, s.x0 + 90, False)
 
 
+def plant_view(w, h_):
+    """The plant in the evening, small, behind the glass."""
+    from make_art import ramp
+    ys, xs = np.mgrid[0:h_, 0:w].astype(float)
+    img = Image.fromarray(ramp(np.clip(0.12 + ys / h_ * 0.95 + np.exp(-np.hypot(xs - 41, ys - 31) / 9) * 0.5, 0, 1), ["#2b5d66", "#5a837c", "#b0a47c", "#edb872", "#fde2a6"], 0.9)).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    c, lit, dark = rgb("#3a5e63") + (255,), rgb("#6d8b80") + (255,), rgb("#2b4d53") + (255,)
+    for x, top, half in ((9, 15, 5), (19, 19, 4)):
+        d.polygon([(x - half, top), (x + half, top), (x + half * 0.8, top + 7), (x + half * 1.4, h_), (x - half * 1.4, h_), (x - half * 0.8, top + 7)], fill=c)
+        d.line([(x + half - 1, top + 1), (x + half * 0.8 - 1, top + 8), (x + half * 1.3, h_)], fill=lit)
+    for x, top in ((26, 4), (30, 9)):
+        d.rectangle([x, top, x + 1, h_], fill=c)
+        for k in range(top, top + 9, 4):
+            d.rectangle([x, k, x + 1, k + 1], fill=rgb("#a8584a") + (255,))
+        for k in range(9):  # It still smokes.
+            q = k / 9
+            d.ellipse([x - k * 3 - 2 - q * 2, top - 3 - k * 0.7 - q * 2, x - k * 3 + 1 + q * 2, top - k * 0.7 + q], fill=rgb("#6b8881") + (255,))
+    d.rectangle([0, 33, w, h_], fill=c)
+    for x in range(1, w, 5):
+        d.rectangle([x, 31 - (x * 7) % 4, x + 3, 36], fill=dark if x % 3 else c)
+        if x % 4 == 1:
+            img.putpixel((x + 1, 35), rgb("#ffd98a") + (255,))
+    d.rectangle([0, 38, w, h_], fill=rgb("#8f8468") + (255,))
+    return img
+
+
+def loose_piece(name, i):
+    """The name of a loose patch of shingles, and where its picture goes, seen from its middle on the roof."""
+    h = HOUSES[name]
+    a, b = h["loose"][i]
+    return "vl_loose_%s_%d" % (name, i), (-(b - a) // 2, -round((b - a) / 2 * h["rise"] / (h["w"] / 2)) - 4)
+
+
 def houses():
     for name, h in HOUSES.items():
+        for i, (a, b) in enumerate(h["loose"]):
+            s = house_sheet(h, 1)
+            verge(s, h, a, b)
+            s.a = np.where(s.ys - s.line_ > 8, 0, s.a)
+            s.moss(0.7, 3 + i)
+            fall = round((b - a) * s.slope)
+            y0 = int(s.floor - h["eaves"] * 0 - (roof_h(h, max(a, b) if a < h["w"] / 2 else a) - h["eaves"])) - 4
+            pack(s.image(0.4, 0.13, rim=0.95).crop((int(s.x0) + a, y0, int(s.x0) + b, y0 + fall + 16)), "vl_loose_%s_%d" % (name, i))
         f = facade(h)
         pack(f.image(0.36, 0.13), "vl_%s_front" % name)
         pack(roof(h).image(0.38, 0.13, rim=0.92), "vl_%s_roof" % name)
@@ -488,7 +530,13 @@ def houses():
             s = inside(h)
             {"green": green_rooms, "four": her_rooms, "last": last_rooms}[name](s, h)
             rafters(s, h)
-            pack(s.image(0.36, 0.13), "vl_%s_in" % name)
+            img = s.image(0.36, 0.13)
+            if name == "four":  # What she looks at.
+                x, y = int(s.x0) + 72, int(s.floor) - 52
+                pane = plant_view(50, 42)
+                pane.alpha_composite(img.crop((x, y, x + 50, y + 42)))
+                img.paste(pane, (x, y))
+            pack(img, "vl_%s_in" % name)
 
 
 # --------------------------------------------------------------------------- on the water
@@ -927,12 +975,12 @@ def her():
     s.oval(44.6, 28.4, 3.6, 3.4, 12, "bone", -0.2)
     s.put(np.hypot((s.xs - 43.4) / 1.7, (s.ys - 23.6) / 1.3) < 1, 11, "bone", -0.42)
     q = ((s.xs - 52) / 10.6) ** 2 + ((s.ys - 20.5) / 11.5) ** 2
-    hair = (q < 1) & (s.xs > 46.4 - (s.ys - 17) * 0.34 + np.clip(s.ys - 24, 0, 20) * 0.7)
-    s.put(hair, 16 + np.sqrt(np.clip(1 - q, 0, 1)) * 5, "white", 0.0)
-    fold = (s.xs > 50 + (s.ys - 26) * 0.5) & (s.xs < 63 + np.clip(s.ys - 24, 0, 9) * 0.35 - np.clip(s.ys - 33, 0, 9) * 1.6) & (s.ys >= 22) & (s.ys < 41)
+    fold = (s.xs > 50 + (s.ys - 26) * 0.5) & (s.xs < 63 + np.clip(s.ys - 24, 0, 9) * 0.35 - np.clip(s.ys - 33, 0, 9) * 1.6) & (s.ys >= 20) & (s.ys < 41)
     s.put(fold, 17 - (s.ys - 24) * 0.12, "white", -0.04)  # Its corner lies on her back.
     s.s -= (np.abs(s.ys - 30 - (s.xs - 56) * 0.5) < 0.8) * fold * 0.14
     s.s -= (np.abs(s.ys - 25 - (s.xs - 54) * 0.7) < 0.8) * fold * 0.12
+    hair = (q < 1) & (s.xs > 46.4 - (s.ys - 17) * 0.34 + np.clip(s.ys - 24, 0, 20) * 0.7)
+    s.put(hair, 16 + np.sqrt(np.clip(1 - q, 0, 1)) * 5, "white", 0.0)
     for x, y in ((50, 13), (56, 16), (52, 21), (59, 22), (56, 28), (60, 33), (46, 16)):
         s.m = np.where(np.hypot(s.xs - x, s.ys - y) < 1.2, ID["blue"], s.m)
     s.line(52, 31, 46, 34, 1.7, 18, "white", 0.0, 1.4)
@@ -962,6 +1010,15 @@ def loose_things():
     s.box(6, 20, 104, 25, 2, "wood", -0.14)
     s.moss(0.5, 3)
     pack(s.image(0.4, 0.15, rim=0.7), "vl_table")
+    s = Paint(28, 22, 116)  # Crates for eels, with holes in them.
+    s.box(0, 0, 28, 22, 3, "wood", 0.0)
+    for y in (0, 7, 14):
+        s.box(0, y, 28, y + 1, 4, "wood", 0.14)
+        s.box(0, y + 6, 28, y + 7, 1, "dark", 0.0)
+    for x in (1, 24):
+        s.box(x, 0, x + 3, 22, 5, "wood", 0.04)
+    s.moss(0.3, 6)
+    pack(s.image(0.42, 0.15, rim=0.7), "vl_crate")
     s = Paint(40, 52, 112)
     s.box(6, 26, 34, 31, 5, "wood", 0.04)
     for x in (6, 29):
@@ -1002,8 +1059,158 @@ def loose_things():
     pack(s.image(0.42, 0.15), "vl_bindweed")
 
 
+# --------------------------------------------------------------------------- far away
+def edge(img, color, amount):
+    """The sun stands behind all this and burns on every edge."""
+    a = np.array(img).astype(float)
+    on = a[..., 3] > 0
+    lit = on & (~np.roll(on, 1, 0) | ~np.roll(on, -1, 1))
+    a[lit, :3] = a[lit, :3] * (1 - amount) + np.array(rgb(color)) * amount
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def misty(img, start, end, color, most):
+    a = np.array(img).astype(float)
+    h_, w = a.shape[:2]
+    k = np.clip((np.arange(h_)[:, None] - start) / (end - start), 0, 1) ** 1.2 * most
+    k = np.floor(k * 14 + bayer(h_, w) * 0.9) / 14
+    a[..., :3] = a[..., :3] * (1 - k[..., None]) + np.array(rgb(color)) * k[..., None]
+    return Image.fromarray(a.astype(np.uint8))
+
+
+FAR_BASE = 290
+
+
+def far_village():
+    """The rest of the village, on the other side of what used to be the street."""
+    w, h_ = 1920, 420
+    base = FAR_BASE
+    img = Image.new("RGBA", (w, h_))
+    d = ImageDraw.Draw(img)
+    r = random.Random(8)
+    C, D, G = rgb("#2b4d53") + (255,), rgb("#1f3d45") + (255,), rgb("#e9bd74") + (255,)
+
+    def cottage(x, wide, eaves, rise, lean=0, win=2):
+        mid_ = x + wide / 2
+        d.polygon([(x, base + 2), (x + lean, base - eaves), (x + wide + lean, base - eaves), (x + wide, base + 2)], fill=C)
+        d.polygon([(x - 6 + lean, base - eaves + 2), (mid_ + lean, base - eaves - rise), (x + wide + 6 + lean, base - eaves + 2)], fill=C)
+        d.line([(mid_ + lean, base - eaves - rise + 1), (mid_ + lean - 4, base - eaves - rise - 5)], fill=C)
+        d.line([(mid_ + lean, base - eaves - rise + 1), (mid_ + lean + 4, base - eaves - rise - 5)], fill=C)
+        for i in range(win):
+            q = x + lean + wide * (i + 0.5) / win - 4
+            d.rectangle([q, base - eaves + 8, q + 7, base - 2], fill=D)
+            if r.random() < 0.4:
+                d.line([(q + 1, base - eaves + 9), (q + 5, base - eaves + 9)], fill=G)
+        d.rectangle([mid_ + lean - 3, base - eaves - rise * 0.55, mid_ + lean + 3, base - eaves - rise * 0.55 + 8], fill=D)
+
+    def barn(x, wide, eaves, rise):
+        d.polygon([(x, base + 2), (x, base - eaves), (x + 10, base - eaves - rise), (x + wide - 10, base - eaves - rise + 3), (x + wide, base - eaves), (x + wide, base + 2)], fill=C)
+        for q in range(x + 14, x + wide - 10, 13):
+            if r.random() < 0.6:
+                d.rectangle([q, base - eaves - rise + 5, q + 6, base - eaves - rise + 11], fill=D)
+
+    def pole(x, tall, lean):
+        d.line([(x, base), (x + lean, base - tall)], fill=C, width=2)
+        d.line([(x + lean - 7, base - tall + 5), (x + lean + 7, base - tall + 4)], fill=C)
+
+    def sweep(x, up):
+        d.line([(x, base), (x, base - 52)], fill=C, width=3)
+        d.line([(x - 24, base - 52 + up * 0.45), (x + 46, base - 54 - up)], fill=C, width=2)
+        d.line([(x + 46, base - 54 - up), (x + 46, base - 20 - up)], fill=C)
+
+    def hay(x, s_):
+        d.ellipse([x, base - s_ * 2, x + s_ * 1.7, base + s_ * 0.6], fill=C)
+        d.rectangle([x, base - s_ * 0.7, x + s_ * 1.7, base], fill=C)
+        d.line([(x + s_ * 0.85, base - s_ * 2 - 8), (x + s_ * 0.85, base - s_)], fill=C)
+
+    # A chapel that is still standing, with three onions.
+    x = 1130
+    d.rectangle([x, base - 62, x + 74, base + 2], fill=C)
+    d.polygon([(x - 5, base - 60), (x + 37, base - 84), (x + 79, base - 60)], fill=C)
+    for q, tall, s_ in ((x + 37, 104, 11), (x + 12, 78, 7), (x + 62, 78, 7)):
+        d.rectangle([q - s_ * 0.55, base - tall, q + s_ * 0.55, base - 58], fill=C)
+        d.ellipse([q - s_, base - tall - s_ * 1.5, q + s_, base - tall + s_ * 0.5], fill=C)
+        d.polygon([(q - s_ * 0.6, base - tall - s_ * 1.1), (q, base - tall - s_ * 2.7), (q + s_ * 0.6, base - tall - s_ * 1.1)], fill=C)
+        d.line([(q, base - tall - s_ * 2.6), (q, base - tall - s_ * 3.6)], fill=C)
+        d.line([(q - 3, base - tall - s_ * 3.2), (q + 3, base - tall - s_ * 3.2)], fill=C)
+    for q in (x + 14, x + 36, x + 56):
+        d.rectangle([q, base - 44, q + 5, base - 20], fill=D)
+    for a in ((40, 84, 30, 40, 3, 3), (150, 60, 22, 30, -4, 2), (330, 96, 34, 46, 2, 3), (520, 64, 20, 34, 5, 2), (700, 88, 28, 42, -3, 3), (860, 58, 16, 30, 0, 2),
+              (1262, 90, 30, 44, 3, 3), (1420, 70, 18, 36, -5, 2), (1620, 92, 32, 44, 2, 3), (1790, 62, 22, 32, 4, 2)):
+        cottage(*a)
+    barn(232, 78, 14, 24), barn(960, 104, 18, 30), barn(1510, 84, 10, 22)
+    sweep(478, 22), sweep(1380, 14), hay(642, 22), hay(810, 17), hay(1735, 20)
+    for x in range(20, 1920, 118):
+        pole(x + r.randint(-12, 12), r.randint(64, 86), r.randint(-9, 9))
+    for x, s_ in ((292, 26), (610, 30), (1076, 34), (1352, 24), (1572, 30), (1880, 28)):
+        branch(d, x, base + 2, -math.pi / 2 + r.uniform(-0.14, 0.14), s_, 6, "#2b4d53", r, 7)
+    for _ in range(520):
+        x = r.gauss(r.choice([10, 140, 300, 460, 620, 800, 930, 1090, 1240, 1400, 1590, 1720, 1900]), 30) % w
+        tall = r.randint(7, 26)
+        lean = r.randint(-6, 7)
+        d.line([(x, base + 2), (x + lean * 0.4, base - tall * 0.5), (x + lean, base - tall)], fill=C)
+        if r.random() < 0.2:
+            d.rectangle([x + lean - 1, base - tall, x + lean, base - tall + 4], fill=C)
+    img = edge(img, "#d9b06c", 0.5)
+    img = misty(img, base - 88, base + 8, "#d8a56a", 0.74)
+    a = np.array(img)
+    a[base:] = 0
+    # Everything upside down in the water, shorter and broken into rows.
+    ys, xs = np.mgrid[0:h_ - base, 0:w]
+    n = noise(w, h_ - base, 60, 7, 3, 3)
+    v = np.clip(ys / 100, 0, 1)
+    v_ = v + (n - 0.5) * 0.4
+    pal = np.array([rgb(c) for c in ("#f0c27c", "#e0ab6a", "#c08f5f", "#92795a", "#5d6a5c", "#385257", "#24424b")], float)
+    idx = np.clip(np.floor(np.clip(v_ * 1.25, 0, 1) * 6 + bayer(h_ - base, w) * 0.9), 0, 6).astype(int)
+    sea = pal[idx]
+    src = np.clip(base - 1 - (ys * 1.5).astype(int), 0, h_ - 1)
+    sx = (xs + np.round((n - 0.5) * (3 + ys * 0.3)).astype(int)) % w
+    mirror = a[src, sx].astype(float)
+    k = (mirror[..., 3:4] > 0) * 0.62
+    sea = sea * (1 - k) + mirror[..., :3] * np.array([0.8, 0.82, 0.8]) * k
+    a[base:, :, :3] = np.clip(sea, 0, 255)
+    a[base:, :, 3] = 255
+    a[base, :, :3] = rgb("#fbdc9c")
+    pack(Image.fromarray(a.astype(np.uint8)), "bg_village", 48)
+
+
+def fore():
+    """What stands closest to you: fewer reeds than in the rest of the swamp, so the water stays free, and the
+    poles that nets were hung on."""
+    from make_art import reed
+    w, h_ = 1280, 150
+    img = Image.new("RGBA", (w, h_))
+    d = ImageDraw.Draw(img)
+    r = random.Random(71)
+    ink = (8, 21, 28, 255)
+    for cx, many in ((96, 13), (640, 9), (1130, 15)):
+        for _ in range(many):
+            x = r.gauss(cx, 22)
+            tall, lean = r.randint(34, 104), r.randint(-26, 32)
+            pts = [(x + lean * (i / 9) ** 2, h_ - tall * i / 9) for i in range(10)]
+            for i in range(9):
+                d.line([pts[i], pts[i + 1]], fill=ink, width=3 if i < 5 else 2)
+            if r.random() < 0.34:
+                tx, ty = pts[-1]
+                d.rounded_rectangle([tx - 3, ty - 2, tx + 3, ty + 15], 3, fill=ink)
+    for x, up, lean in ((356, 92, -5), (452, 78, 6)):  # Two poles with a net between them.
+        d.line([(x, h_), (x + lean, h_ - up)], fill=ink, width=5)
+    for k in range(13):
+        f = k / 12
+        x = 352 + f * 105
+        y = h_ - 86 + f * 12 + math.sin(f * math.pi) * 22
+        d.line([(x, y), (x + 5, h_)], fill=ink)
+        if k < 12:
+            for q in range(0, 80, 9):
+                f2 = (k + 1) / 12
+                y2 = h_ - 86 + f2 * 12 + math.sin(f2 * math.pi) * 22
+                if y + q < h_:
+                    d.line([(x, y + q), (352 + f2 * 105, y2 + q)], fill=ink, width=2 if q == 0 else 1)
+    pack(img, "vl_fore")
+
+
 if __name__ == "__main__":
-    steps = [her, loose_things, houses, boats, piers, turned_boat, shore_things, well, tower, church, bells, hut, sunk]
+    steps = [far_village, fore, her, loose_things, houses, boats, piers, turned_boat, shore_things, well, tower, church, bells, hut, sunk]
     for step in steps:
         if len(sys.argv) < 2 or step.__name__ in sys.argv[1:]:
             step()

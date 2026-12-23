@@ -32,11 +32,13 @@ void fragment() {
 	float bend = (n2 - 0.5) * (1.0 + below * 0.12);
 	vec3 through = textureLod(screen_texture, SCREEN_UV + vec2(floor(bend + 0.5) * px.x, 0.0), 0.0).rgb;
 	through = mix(through * vec3(0.62, 0.86, 0.84), deep.rgb, smoothstep(0.0, 0.75, d));
-	vec3 col = mix(through, mirror * vec3(0.84, 0.88, 0.84), 0.46 + 0.16 * smoothstep(0.0, 18.0, below));
+	vec3 col = mix(through, mirror * vec3(0.97, 0.93, 0.85), 0.52 + 0.2 * smoothstep(0.0, 18.0, below));
 	ivec2 cell = ivec2(mod(FRAGCOORD.xy, 4.0));
 	float grain = BAYER[cell.y * 4 + cell.x];
-	float murk = floor(smoothstep(0.1, 1.05, d) * 9.0 + grain) / 9.0;
-	col = mix(col, deep.rgb, murk * 0.74);
+	float murk = floor(smoothstep(0.12, 1.1, d) * 9.0 + grain) / 9.0;
+	col = mix(col, deep.rgb, murk * 0.62);
+	// The evening lies on it, warmest where it is furthest away.
+	col += vec3(0.16, 0.09, 0.025) * (1.0 - smoothstep(0.0, 46.0, below + grain * 9.0));
 	// The road of light under the sun, broken into dashes.
 	float road = exp(-abs(sx - sun_x) / (16.0 + below * 0.85)) * sun;
 	float dash = texture(noise, vec2(x * 0.016 + n * 0.12, below * 0.105 - TIME * 0.06)).r;
