@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_backdrop.gd" id="city_backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/cable.gd" id="cable"]
 [ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
 [ext_resource type="Script" path="res://scripts/stairs_thing.gd" id="stairs_thing"]
+[ext_resource type="Script" path="res://scripts/stairs_chute.gd" id="stairs_chute"]
 [ext_resource type="Script" path="res://scripts/stairs_bolt.gd" id="stairs_bolt"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
 [ext_resource type="Script" path="res://scripts/stairs_letters.gd" id="stairs_letters"]
@@ -394,7 +395,7 @@ fade_at_end = 0.22
 breath = Vector2(3.4, 1.7)
 phase = 0.0
 
-[node name="Cabin" type="AnimatableBody2D" parent="."]
+[node name="Cabin" type="StaticBody2D" parent="."]
 script = ExtResource("stairs_cabin")
 position = Vector2(690, -244)
 cable = 384.0
@@ -432,13 +433,18 @@ regrow = 22.0
 
 [node name="OldMachine" type="Node2D" parent="."]
 script = ExtResource("stairs_thing")
-position = Vector2(160, 300)
+position = Vector2(162, 300)
 kind = "machine"
 
 [node name="OldLinen" type="Node2D" parent="."]
 script = ExtResource("stairs_thing")
-position = Vector2(104, 300)
+position = Vector2(76, 300)
 kind = "linen"
+
+[node name="Chute" type="Node2D" parent="."]
+script = ExtResource("stairs_chute")
+position = Vector2(29, -500)
+length = 800.0
 
 [node name="Moth4" type="Node2D" parent="."]
 script = ExtResource("critter")
@@ -456,14 +462,14 @@ regrow = 22.0
 
 [node name="Moth6" type="Node2D" parent="."]
 script = ExtResource("critter")
-position = Vector2(146, 256)
+position = Vector2(134, 256)
 kind = "moth"
 roam = 14.0
 regrow = 22.0
 
 [node name="Moth7" type="Node2D" parent="."]
 script = ExtResource("critter")
-position = Vector2(110, 196)
+position = Vector2(104, 200)
 kind = "moth"
 roam = 12.0
 regrow = 22.0
@@ -596,6 +602,13 @@ script = ExtResource("stairs_lamp")
 position = Vector2(910, -66)
 length = 40.0
 kind = "tin"
+
+[node name="CapRat2" type="CharacterBody2D" parent="."]
+script = ExtResource("cap_rat")
+position = Vector2(900, 110)
+cap_color = 2
+roam = 46.0
+sight = 110.0
 
 [node name="Moth10" type="Node2D" parent="."]
 script = ExtResource("critter")
@@ -733,12 +746,12 @@ signed_by = ""
 
 [node name="OldPlant" type="Node2D" parent="."]
 script = ExtResource("stairs_thing")
-position = Vector2(940, -270)
+position = Vector2(900, -270)
 kind = "plant"
 
 [node name="OldCrown" type="Node2D" parent="."]
 script = ExtResource("stairs_thing")
-position = Vector2(942, -612)
+position = Vector2(950, -612)
 kind = "crown"
 
 [node name="OldPots" type="Node2D" parent="."]
@@ -752,25 +765,30 @@ position = Vector2(1010, -270)
 kind = "pots"
 flip = true
 
-[node name="Leaf" type="AnimatableBody2D" parent="."]
+[node name="Leaf" type="StaticBody2D" parent="."]
 script = ExtResource("stairs_leaf")
-position = Vector2(902, -310)
+position = Vector2(912, -308)
 way = -1
 
-[node name="Leaf2" type="AnimatableBody2D" parent="."]
+[node name="Leaf2" type="StaticBody2D" parent="."]
 script = ExtResource("stairs_leaf")
-position = Vector2(930, -350)
+position = Vector2(912, -341)
 way = 1
 
-[node name="Leaf3" type="AnimatableBody2D" parent="."]
+[node name="Leaf3" type="StaticBody2D" parent="."]
 script = ExtResource("stairs_leaf")
-position = Vector2(900, -392)
+position = Vector2(914, -374)
 way = -1
 
-[node name="Leaf4" type="AnimatableBody2D" parent="."]
+[node name="Leaf4" type="StaticBody2D" parent="."]
 script = ExtResource("stairs_leaf")
-position = Vector2(918, -428)
+position = Vector2(916, -407)
 way = 1
+
+[node name="Leaf5" type="StaticBody2D" parent="."]
+script = ExtResource("stairs_leaf")
+position = Vector2(960, -434)
+way = -1
 
 [node name="Moth13" type="Node2D" parent="."]
 script = ExtResource("critter")
@@ -810,7 +828,7 @@ kind = "toilet"
 
 [node name="OldHatch" type="Node2D" parent="."]
 script = ExtResource("stairs_thing")
-position = Vector2(62, -460)
+position = Vector2(66, -460)
 kind = "hatch"
 
 [node name="OldBowl" type="Node2D" parent="."]

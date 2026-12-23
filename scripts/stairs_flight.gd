@@ -8,8 +8,9 @@ extends Node2D
 ## Its position is the foot of the flight, on the floor it starts from.
 
 const STEP := Vector2(13, 9.5)
-const TWO := 201.0  ## Upward speed of a hop over two steps, and over one.
-const ONE := 152.0
+## A hop over two steps, and over one: how fast it goes up, and how long it takes to come down there.
+const TWO := Vector2(200, 0.23)
+const ONE := Vector2(152, 0.2)
 const HALF_DUCK := 5.0
 
 @export var way := 1  ## 1 climbs to the right, -1 to the left.
@@ -19,6 +20,7 @@ const HALF_DUCK := 5.0
 
 var _aim := 0  ## The step the duck is hopping to, or 0.
 var _aim_for := 0.0
+var _pace := 0.0  ## Forwards, so that it lands in the middle of that step.
 
 
 func _ready() -> void:
@@ -54,6 +56,8 @@ func _physics_process(dt: float) -> void:
 		return
 	if _aim > 0:
 		_aim_for -= dt
+		if _aim_for > 0.17:
+			duck.velocity.x = way * _pace
 		var high := _aim * STEP.y
 		# Never let it slip under the step it was going for.
 		if duck.velocity.y > 0.0 and at.y < high and at.y > high - 5.0 and at.x + HALF_DUCK > STEP.x * (_aim - 1):
@@ -71,9 +75,9 @@ func _physics_process(dt: float) -> void:
 	var two := there(i + 2)
 	_aim = i + 2 if two else i + 1
 	_aim_for = 0.4
-	duck.velocity.y = -(TWO if two else ONE)
-	if not two and i + 1 < count:
-		duck.velocity.x = way * 88.0
+	var leap := TWO if two else ONE
+	_pace = clampf((STEP.x * (_aim - 0.5) - at.x) / leap.y, 40.0, 130.0)
+	duck.velocity = Vector2(way * _pace, -leap.x)
 	duck.body.squash_vel += Vector2(-3.0, 5.0)
 	Game.sfx("stairs_hop", -13.0, 0.05, 0.9 + 0.05 * i)
 

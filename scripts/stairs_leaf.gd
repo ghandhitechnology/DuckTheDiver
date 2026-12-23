@@ -1,12 +1,14 @@
 class_name StairsLeaf
-extends AnimatableBody2D
+extends StaticBody2D
 ## One leaf of the plant that took over a flat. It is big enough to stand on, and it nods when you do.
+##
+## It is a static body on purpose: a jump off a moving one would be weaker or stronger every time.
 ##
 ## Its position is where its stalk begins. The leaf grows to the side given in `way`.
 
 const PICTURE := preload("res://art/stairs_leaf.png")
-const STIFF := 105.0
-const DAMP := 5.0
+const STIFF := 160.0
+const DAMP := 5.6
 const WEIGHT := 900.0
 const LONG := 58.0
 
@@ -22,7 +24,6 @@ var _time := randf() * 20.0
 
 
 func _ready() -> void:
-	sync_to_physics = false
 	collision_mask = 0
 	z_index = 4
 	add_to_group("one_way")

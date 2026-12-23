@@ -309,7 +309,7 @@ def hall(s):
         s.pipe([(x, -168), (x + r.randint(-4, 4), -158 + r.randint(0, 9))], 0.8, "rust", 0.05, 3)
 
 
-def back_door(s, cx, low, mat, shade=-0.04, tall=106, wide=50):
+def back_door(s, cx, low, mat, shade=-0.04, tall=106, wide=50, dog=False):
     x0, x1, top = cx - wide // 2, cx + wide // 2, low - tall
     s.evening((x0 - 6, top - 8, x1 + 6, low), -0.22)
     s.box(x0 - 6, top - 6, x1 + 6, low, 3.4, "wood", 0.0)
@@ -323,6 +323,12 @@ def back_door(s, cx, low, mat, shade=-0.04, tall=106, wide=50):
     s.box(cx - 5, top + 30, cx + 5, top + 34, 3, "ochre", 0.04)  # A name plate nobody has to read.
     s.shade((cx - 5, top + 32, cx + 4, top + 33), -0.3)
     s.box(x0 - 2, low - 3, x1 + 2, low, 3, "wood", -0.1)
+    if dog:  # He always wanted to be the first one in. And her umbrella isn't in its stand.
+        for x, y, ln in ((8, 30, 13), (12, 32, 15), (16, 31, 12), (24, 24, 11), (28, 26, 13), (32, 25, 10)):
+            for i in range(ln):
+                s.shade((x0 + x + i * 0.2, low - y + i, x0 + x + i * 0.2 + 1, low - y + i + 1), 0.24)
+        s.box(x0 - 12, low - 22, x0 - 3, low, 4, "teal", 0.06), s.box(x0 - 13, low - 23, x0 - 2, low - 20, 5, "ochre", 0.1)
+        s.box(x0 - 11, low - 24, x0 - 4, low - 23, 1, "metal", -0.3)
 
 
 def street_door(s, cx):
@@ -485,13 +491,13 @@ def rooms():
         hall(s)
         shaft(s)
         # The stairwell is dark below and catches the evening from the skylight above.
-        s.evening((202, FLOOR[5], SHAFT[0], 300), lambda x, y: np.where((x > HALL[0]) | (y > 124), 0.56 - 0.44 * np.clip((60 - y) / 640, 0, 1) ** 1.2, 0))
+        s.evening((202, FLOOR[5], SHAFT[0], 300), lambda x, y: np.where((x > HALL[0]) | (y > 124), 0.5 - 0.38 * np.clip((60 - y) / 640, 0, 1) ** 1.2, 0))
         for x, y, b, low, lean in ((236, 1, 2, 110, 60), (196, 2, 0, -80, -30), (84, 3, 4, -270, 40), (880, 0, 0, 300, 40), (830, 1, 8, 110, 50),
                                    (892, 2, 0, -80, -46), (794, 3, 1, -270, 50), (180, 4, 0, -460, -40)):
             window(s, x, FLOOR[y + 1] + SLAB + 36, broken=b)
             light_from(s, x, FLOOR[y + 1] + SLAB + 36, 84, 88, lean, low)
         for cx, k, mat in ((400, 1, "rose"), (400, 2, "teal"), (400, 3, "green"), (400, 4, "rust")):
-            back_door(s, cx, FLOOR[k], mat)
+            back_door(s, cx, FLOOR[k], mat, dog=k == 4)
         street_door(s, 286)
         small_things(s)
         s.keep = 0.16
@@ -506,9 +512,9 @@ def rooms():
             slab(s, k, a, b, 60 + i)
         rug(s)
         s.keep = None
-        for x, w, top in ((350, 12, FLOOR[4] + SLAB), (738, 12, FLOOR[5])):  # Doorways, seen from the side.
-            s.box(x, top + SLAB, x + w, 300, 0.6, "wood", -0.16)
-            s.evening((x, top + SLAB, x + w, 300), 0.42)
+        for x, w, top, low in ((350, 12, FLOOR[4] + SLAB, FLOOR[1]), (738, 12, FLOOR[5], 300)):  # Doorways, seen from the side.
+            s.box(x, top + SLAB, x + w, low, 0.6, "wood", -0.16)
+            s.evening((x, top + SLAB, x + w, low), 0.42)
         s.box(350, FLOOR[5] + SLAB, 362, FLOOR[4], 0.6, "wood", -0.16), s.evening((350, FLOOR[5] + SLAB, 362, FLOOR[4]), 0.3)
         for k in range(1, 5):  # The floors go on underneath them.
             slab(s, k, 738, 754, 70 + k)
@@ -895,11 +901,14 @@ def things():
         s.box(8, 4, 14, 6, 6, "china", 0.0)
     thing("stairs_bowl", 22, 9, bowl, 36)
 
-    def hatch(s):  # A tin flap, propped up for good.
-        s.box(0, 6, 18, 10, 6, "metal", 0.08)
-        s.put((np.abs(s.ys - 6 + (s.xs - 16) * 0.35) < 1.7) & (s.xs > 14) & (s.xs < 40), 6, "metal", 0.12)
-        s.put((np.abs(s.xs - 32 - (s.ys - 10) * -0.5) < 0.8) & (s.ys > 0) & (s.ys < 26), 4, "metal", 0.0)
-    thing("stairs_hatch", 42, 44, hatch, 37)
+    def hatch(s):  # A tin flap in the bathroom wall, propped up for good. Somebody's sheet never went down.
+        s.box(0, 0, 20, 5, 6, "metal", 0.1), s.box(16, 0, 20, 12, 6, "metal", 0.06)
+        flap = np.abs(s.ys - 8 + (s.xs - 18) * 0.32) < 2.2
+        s.put(flap & (s.xs > 17) & (s.xs < 46), 7, "metal", 0.16)
+        s.put((np.abs(s.xs - 38 - (s.ys - 4) * -0.62) < 0.9) & (s.ys > 2) & (s.ys < 34), 5, "metal", 0.06)
+        sheet = (s.xs > 2) & (s.xs < 25 + np.sin(s.ys * 0.5) * 1.5 + np.clip(s.ys - 34, 0, 9) * 1.2) & (s.ys > 31 + np.abs(s.xs - 14) * 0.24)
+        s.put(sheet, 5 + np.sin(s.xs * 0.7 + s.ys * 0.2), "china", 0.06)
+    thing("stairs_hatch", 48, 44, hatch, 37)
 
     def cabin(s):
         s.box(3, 5, 89, 116, 3, "wood", -0.08)

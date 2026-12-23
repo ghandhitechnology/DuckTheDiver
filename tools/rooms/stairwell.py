@@ -51,13 +51,14 @@ solid("Sill", 1020, -120, 40, 5, "iron", one_way=True, visible=False)
 # --- the lift shaft. Warm air from the cellar, and the cabin in its way
 air(688, -152, (3.4, 1.7), 0.0)
 air(688, -640, (3.4, 1.7), 0.0, bottom=-226)
-node("Cabin", "AnimatableBody2D", "stairs_cabin", position=(690, -244), cable=384.0)
+node("Cabin", "StaticBody2D", "stairs_cabin", position=(690, -244), cable=384.0)
 cord(660, -636, 96), cord(716, -636, 210)
 moth(688, 40, 24.0), moth(690, -420, 24.0), moth(676, -520, 20.0)
 
 # --- ground floor: laundry, hall, and the caretaker's workshop
-thing("machine", 160, 0), thing("linen", 104, 0)
-moth(92, 250, 16.0), moth(120, 226, 16.0), moth(146, 256, 14.0), moth(110, 196, 12.0)
+thing("machine", 162, 0), thing("linen", 76, 0)
+node("Chute", "Node2D", "stairs_chute", position=(29, F[4] - 40), length=float(300 - F[4] + 40))
+moth(92, 250, 16.0), moth(120, 226, 16.0), moth(134, 256, 14.0), moth(104, 200, 12.0)
 put("boxes", 222, 0)
 node("Bolt", "Node2D", "stairs_bolt", position=(286, 300))
 door("Street", 286, G, "long_street", "StairwellDoor", "{up}  GO OUT", after="stairs_open", shut_text="BOLTED", reach=(30, 26))
@@ -74,7 +75,7 @@ node("Keys", "Node2D", "stairs_piano", position=(141, F[1] - 38))
 put("chair", 268, 1, flip=True), put("clock", 116, F[2] + 14 + 52)
 lamp(200, 1, 44)
 thing("bookcase", 992, 1, flip=True), put("wardrobe", 812, 1), put("cases", 890, 1)
-lamp(910, 1, 40, "tin")
+lamp(910, 1, 40, "tin"), rat(900, F[1], 2, 46.0, 110.0)
 moth(1026, -58, 8.0), moth(850, 40, 14.0)
 
 # --- second floor: dinner on the left, a child's room on the right
@@ -98,14 +99,14 @@ lamp(214, 3, 44)
 node("Note", "Node2D", "note", position=(404, F[3] - 22), text="If he comes to your door, please send him up.\\nSame dog, same flat.\\nI'll wait as long as it takes.", signed_by="M., night shift")
 thing("milk", 420, 2)
 note(776, F[3] - 26, "Key is under the pot. Please water the plants.\\nBack on Thursday.")
-thing("plant", 940, F[3]), thing("crown", 942, F[5] + 38)
+thing("plant", 900, F[3]), thing("crown", 950, F[5] + 38)
 thing("pots", 800, 3), thing("pots", 1010, 3, flip=True)
-for x, y, way in ((902, -310, -1), (930, -350, 1), (900, -392, -1), (918, -428, 1)):
-    node("Leaf", "AnimatableBody2D", "stairs_leaf", position=(x, y), way=way)
+for x, y, way in ((912, -308, -1), (912, -341, 1), (914, -374, -1), (916, -407, 1), (960, -434, -1)):
+    node("Leaf", "StaticBody2D", "stairs_leaf", position=(x, y), way=way)
 moth(980, -330, 16.0), moth(850, -400, 16.0), moth(1000, -560, 16.0)
 
 # --- fourth floor: a bathroom, the top landing, and a room that is half outside
-thing("tub", 246, 4), thing("basin", 158, 4), thing("toilet", 104, 4), thing("hatch", 62, 4)
+thing("tub", 246, 4), thing("basin", 158, 4), thing("toilet", 104, 4), thing("hatch", 66, 4)
 thing("bowl", 442, 4)
 door("Flat", 400, F[4], "radio_flat", "Stairs", "{up}  FOLLOW THE MUSIC", reach=(24, 26))
 put("wardrobe", 800, 4), put("radiator", 1006, 4)

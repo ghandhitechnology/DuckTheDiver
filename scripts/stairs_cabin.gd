@@ -1,7 +1,9 @@
 class_name StairsCabin
-extends AnimatableBody2D
+extends StaticBody2D
 ## The lift. It stopped between two floors thirty years ago and hangs there by one cable. It takes a
 ## duckling's weight, but it lets you know: it drops a hand's width, groans and swings.
+##
+## It is a static body on purpose: a jump off a moving one would be weaker or stronger every time.
 ##
 ## Its position is the middle of its roof when nobody stands on it.
 
@@ -30,8 +32,6 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	sync_to_physics = false
-	collision_layer = 1
 	collision_mask = 0
 	z_index = -4
 	add_to_group("airy")
