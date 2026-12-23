@@ -12,6 +12,8 @@ extends Node2D
 ##   swoosh(...)                 a trail that follows a beak, a claw or a tail while it moves
 ##   blade(...)                  a crescent of air thrown by a wing or a tail
 ##   landing(at, size, wet)      something heavy comes down: walls of water, or dust and cracked ground
+##   thud, clink                 the same for a boss you should pity: dull on fur, bright on iron
+##   skid(at, way, power, wet)   something heavy pushes off or slides to a stop
 ##   shock, bend                 push the picture itself outwards from a point, or away from a line
 ##   glow, rays, ring, smoke, dust, embers, ink, chips, sparks, feathers, drops, plume ...
 ##
@@ -283,7 +285,7 @@ func _ready() -> void:
 ## In the dark, every blow lights up what is around it.
 func shine(on: Node2D, seen: Rect2) -> void:
 	for s in _shapes:
-		if s.k in ["plume", "gale", "bubble", "stab", "ink", "foam", "crack"] or s.get("wait", 0.0) > 0.0 or not seen.has_point(s.p):
+		if s.k in ["plume", "gale", "bubble", "stab", "ink", "foam", "crack", "ray"] or s.get("wait", 0.0) > 0.0 or not seen.has_point(s.p):
 			continue
 		var f: float = s.t / s.life
 		var wide: float = maxf(26.0, s.r * 1.7) if s.k != "lance" else maxf(26.0, s.p.distance_to(s.q) * 1.6)
@@ -622,6 +624,11 @@ func foam(at: Vector2, radius: float, seconds := 0.7, color := Color("#dcefe6"))
 	_shape("foam", at, radius, seconds, 2.0, color)
 
 
+## Cracks run out over dry ground and stay for a while.
+func crack(at: Vector2, radius: float, seconds := 3.0) -> void:
+	_shape("crack", at, radius, seconds, 1.0, INK, {"seed": luck.randi() % 1000})
+
+
 ## Something heavy came down here. size 1 is as heavy as a heron. In water it throws up walls that run
 ## to both sides, on dry ground it cracks the ground and raises dust.
 func landing(at: Vector2, size := 1.0, wet := true, color := Color("#bfe9ff")) -> void:
@@ -637,7 +644,7 @@ func landing(at: Vector2, size := 1.0, wet := true, color := Color("#bfe9ff")) -
 		spray(at, Vector2(180, -210) * size, int(12 * size))
 	else:
 		smoke(at, int(12 * size), 80.0 * size, Color("#a89c86"), 34.0)
-		_shape("crack", at, 80.0 * size, 2.6, 1.0, INK, {"seed": luck.randi() % 1000})
+		crack(at, 80.0 * size, 2.6)
 	dust(at, int(14 * size))
 
 

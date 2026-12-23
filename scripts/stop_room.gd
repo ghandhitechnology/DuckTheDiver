@@ -90,6 +90,8 @@ func _patter_on_cloth(dt: float) -> void:
 
 func _weather(dt: float) -> void:
 	super(dt)
+	if stage:  # He holds his breath, and so does the street.
+		music.volume_db -= 40.0 * stage.hush
 	_clear = move_toward(_clear, 1.0 if boss is GoodBoy and boss.hears() else 0.0, dt * 0.25)
 	if not OWN_RAIN:
 		return

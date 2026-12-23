@@ -156,3 +156,87 @@ func test_stage_finishing_move_cuts_the_screen() -> void:
 	t.check("the finishing move cuts the picture five times", most == 5, most)
 	t.check("and there is a blink of nothing but shapes", flat > 2 and flat < 40, flat)
 	t.check("then the picture is whole again", t.game.fx.cuts.is_empty(), t.game.fx.cuts.size())
+
+
+# --------------------------------------------------------------------------- the last stop
+
+func _at_the_stop(x: float) -> Node2D:
+	await t.enter("last_stop", x, 298)
+	t.duck.hp = 5
+	return t.room.boss
+
+
+func test_stage_good_boy_meets_you_first() -> void:
+	t.game._seen.erase("met good_boy")
+	var dog := await _at_the_stop(1440.0)
+	var steps := 0
+	while not dog.awake() and steps < 1500:
+		await t.physics_frame
+		steps += 1
+	t.check("he remembers somebody before he gets up", steps > 450 and steps < 700, steps)
+	t.check("nobody is hurt by it", t.duck.hp == 5, t.duck.hp)
+	await t.wait(2.0)
+	t.check("then the fight begins", dog.state != dog.S.RISE and not t.room.wall_shape.disabled, dog.state)
+	dog = await _at_the_stop(1440.0)
+	steps = 0
+	while not dog.awake() and steps < 1500:
+		await t.physics_frame
+		steps += 1
+	t.check("the second time he gets up at once", steps < 60, steps)
+
+
+func test_stage_good_boy_runs_to_somebody() -> void:
+	var dog := await _at_the_stop(1900.0)
+	dog.wake()
+	dog.hope = true
+	dog.global_position.x = 1500.0
+	dog.attack(dog.S.RUN)
+	var stood := false
+	var gone := false
+	var bright := 0.0
+	for i in 700:
+		await t.physics_frame
+		t.duck.hp = 5
+		if is_instance_valid(dog._bus):
+			stood = stood or dog._bus._she > 0.9
+			bright = maxf(bright, t.room.stage.gloom)
+			gone = gone or (dog.state == dog.S.RUN and dog.phase == 2 and dog._bus._she <= 0.0)
+		if dog.state == dog.S.WALK:
+			break
+	t.check("somebody stands in the door of the lit bus", stood)
+	t.check("nobody does when he gets there", gone)
+	t.check("around it the street is dark", bright > 0.5, bright)
+
+
+func test_stage_good_boy_remembers_three_times() -> void:
+	for n in 3:
+		var dog := await _at_the_stop(1500.0)
+		dog.wake()
+		dog.body.stage = n
+		dog.hp = dog.MAX_HP - dog.STAGE * n
+		dog.hope = n > 0
+		dog._go(dog.S.DOWN)
+		t.game._impact_wait = 0.0
+		dog._break()
+		var most := 0.0
+		for i in 60:
+			await t.process_frame
+			most = maxf(most, t.room.stage.memory)
+		t.check("memory %d fills the picture" % (n + 1), most > 0.95, most)
+		t.check("and nothing may flash into it", not t.game.fx.may_flash())
+		await t.wait(4.0)
+		t.check("then it is gone", t.room.stage.memory == 0.0, t.room.stage.memory)
+
+
+func test_stage_good_boy_dark_goes_away() -> void:
+	var dog := await _at_the_stop(1500.0)
+	dog.wake()
+	dog.hope = true
+	await t.wait(4.0)
+	var m: ShaderMaterial = t.room.post.material
+	t.check("the storm is dark", m.get_shader_parameter("darkness") > 0.5, m.get_shader_parameter("darkness"))
+	t.duck.hp = 1
+	t.duck.invuln = 0.0
+	t.duck.receive({"dir": Vector2.LEFT, "damage": 1, "force": 1.0, "strain": 0.3, "at": t.duck.center()})
+	await t.wait(4.0)
+	t.check("dying brings the evening back", m.get_shader_parameter("darkness") == 0.0, m.get_shader_parameter("darkness"))

@@ -184,6 +184,18 @@ func shine(on: Node2D, _seen: Rect2) -> void:
 		Dark.glow(on, at + Vector2(0, 10), 60.0, Color("#ffe0b0"), 0.3 * _held)
 	if state == S.DOWN and not _finish_used:
 		Dark.glow(on, weak_point(), 44.0, GOLD, 0.5)
+	# Whatever can hurt you is never lost in the dark.
+	for r in _rings:
+		if not r.done:
+			Dark.glow(on, Vector2(r.x, r.y - (20.0 if r.low else 64.0)), 46.0, Color("#f4ecd8"), 1.15)
+	for w in _waves:
+		if not w.done:
+			for i in 7:
+				Dark.glow(on, body.belly() + Vector2.from_angle(PI + PI * i / 6.0) * w.r, 34.0 + w.r * 0.16, CALM, 0.95)
+	for s in _rubble:
+		Dark.glow(on, s.p, 26.0, Color("#f4ecd8"), 0.9)
+	if is_instance_valid(_tyre) and _tyre.mode == StopTyre.M.THROWN:
+		Dark.glow(on, _tyre.global_position, 40.0, Color("#f4ecd8"), 1.0)
 
 
 ## The rain has stopped and he can hear the radio.
@@ -478,6 +490,7 @@ func _tell() -> void:
 		return
 	_told = true
 	body.glint(Color("#fff6c8") if not hope else Color("#ffe28a"))
+	Game.fx.warn(body.eye(), Color("#ffe27a"))
 	Game.sfx("tell", -5.0, 0.02, 0.9)
 
 
@@ -1372,7 +1385,7 @@ func _tottering(dt: float) -> void:
 			if stage:
 				stage.gust(global_position.x + side * 60.0, side, 0.8)
 		if not _wet():
-			Game.fx._shape("crack", global_position, 110.0, 5.0, 1.0, Fx.INK, {"seed": 7})
+			Game.fx.crack(global_position, 110.0, 5.0)
 		Game.burst(global_position, 130.0, 1.3, Vector2.UP)
 		var duck := Game.player
 		var d := duck.global_position - global_position
@@ -1534,7 +1547,6 @@ func tug_end(gave_way: bool) -> void:
 	Game.fx.ring(body.buckle(), 60.0)
 	Game.fx.feathers(body.buckle(), Vector2(way * 20, -34), 14, FUR)
 	Game.fx.spray(c.position, Vector2(way * 40.0, -60.0), 8)
-	Music.hush(4.0, -10.0)
 	Game.player.velocity += Vector2(way * 90.0, -120.0)
 	_next_sound = 0.0
 	_go(S.BARE)
@@ -1773,7 +1785,7 @@ func _draw_mirror() -> void:
 		var v := 82.0 - y * 1.46
 		var c := Color("#a8323c")  # From her umbrella down to her boots. The world is upside down in there.
 		if v > 27.0:  # Pale, as he remembers her everywhere.
-			c = Color("#a9b8dd") if v < 68.0 else Color("#8795bf")
+			c = Color("#8d9ac6") if v < 68.0 else Color("#717dab")
 		var to := Rect2(x - 24.0, top + y, 48, 1) if away else Rect2(x + 24.0, top + y, -48, 1)
 		_mirror.draw_texture_rect_region(GIRL, to, Rect2(int(G.COVER) * 48, v, 48, 1), Color(c, a * (1.0 - y * 0.004)))
 

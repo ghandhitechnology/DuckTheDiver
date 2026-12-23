@@ -566,7 +566,7 @@ func shine(on: Node2D, _seen: Rect2) -> void:
 	var duck: Duckling = room.duck
 	if duck.hp > 0:
 		Dark.glow(on, duck.center(), 92.0, look.own_light, 0.62)
-		Dark.glow(on, duck.center(), 34.0, look.own_light, 0.5)
+		Dark.glow(on, duck.center(), 34.0, look.own_light, 0.28)
 	if duck.umbrella.tension > 0:
 		Dark.glow(on, duck.canopy_center(), 50.0, Color("#ffd070"), 0.2 * duck.umbrella.tension)
 	if is_instance_valid(boss) and boss.visible:
