@@ -53,6 +53,9 @@ func _ready() -> void:
 		dog.name = "GoodBoyAsleep"
 		dog.flip = true  # His head is by the boots.
 		add_child(dog)
+		var ball := get_parent().get_node_or_null("Ball") as Node2D
+		if ball:  # He went and got it.
+			ball.position.x = position.x - 44.0
 
 
 ## Has he come back?

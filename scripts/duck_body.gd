@@ -217,6 +217,9 @@ func _pose() -> Array[Vector2]:
 	if absf(_wobble) > 0.01:
 		for i in 4:
 			out[i] = out[i].rotated(_wobble)
+	if duck.boating:  # Long legs fold away under it.
+		for i in 4:
+			out[i].y += 3.4 * stage
 	out[HEAD_AT].y += _duck_down
 	out[CHEST_AT].y += _duck_down * 0.3
 	for i in 4:
@@ -408,7 +411,7 @@ func _draw() -> void:
 	var head := _to_facing(_p[HEAD_AT]).round()
 	var tail := _to_facing(_p[TAIL_AT])
 	draw_set_transform(_middle() - _middle().rotated(_roll), _roll)
-	if not duck.state in [Duckling.S.REST, Duckling.S.DEAD]:
+	if not duck.state in [Duckling.S.REST, Duckling.S.DEAD] and not (duck.boating and stage > 0.3):
 		_leg(0, rump, chest)
 		_leg(1, rump, chest)
 	shape(self, rump, chest, head, tail, SHADE, stage)

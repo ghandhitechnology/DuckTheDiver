@@ -1745,7 +1745,7 @@ func learn_long_thrust() -> void:
 
 func learn_tug() -> void:
 	knows_tug = true
-	learned.emit("TUG", "HOOK THE HANDLE ON SOMETHING WITH {up}, THEN WALK AWAY FROM IT")
+	learned.emit("TUG", "HOOK THE HANDLE ON SOMETHING WITH {up}, THEN PULL AWAY FROM IT. SHORT JERKS PULL HARDER")
 
 
 # --------------------------------------------------------------------------- looks

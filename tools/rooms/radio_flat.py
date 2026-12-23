@@ -43,8 +43,8 @@ for i, (x, y, a) in enumerate(((318, 176, 0.0), (360, 148, 0.05), (404, 180, 0.0
 flat("stand", 489)
 flat("desk", 551)
 nest(549, G)
-note(440, G, "Me, him and Dad. The umbrella was big enough.", picture="flat_drawing_rain")
-note(530, G - 44, "The ducks came back! I counted them twice.", picture="flat_drawing_pond")
+note(440, G, "Me, him and Dad. All dry.", picture="flat_drawing_rain")
+note(530, G - 44, "The ducks came back! All of them.", picture="flat_drawing_pond")
 drape(496, G - 164, 26, 92, "rose", 0.2)
 
 # --- the kitchen: his bowl is still full

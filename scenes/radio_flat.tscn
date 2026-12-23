@@ -144,14 +144,14 @@ lamp_on = false
 [node name="Note" type="Node2D" parent="."]
 script = ExtResource("note")
 position = Vector2(440, 300)
-text = "Me, him and Dad. The umbrella was big enough."
+text = "Me, him and Dad. All dry."
 signed_by = ""
 picture = ExtResource("flat_drawing_rain")
 
 [node name="Note2" type="Node2D" parent="."]
 script = ExtResource("note")
 position = Vector2(530, 256)
-text = "The ducks came back! I counted them twice."
+text = "The ducks came back! All of them."
 signed_by = ""
 picture = ExtResource("flat_drawing_pond")
 

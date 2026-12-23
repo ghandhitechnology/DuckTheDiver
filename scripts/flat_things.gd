@@ -35,6 +35,7 @@ func _ready() -> void:
 	z_index = -5
 	rotation = tilt if kind != "drawing" else 0.0
 	if Engine.is_editor_hint():
+		set_process(false)
 		return
 	set_process(kind in ["drawing", "bowls"])
 	if kind == "drawing":
