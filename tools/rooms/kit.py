@@ -168,6 +168,14 @@ def bat(x, y, length=96.0, color="teal"):
     node("CurtainBat", "CharacterBody2D", "curtain_bat", position=(x, y), length=float(length), color=color)
 
 
+def wasp(x, y, roam=44.0, sight=105.0): node("Wasp", "CharacterBody2D", "wasp", position=(x, y), roam=roam, sight=sight)
+
+
+def spitfish(x, y, sight=190.0):
+    """Lives in water. x and y are where its pond's surface is."""
+    node("Spitfish", "CharacterBody2D", "spitfish", position=(x, y), sight=sight)
+
+
 def pigeon(x, y, roam=120.0): node("Pigeon", "CharacterBody2D", "pigeon", position=(x, y), roam=roam)
 
 
@@ -182,6 +190,12 @@ def door(name, x, y, to, leads_to, text, **props):
     """to is the file name of the other room, or "" for a door that never opens. text says what Up does."""
     assert (".", name) not in _count, "A door needs a name of its own: " + name
     node(name, "Node2D", "door", position=(x, y), scene="res://scenes/%s.tscn" % to if to else "", leads_to=leads_to, text=text, **props)
+
+
+def edge(name, x, y, to, leads_to, way):
+    """The side of a room. Walk past x and you are in the next one. way: -1 on the left, 1 on the right.
+    y is the ground there. Put it about 10 inside the room's wall."""
+    door(name, x, y, to, leads_to, "", edge=way)
 
 
 def note(x, y, text, signed="", picture=None):
@@ -207,6 +221,52 @@ def shutter(x, y, w, h, flag, look="metal"):
 def song(x, y, howl_from=(1900, 380), radio_db=2.0, howl_db=1.0):
     """The radio's waltz and the dog's howl. x and y are where the radio is, even if that is outside this room."""
     node("Song", "Node2D", "song", position=(x, y), howl_from=howl_from, radio_db=radio_db, howl_db=howl_db)
+
+
+# --------------------------------------------------------------------------- the swamp
+
+def mud(name, x, y, w, h=200, look="mud", **props):
+    """Ground with grass-coloured edges. The swamp's ground is where you put it, there is no street."""
+    return solid(name, x, y, w, h, look, **props)
+
+
+def walls(x0, x1, top=-1500, bottom=600):
+    """Invisible ends of a room. Edges go about 10 inside them."""
+    solid("LeftEnd", x0 - 80, top, 80, bottom - top, "concrete", visible=False)
+    solid("RightEnd", x1, top, 80, bottom - top, "concrete", visible=False)
+
+
+def water(x, y, w, depth=70.0): node("Water", "Node2D", "water", position=(x, y), width=float(w), depth=float(depth))
+
+
+def deep(x, y, w, h, **props):
+    """Water to float on. See scripts/sewer.gd for toxic, flow and colours."""
+    return node("Deep", "Node2D", "sewer", position=(x, y), size=(w, h), deep=True, **props)
+
+
+def reeds(x, w, tall=15.0, y=G, thick=0.2, front=False, seed=None):
+    """Grass and reeds of the swamp. front=True draws them before the duck."""
+    node("Reeds", "Node2D", "grass", position=(x, y), width=float(w), tall=float(tall), per_pixel=thick, random_seed=seed or int(x) % 89 + 1, z_index=12 if front else 2)
+
+
+def prop(kind, x, y): node(kind.title(), "Node2D", "prop", position=(x, y), kind=kind)
+def beetle(x, y, roam=30.0): node("Beetle", "Node2D", "critter", position=(x, y), kind="beetle", roam=roam)
+
+
+def updraft(x, top, bottom, w=82):
+    """Warm air from a vent on the ground at `bottom`."""
+    prop("vent", x - 15, bottom)
+    node("Updraft", "Node2D", "wind_zone", position=(x - w // 2, top), size=(w, bottom - top), wind=(0, -285))
+
+
+def shelter(x, y, w, h):
+    """A dry place for when the siren sounds. x and y are its top left corner. Draw a roof over it."""
+    node("Shelter", "Node2D", "shelter", position=(x, y), size=(w, h))
+
+
+def hot(x, y, radius=150.0, power=1.0):
+    """Something that still gives off radiation. The counter clicks near it."""
+    node("HotSpot", "Node2D", "hot_spot", position=(x, y), radius=float(radius), power=power)
 
 
 # --------------------------------------------------------------------------- the end

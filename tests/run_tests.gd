@@ -582,12 +582,12 @@ func test_street_road_opens_after_the_heron() -> void:
 	press_event("aim_up")
 	for i in 900:
 		await process_frame
-		if current_scene and current_scene.name == "TestRoom":
+		if current_scene and current_scene.name == "HeronWater":
 			break
 	room = current_scene
 	duck = room.duck
 	await wait(0.4)
-	check("and the way back works, with the heron gone", absf(duck.global_position.x - 1562.0) < 12.0 and room.heron == null, duck.global_position)
+	check("and the way back works, with the heron gone", absf(duck.global_position.x - 1604.0) < 12.0 and room.heron == null, duck.global_position)
 
 
 func test_glide_carries_you_far() -> void:
@@ -854,13 +854,13 @@ func test_pipe_drain_leads_there_and_back() -> void:
 	press_event("aim_up")
 	for i in 900:
 		await process_frame
-		if current_scene and current_scene.name == "TestRoom":
+		if current_scene and current_scene.name == "Reeds":
 			break
-	check("and you can climb back out", current_scene.name == "TestRoom", current_scene.name)
+	check("and you can climb back out", current_scene.name == "Reeds", current_scene.name)
 	room = current_scene
 	duck = room.duck
 	await wait(0.4)
-	check("coming out at the drain", absf(duck.global_position.x - 460.0) < 8.0, duck.global_position)
+	check("coming out at the drain", absf(duck.global_position.x - room.get_node("Drain").global_position.x) < 30.0, duck.global_position)
 
 
 func test_pipe_poison_eats_food_then_eggs() -> void:

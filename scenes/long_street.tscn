@@ -126,7 +126,7 @@ kind = "town_sign"
 [node name="Mud" type="Node2D" parent="."]
 script = ExtResource("door")
 position = Vector2(-384, 300)
-scene = "res://scenes/test_room.tscn"
+scene = "res://scenes/heron_water.tscn"
 leads_to = "Road"
 text = "{up}  BACK TO THE MUD"
 arrive = Vector2(8, -2)

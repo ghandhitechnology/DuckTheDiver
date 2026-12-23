@@ -99,7 +99,7 @@ note = 0
 [node name="Mud" type="Node2D" parent="."]
 script = ExtResource("door")
 position = Vector2(246, 300)
-scene = "res://scenes/test_room.tscn"
+scene = "res://scenes/reeds.tscn"
 leads_to = "Drain"
 text = "{up}  CLIMB OUT"
 arrive = Vector2(-6, -392)

@@ -11,7 +11,7 @@ note(-186, G-46, "PASS. One man. One hour.\\nReason for entry: dog.\\n\\nIN 02:1
 grass(-420, 210, 14.0); grass(-70, 130, 13.0); leaves(-400, 330, 40)
 put("street_lamp", -300)
 put("barrier",96); put("town_sign",212)
-door("Mud", -384, G, "test_room", "Road", "{up}  BACK TO THE MUD", arrive=(8, -2))
+door("Mud", -384, G, "heron_water", "Road", "{up}  BACK TO THE MUD", arrive=(8, -2))
 put("car_tree",372); put("car",360)
 rat(330,G,0,60.0)
 hint(300,176,"{open}  BLOWS THE CAP OFF",95.0)

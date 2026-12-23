@@ -3,7 +3,9 @@ extends Node
 
 const SOUND_DIR := "res://audio/"
 const SAVE := "user://last_migration.json"
-const FIRST_ROOM := "res://scenes/test_room.tscn"
+const FIRST_ROOM := "res://scenes/warm_place.tscn"
+## The swamp was one room once. Games saved there go on in the rooms that took its place.
+const OLD_SWAMP := "res://scenes/test_room.tscn"
 
 var player: Duckling
 var fx: Fx
@@ -331,6 +333,11 @@ func continue_game() -> void:
 	for key: String in ["hp", "food"]:  # JSON only knows fractions.
 		_carry[key] = int(_carry[key])
 	_wake_at = Vector2(d.x, d.y)
+	if d.scene == OLD_SWAMP:
+		done["hatched"] = true
+		_wake_at = Vector2.INF
+		_arriving = "Road" if done.has("heron") else "Nest"
+		d.scene = "res://scenes/%s.tscn" % ("heron_water" if done.has("heron") else "warm_place")
 	get_tree().change_scene_to_file(d.scene)
 
 

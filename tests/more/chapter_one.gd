@@ -19,7 +19,7 @@ func test_chapter_one_from_the_swamp_to_the_first_growth() -> void:
 	t.game.done["heron"] = true
 	t.room.queue_free()
 	await t.process_frame
-	t.change_scene_to_file("res://scenes/test_room.tscn")
+	t.change_scene_to_file("res://scenes/heron_water.tscn")
 	await t.wait(0.3)
 	t.room = t.current_scene
 	t.duck = t.room.duck

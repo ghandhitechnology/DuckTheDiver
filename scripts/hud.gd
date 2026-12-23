@@ -69,6 +69,8 @@ static func label(on: CanvasItem, at: Vector2, text: String, color: Color, font:
 	for i in lines.size():
 		var w := f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var p := Vector2(roundf(at.x - w / 2.0), roundf(at.y + i * (size + 3)))
+		if p.x < 640.0 and p.x + w > 0.0:  # Near the side of the screen it moves in, so all of it can be read.
+			p.x = roundf(clampf(p.x, 4.0, maxf(4.0, 636.0 - w)))
 		for o: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:
 			on.draw_string(f, p + o, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.03, 0.09, 0.12, color.a * 0.85))
 		on.draw_string(f, p, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

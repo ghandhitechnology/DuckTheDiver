@@ -30,19 +30,19 @@ func test_menus_from_title_to_game_and_back() -> void:
 		t.check("the title opens", false)
 		return
 	await _press("jump")
-	t.check("a new game starts in the swamp", await _until("test_room") and t.game.saving)
+	t.check("a new game starts in the swamp", await _until("warm_place") and t.game.saving)
 	await _press("pause")
 	t.check("pause stops the game", t.paused)
 	await _press("pause")
 	t.check("and again goes on", not t.paused)
 	t.duck.food = 9
-	t.duck.respawn_at = Vector2(200, 280)
+	t.duck.respawn_at = Vector2(200, 299)
 	await _press("pause")
 	await _press("aim_up")
 	await _press("jump")
 	t.check("leaving brings you back to the title", await _until("title") and not t.game.saving and not t.paused)
 	await _press("jump")
-	t.check("and you can go on where you were", await _until("test_room") and t.duck.food >= 9 and absf(t.duck.global_position.x - 200.0) < 6.0, [t.duck.global_position, t.duck.food])
+	t.check("and you can go on where you were", await _until("warm_place") and t.duck.food >= 9 and absf(t.duck.global_position.x - 200.0) < 6.0, [t.duck.global_position, t.duck.food])
 	t.game.saving = false
 	DirAccess.remove_absolute(saved)
 
