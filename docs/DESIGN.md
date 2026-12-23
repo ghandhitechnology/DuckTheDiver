@@ -160,10 +160,10 @@ One full combo beats a mob. The food it drops flies to you, and all mobs return 
 
 **Bosses bring the weather.** Every boss should have:
 
-- An entrance with its name across the screen.
+- A stage of its own (`scripts/stage_boss.gd`): the light goes, its shadow stands up in front of the sun, and its name opens across the screen.
 - Shockwaves that bend the picture, water thrown up by heavy landings, and afterimages on fast moves.
 - A calm first half and a storm in the second: dark sky, rain, and eyes that leave a line of light.
-- Pale blue effects while calm and red ones when furious. The duck's own are always cream and gold.
+- Pale blue effects while calm and amber ones when furious. The duck's own are always cream and gold, and a true red belongs to the umbrella.
 - One impact frame for the biggest hits only, never more than about one a second.
 - An ending where the storm breaks and the light comes back.
 

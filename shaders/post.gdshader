@@ -12,6 +12,14 @@ uniform vec4 wave_a = vec4(0.0);
 uniform vec4 wave_b = vec4(0.0);
 uniform vec4 wave_c = vec4(0.0);
 uniform vec4 wave_d = vec4(0.0);
+// Cuts through the whole picture: a point, an angle, and how far the halves have slid apart.
+uniform int cut_count = 0;
+uniform vec4 cuts[5];
+uniform float cut_long[5];
+// Air pushed away from a line, and a disc of negative colours (x, y and radius).
+uniform vec4 bend_line = vec4(0.0);
+uniform float bend_power = 0.0;
+uniform vec3 negative = vec3(0.0);
 
 // Darkness: the light map, and how much light there is where nothing shines.
 uniform sampler2D light_map : repeat_disable, filter_linear;
@@ -38,14 +46,43 @@ vec2 push(vec2 at, vec4 wave) {
 	return d / max(l, 1.0) * ring * wave.w * smoothstep(8.0, 60.0, wave.z);
 }
 
+vec2 part(vec2 at, vec4 line, float power) {
+	vec2 along = line.zw - line.xy;
+	float f = clamp(dot(at - line.xy, along) / max(dot(along, along), 1.0), 0.0, 1.0);
+	vec2 d = at - (line.xy + along * f);
+	float l = length(d);
+	return d / max(l, 1.0) * power * (1.0 - smoothstep(0.0, 34.0, l)) * smoothstep(0.0, 5.0, l) * f;
+}
+
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
 	vec2 at = SCREEN_UV / px;
+	float seam = 0.0;  // 1 on the bright edge of a cut, below 0 in the gap.
+	vec2 slid = vec2(0.0);
+	for (int i = 0; i < cut_count; i++) {
+		vec2 way = vec2(cos(cuts[i].z), sin(cuts[i].z));
+		vec2 off = at - slid - cuts[i].xy;
+		float side = dot(off, vec2(-way.y, way.x));
+		if (abs(dot(off, way)) < cut_long[i] * 760.0) {
+			float gap = abs(cuts[i].w) * 0.16;
+			if (abs(side) < gap) {
+				seam = min(seam, -1.0);
+			} else if (abs(side) < gap + 1.1) {
+				seam = seam < 0.0 ? seam : 1.0;
+			}
+		}
+		slid += way * sign(side) * cuts[i].w;
+	}
+	at -= round(slid);
 	vec2 bend = push(at, wave_a) + push(at, wave_b) + push(at, wave_c) + push(at, wave_d);
+	if (bend_power > 0.0) {
+		bend += part(at, bend_line, bend_power);
+	}
 	// Whole pixels only, so the art never blurs.
-	vec2 uv = SCREEN_UV - round(bend) * px;
+	vec2 uv = (at - round(bend)) * px;
+	uv = 1.0 - abs(1.0 - abs(uv));  // Slices that slide in from outside show a mirror image, not a smear.
 	vec3 c = textureLod(screen_texture, uv, 0.0).rgb;
-	float fringe = min(2.0, floor(length(bend) * 0.34));
+	float fringe = min(1.0, floor(length(bend) * 0.24));
 	if (fringe > 0.0) {
 		c.r = textureLod(screen_texture, uv - vec2(px.x * fringe, 0.0), 0.0).r;
 		c.b = textureLod(screen_texture, uv + vec2(px.x * fringe, 0.0), 0.0).b;
@@ -85,6 +122,15 @@ void fragment() {
 	if (sick > 0.0) {
 		float ooze = texture(noise, SCREEN_UV * vec2(1.4, 0.9) + vec2(TIME * 0.05, TIME * 0.09)).r;
 		c = mix(c, vec3(0.32, 0.5, 0.1) * (0.35 + l), sick * smoothstep(0.32, 0.72, length(v) + (ooze - 0.5) * 0.3) * 0.75);
+	}
+	if (seam != 0.0) {
+		c = seam > 0.0 ? vec3(1.0, 0.97, 0.88) : vec3(0.03, 0.04, 0.08);
+	}
+	if (negative.z > 0.0) {
+		float r = length(SCREEN_UV / px - negative.xy);
+		if (r < negative.z) {
+			c = r > negative.z - 2.0 ? vec3(1.0, 0.97, 0.88) : (vec3(1.0) - c) * vec3(0.92, 0.94, 1.0);
+		}
 	}
 	if (impact > 0.0) {
 		c = mix(c, mix(vec3(0.05, 0.05, 0.1), vec3(1.0, 0.93, 0.8), step(0.52, l)), impact);

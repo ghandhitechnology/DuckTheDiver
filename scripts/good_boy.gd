@@ -7,6 +7,9 @@ extends Node2D
 ## You never fight him. You fight the collar. Hits on his body only cost him his balance. When it
 ## runs out his legs give way, and for a few seconds the buckle is in reach. It breaks in three
 ## stages. He also knows your umbrella: it was hers. How he looks and moves is in stop_dog_body.gd.
+##
+## Nothing here should feel like a victory. Hits on him are dull, only the iron rings. When the collar
+## breaks, the fight stands still and he remembers her. The light around him is a BossStage.
 
 signal beaten
 signal woke
@@ -31,6 +34,11 @@ const CALM := Color("#bfe9ff")
 const LAMP := Color("#ffd061")
 const GOLD := Color("#ffdf8a")
 const FUR := Color("#d9a24e")
+## The girl as a shape. The frames are listed in tools/make_stage_art.py.
+const GIRL := preload("res://art/stage_girl.png")
+enum G { PAT, STAY, WALK, WALK_2, WALK_3, WALK_4, BUCKLE, WAVE, COVER, FRONT }
+const SMALL := 0.27  ## How big he was then.
+const ONCE := [Color("#7f90a6"), Color("#707c96"), Color("#a38d74")]  ## The colour of each memory.
 const ATTACKS := [S.BOUND, S.FETCH, S.SHAKE, S.DIG, S.HOWL, S.RUN]
 ## What each attack costs him. He is very old.
 const EFFORT := {S.BOUND: 6.0, S.FETCH: 2.0, S.SHAKE: 4.0, S.DIG: 4.0, S.HOWL: 3.0, S.RUN: 8.0}
@@ -83,13 +91,34 @@ var _owed := false  ## The duck has learned something and hasn't been told.
 var _rings: Array[Dictionary] = []
 var _waves: Array[Dictionary] = []
 var _rubble: Array[Dictionary] = []
+var stage: BossStage  ## The room fills this in.
+var _meeting := -1.0  ## Seconds since you met for the first time.
+var _grown := 1.0  ## Size of his shadow. It starts with the dog he was.
+var _past := Node2D.new()  ## The dog he was, wherever he is remembered ...
+var _then := StopDogBody.new()  ## ... sitting nicely, with a collar that fits.
+var _tall := Node2D.new()  ## His shadow.
+var _mirror := Node2D.new()  ## What the puddle shows.
+var _dust: Fx.Swoosh
+var _held := 0.0  ## How bright it is under her umbrella.
 var _over := Node2D.new()  ## Everything he throws at you, and light.
 var _glow: Texture2D = preload("res://art/glow.png")
 
 
 func _ready() -> void:
-	for g in ["boss", "hittable", "touchy", "airy", "usable"]:
+	for g in ["boss", "hittable", "touchy", "airy", "usable", "lights"]:
 		add_to_group(g)
+	for n: Node2D in [_past, _tall]:
+		n.use_parent_material = true
+	_past.draw.connect(func(): _then.draw_on(_past))
+	_tall.draw.connect(func(): body.draw_on(_tall))
+	_then.visible = false
+	add_child(_then)
+	_then.set_process(false)
+	_then.settle("sit")
+	_mirror.z_as_relative = false
+	_mirror.z_index = 20
+	_mirror.draw.connect(_draw_mirror)
+	add_child(_mirror)
 	add_child(body)
 	add_child(_over)
 	_over.z_index = 8
@@ -104,6 +133,11 @@ func _ready() -> void:
 		state = S.WALK
 	get_tree().call_group("stop_tyre", "come_home")
 	get_tree().call_group("stop_bus", "go_dark")
+
+
+func _exit_tree() -> void:
+	_past.queue_free()  # They may be anywhere: on the side of a bus or in a memory.
+	_tall.queue_free()
 
 
 # --------------------------------------------------------------------------- what the room asks
@@ -121,6 +155,47 @@ func storm() -> float:
 	if state >= S.HEAR:
 		return 0.0
 	return (1.0 - smoothstep(0.3, 1.0, _cover)) if hope else 0.0
+
+
+func stage_look() -> Dictionary:
+	return {"sky": null, "gloom": 0.5, "gloom_storm": 0.94, "ambient": Color(0.55, 0.62, 0.86), "ambient_storm": Color(0.36, 0.4, 0.56),
+		"halo": 0.2, "own_light": Color("#c9d8ee"), "clouds": ["#1b2145", "#2b3158"], "shadow_z": -3, "grade": 0.3,
+		"loose": [], "loose_storm": [], "loose_won": ["gold", "seed", "seed", "seed"], "floor": global_position.y}
+
+
+## Where rain hits him, or the roof of a bus behind him.
+func rain_top(x: float) -> float:
+	var y := INF
+	for b: StopBus in get_tree().get_nodes_in_group("stop_bus"):
+		if absf(x - b.global_position.x) < 100.0:
+			y = b.global_position.y - StopBus.TOP
+	var hip := body.hip()
+	var chest := body.chest()
+	if x > minf(hip.x, chest.x) - 16.0 and x < maxf(hip.x, chest.x) + 16.0 and Game.fx.luck.randf() < 0.7:
+		y = lerpf(hip.y, chest.y, clampf((x - hip.x) / (chest.x - hip.x), 0.0, 1.0)) - 20.0
+	return y
+
+
+## Warm light gathers under her umbrella while you hold it over him.
+func shine(on: Node2D, _seen: Rect2) -> void:
+	if _held > 0.0 and Game.player:
+		var at := Game.player.canopy_center() + Vector2(0, 16)
+		Dark.glow(on, at, 70.0 + 130.0 * _held, Color("#ffb488"), 0.62 * _held)
+		Dark.glow(on, at + Vector2(0, 10), 60.0, Color("#ffe0b0"), 0.3 * _held)
+	if state == S.DOWN and not _finish_used:
+		Dark.glow(on, weak_point(), 44.0, GOLD, 0.5)
+	# Whatever can hurt you is never lost in the dark.
+	for r in _rings:
+		if not r.done:
+			Dark.glow(on, Vector2(r.x, r.y - (20.0 if r.low else 64.0)), 46.0, Color("#f4ecd8"), 1.15)
+	for w in _waves:
+		if not w.done:
+			for i in 7:
+				Dark.glow(on, body.belly() + Vector2.from_angle(PI + PI * i / 6.0) * w.r, 34.0 + w.r * 0.16, CALM, 0.95)
+	for s in _rubble:
+		Dark.glow(on, s.p, 26.0, Color("#f4ecd8"), 0.9)
+	if is_instance_valid(_tyre) and _tyre.mode == StopTyre.M.THROWN:
+		Dark.glow(on, _tyre.global_position, 40.0, Color("#f4ecd8"), 1.0)
 
 
 ## The rain has stopped and he can hear the radio.
@@ -264,10 +339,7 @@ func take_hit(hit: Dictionary) -> void:
 	body.flash(0.4 if hard > 9.0 else 0.26)
 	body.jolt(Vector2(hit.dir.x * 46.0, hit.dir.y * 30.0) * hit.power)
 	Game.sfx("hit_big" if hard > 9.0 else "hit", -5.0 if hard > 9.0 else -7.0, 0.05, 0.8 + 0.2 * Game.player.flow)
-	Game.fx.feathers(hit.at, hit.dir * 40.0, int(2 + hard * 0.4), FUR)
-	Game.fx.cut_mark(hit.at, hit.dir, 11.0 + hard * 0.7)
-	if hard > 9.0:
-		Game.fx.shock(hit.at, 60.0 + hard * 3.0, 2.0 + hard * 0.06, 0.28)
+	Game.fx.thud(hit.at, hit.dir, hard / 13.0, FUR)
 	if state in [S.TOTTER, S.DOWN, S.CAUGHT, S.RISE, S.HOPE]:
 		return
 	_rest -= hard * 0.012  # The harder you press him, the sooner he does something.
@@ -282,10 +354,7 @@ func _hit_buckle(hit: Dictionary) -> void:
 	body.jolt(hit.dir * 40.0 * hit.power)
 	Game.sfx("stop_clink", 1.0, 0.05, 0.9 + 0.09 * minf(_pried, 6.0))
 	Game.sfx("hit", -7.0)
-	Game.fx.sparks(weak_point(), Vector2(hit.dir.x * -0.4, -1.0), int(7 + hit.damage), GOLD)
-	Game.fx.cut_mark(weak_point(), hit.dir, 13.0 + hit.damage * 0.8)
-	if hit.damage > 9.0:
-		Game.fx.shock(weak_point(), 90.0, 3.0, 0.3)
+	Game.fx.clink(weak_point(), hit.dir, hit.damage / 13.0)
 	if state == S.DOWN and hp <= _floor_hp():
 		_break()
 
@@ -308,6 +377,8 @@ func _totter() -> void:
 	Game.slow(0.25, 0.5)
 	Game.fx.ring(body.chest(), 44.0)
 	Game.fx.shock(body.chest(), 150.0, 4.0)
+	if stage:
+		stage.hold(5.0)
 
 
 func _thrown_back() -> void:
@@ -319,7 +390,12 @@ func _thrown_back() -> void:
 	Game.fx.shock(body.chest(), 130.0, 4.0, 0.35)
 	Game.fx.rays(body.chest() + Vector2(dir * 20, 10), 8, 52.0, GOLD, 0.25)
 	Game.fx.feathers(body.chest(), Vector2(-dir * 40, -50), 9, FUR)
+	Game.fx.skid(global_position + Vector2(-dir * 40.0, 0), -dir, 0.8, _wet())
 	_lose_balance(34.0)
+
+
+func _wet() -> bool:
+	return storm() > 0.5
 
 
 ## A stage of the collar gives way.
@@ -331,21 +407,19 @@ func _break() -> void:
 	Game.sfx("stop_snap", 3.0, 0.02, 1.1 - 0.1 * body.stage)
 	Game.sfx("dog_yelp", -3.0)
 	Game.sfx("boom", -3.0)
-	Game.hitstop(0.12)
-	Game.slow(0.7, 0.3)
-	Game.impact(0.07)
-	Game.shake(0.55)
-	Game.fx.shock(at, 300.0, 8.0, 0.6)
-	Game.fx.rays(at, 16, 150.0, GOLD, 0.5)
-	Game.fx.ring(at, 70.0)
-	Game.fx.sparks(at, Vector2.UP, 26, GOLD)
-	Game.fx.feathers(body.chest(), Vector2(0, -60), 14, FUR)
+	Game.hitstop(0.16)
+	Game.shake(0.35)
+	Game.fx.sparks(at, Vector2.UP, 18, GOLD)
+	Game.fx.clink(at, Vector2(dir, 0.3), 1.6)
+	Game.fx.feathers(body.chest(), Vector2(0, -60), 10, FUR)
+	Music.hush(2.2, -15.0)
+	Game.sfx("stage_memory_%d" % mini(body.stage, 3), -4.0, 0.0)
+	if stage:  # Nobody has won anything. For a moment he is somewhere else.
+		Game.slow(1.7, 0.22)
+		stage.remember(_draw_memory.bind(body.stage), 1.25, ONCE[mini(body.stage, 3) - 1])
+	else:
+		Game.slow(0.7, 0.3)
 	if hp <= 0.0:  # The last one. Every lamp in the street feels it, and then they are all out.
-		Game.slow(1.3, 0.2)
-		Game.shake(0.3)
-		Game.fx.rays(at, 18, 260.0, Color("#fff0c4"), 0.9)
-		Game.fx.shock(at, 460.0, 10.0, 0.9)
-		Game.fx.feathers(body.chest(), Vector2(0, -110), 22, GOLD)
 		for b: StopBus in get_tree().get_nodes_in_group("stop_bus"):
 			b.flicker(1.0)
 	for i in 2 + body.stage:
@@ -416,6 +490,7 @@ func _tell() -> void:
 		return
 	_told = true
 	body.glint(Color("#fff6c8") if not hope else Color("#ffe28a"))
+	Game.fx.warn(body.eye(), Color("#ffe27a"))
 	Game.sfx("tell", -5.0, 0.02, 0.9)
 
 
@@ -474,6 +549,10 @@ func _physics_process(dt: float) -> void:
 	body.dir = dir
 	body.vx = vx
 	body.light = light()
+	body.ink = stage.memory * 0.92 if stage else 0.0
+	if _dust and not charging and not (state in [S.BOUND, S.RUN] and phase == 1):
+		_dust.stop()
+		_dust = null
 	body.wet = move_toward(body.wet, storm(), dt * 0.25)
 	_lamplight(dt)
 	body.step(dt)
@@ -552,13 +631,49 @@ func _sit(_dt: float) -> void:
 				body.pose("howl")
 				body.jaw = 0.6 if now > g[0] else 0.1
 				body.shut = 1.0
-	if Game.player.hp > 0 and _duck_at().x > arena_left + 16.0 and _duck_at().x < arena_right and absf(d.x) < 150.0 and absf(d.y) < 190.0:
+	if _meeting >= 0.0:
+		_meet(_dt)
+	elif Game.player.hp > 0 and _duck_at().x > arena_left + 16.0 and _duck_at().x < arena_right and absf(d.x) < 150.0 and absf(d.y) < 190.0:
+		if stage and stage.first_time():
+			_meeting = 0.0
+			stage.prepare(3.6)
+			stage.look_at_point(global_position + Vector2(20.0, -128.0), 0.85)
+			_thumps = 0.6
+			Music.hush(5.0, -14.0)
+		else:
+			wake()
+
+
+## The first time you come close, before he gets up. The evening goes out, and in front of the bus he looks
+## at you see what he sees: the dog he was, and somebody beside him. She tells him to stay. Then she goes.
+func _meet(dt: float) -> void:
+	var was := _meeting
+	_meeting += dt
+	var now := func(at: float) -> bool: return was < at and _meeting >= at
+	if now.call(0.5):
+		stage.shadow(0.92, 0.8, Color("#a9b8dd"))
+		Game.sfx("stage_memory_1", -9.0, 0.0)
+	body.turned = 0.0 if _meeting < 1.3 else 1.0
+	body.ears = 0.7 if _meeting < 3.0 else -0.3
+	body.wag = 0.45 if _meeting > 0.4 and _meeting < 2.0 else 0.0
+	body.sad = 0.4 if _meeting < 2.0 else 1.0
+	if now.call(2.0):
+		Game.sfx_at("dog_whine", global_position, -9.0, 0.0, 1.35)
+	if now.call(4.1):
+		stage.shadow(0.0, 0.5)
+	if _meeting > 4.7:
 		wake()
 
 
 func wake() -> void:
 	if state != S.SIT:
 		return
+	if stage:
+		stage.darken(1.4)
+		stage.look_at_point(Vector2.INF)
+		stage.shadow(1.0, 0.3)
+	_grown = SMALL
+	_meeting = -1.0
 	_go(S.RISE)
 	phase = 5  # Standing up for the first time in a long while.
 	Game.sfx("dog_whine", 1.0)
@@ -673,7 +788,9 @@ func _bound(dt: float) -> void:
 			if t > wind:
 				Game.sfx("dog_bark", 0.0)
 				Game.sfx("dash", -3.0, 0.05, 0.7)
-				Game.fx.dust(global_position + Vector2(-dir * 40, 0), 12, Vector2(-dir * 60, -30))
+				Game.fx.skid(global_position + Vector2(-dir * 44, 0), -dir, 1.2, _wet())
+				Game.fx.foam(global_position, 70.0, 0.5, Color("#b9b2a8"))
+				_dust = Game.fx.swoosh(17.0, CALM if not hope else Color("#f0c070"), 0.24)
 				_next()
 		1:
 			charging = t > 0.05
@@ -682,6 +799,8 @@ func _bound(dt: float) -> void:
 			body.sad = 0.0
 			body.jaw = 0.5
 			body.leave_ghost(dt, 0.07)
+			if _dust:
+				_dust.add(body.chest() + Vector2(dir * 8.0, 6.0))
 			vx = dir * minf(BOUND_SPEED, 150.0 + t * 1700.0)
 			if fmod(t, 0.16) < dt:
 				Game.burst(global_position + Vector2(dir * 40, -10), 70.0, 0.8, Vector2(dir, -0.4))
@@ -690,7 +809,10 @@ func _bound(dt: float) -> void:
 			if (past and t > 0.35) or wall or t > 1.7:
 				charging = false
 				Game.sfx("slip", -9.0, 0.1, 0.6)
-				Game.fx.dust(global_position + Vector2(dir * 50, 0), 14, Vector2(dir * 80, -30))
+				Game.fx.skid(global_position + Vector2(dir * 56, 0), dir, 1.4, _wet())
+				Game.fx.bend(body.chest() - Vector2(dir * 150.0, 0), body.chest() + Vector2(dir * 40.0, 0), 5.0, 0.25)
+				if stage:
+					stage.gust(global_position.x + dir * 60.0, dir, 0.9)
 				Game.shake(0.16)
 				if wall:
 					vx *= 0.35
@@ -852,6 +974,9 @@ func _shake_off(dt: float) -> void:
 			if (nth == 0 and t < 0.05) or (hope and nth == 1 and t > 0.5 and t < 0.55):
 				_waves.append({"r": 26.0, "done": false})
 				Game.fx.shock(body.belly(), 190.0, 3.0, 0.5)
+				Game.fx.foam(global_position, 150.0, 0.6, Color("#c4d8e2"))
+				for side: float in [-1.0, 1.0]:
+					Game.fx.spray(body.belly() + Vector2(side * 24.0, -10.0), Vector2(side * 230.0, -150.0), 14, 20.0)
 				Game.burst(body.belly(), 150.0, 0.9)
 			if t > 1.0:
 				_waves.clear()
@@ -906,6 +1031,8 @@ func _throw_rubble() -> void:
 	_rubble.append({"p": from, "v": v.limit_length(520.0), "a": randf() * TAU, "r": randf_range(4.0, 7.0), "t": 1.6, "blown": false})
 	Game.sfx("stop_dig", -4.0, 0.12)
 	Game.fx.dust(from + Vector2(-dir * 10, 8), 5, Vector2(-dir * 120, -70))
+	Game.fx.chips(from + Vector2(0, 10), 4, Vector2(-dir * 130.0, -210.0), Color("#6d6a70"))
+	Game.fx.smoke(from + Vector2(-dir * 14, 10), 1, 22.0, Color("#93898a"), 20.0)
 
 
 ## He sits down and answers the radio. Three rings of sound roll out: low, high, low.
@@ -948,6 +1075,11 @@ func _ring_out(low: bool) -> void:
 	for way: float in [-1.0, 1.0]:
 		_rings.append({"x": body.muzzle().x + way * 16.0, "y": ground, "way": way, "low": low, "t": 0.0, "done": false, "from": body.muzzle().y})
 	Game.fx.shock(body.muzzle(), 210.0, 4.0, 0.7)
+	Game.fx.ring(body.muzzle(), 60.0)
+	if stage:
+		stage.gust(body.muzzle().x, 1.0, 0.45)
+		stage.gust(body.muzzle().x, -1.0, 0.45)
+	get_tree().call_group("stop_bus", "hum", 9.0)
 
 
 # --------------------------------------------------------------------------- what he throws at you
@@ -956,6 +1088,11 @@ func _move_rings(dt: float) -> void:
 	for r in _rings:
 		r.t += dt
 		r.x += r.way * (250.0 if hope else 225.0) * dt
+		if r.low and Game.fx.luck.randf() < dt * 26.0:  # It drags the dust of the road along.
+			if _wet():
+				Game.fx.spray(Vector2(r.x, r.y - 2.0), Vector2(r.way * 60.0, -90.0), 2, 4.0)
+			else:
+				Game.fx.dust(Vector2(r.x, r.y), 1, Vector2(r.way * 60.0, -14.0))
 		if r.done or r.t < 0.12:
 			continue
 		var top: float = r.y - (34.0 if r.low else 84.0)
@@ -1066,6 +1203,9 @@ func _hope(dt: float) -> void:
 			Game.shake(0.25)
 			Game.fx.shock(_bus.lamp(), 380.0, 6.0, 0.8)
 			Game.fx.rays(_bus.lamp(), 7, 90.0, LAMP, 0.4)
+			Game.fx.glow(_bus.door() + Vector2(0, -20), 120.0, LAMP, 0.7)
+			if stage:  # The only warm light in the city.
+				stage.look_at_point(_bus.door().lerp(body.head(), 0.4) + Vector2(0, -80.0), 0.75)
 			Game.slow(0.8, 0.5)
 	else:
 		_face(_bus.door().x)
@@ -1076,6 +1216,8 @@ func _hope(dt: float) -> void:
 		if t > 0.5 and _next_sound < 1.0:
 			_next_sound = 1.0
 			Game.sfx("dog_whine", 0.0, 0.02, 1.3)
+		if t > 1.0 and stage:
+			stage.look_at_point(Vector2.INF)
 		if t > 1.25:
 			var bus := _bus
 			_next_sound = 0.0
@@ -1120,10 +1262,14 @@ func _run(dt: float) -> void:
 			body.sad = 0.0
 			body.pose("bow" if t > 0.5 else "stand")
 			if t > 0.55:
+				if not _told:
+					Game.fx.warn(_bus.lamp(), Color("#ffe28a"), 0.34)
 				_tell()
 			if t > 0.92:
 				Game.sfx("dog_bark", 2.0, 0.03, 1.15)
 				Game.sfx("dash", -1.0, 0.05, 0.6)
+				Game.fx.skid(global_position + Vector2(-dir * 44, 0), -dir, 1.4, _wet())
+				_dust = Game.fx.swoosh(19.0, Color("#ffc873"), 0.3)
 				_next()
 		1:
 			charging = t > 0.05
@@ -1134,6 +1280,8 @@ func _run(dt: float) -> void:
 			body.wag = 0.5
 			body.jaw = 0.7
 			body.leave_ghost(dt, 0.05)
+			if _dust:
+				_dust.add(body.chest() + Vector2(dir * 8.0, 6.0))
 			if randf() < dt * 30.0:
 				Game.fx.drops(global_position + Vector2(randf_range(-50, 50), -4), 3, 1.0)
 			vx = dir * minf(RUN_SPEED, 170.0 + t * 1500.0)
@@ -1158,6 +1306,9 @@ func _run(dt: float) -> void:
 				Game.kick += Vector2(dir * 5.0, 0)
 				Game.fx.shock(body.chest(), 230.0, 7.0, 0.5)
 				Game.fx.rays(body.chest(), 9, 80.0, LAMP, 0.3)
+				Game.fx.skid(global_position + Vector2(dir * 30, 0), dir, 1.3, _wet())
+				if stage:
+					stage.gust(global_position.x + dir * 40.0, dir, 1.0)
 				_hit_bus()
 			if t > 0.62:
 				_next()
@@ -1230,7 +1381,11 @@ func _tottering(dt: float) -> void:
 		Game.kick += Vector2(0, 7)
 		Game.fx.shock(global_position, 230.0, 7.0, 0.5)
 		for side: float in [-1.0, 1.0]:
-			Game.fx.dust(global_position + Vector2(side * 50, 0), 14, Vector2(side * 90, -24))
+			Game.fx.skid(global_position + Vector2(side * 56, 0), side, 1.3, _wet())
+			if stage:
+				stage.gust(global_position.x + side * 60.0, side, 0.8)
+		if not _wet():
+			Game.fx.crack(global_position, 110.0, 5.0)
 		Game.burst(global_position, 130.0, 1.3, Vector2.UP)
 		var duck := Game.player
 		var d := duck.global_position - global_position
@@ -1275,12 +1430,18 @@ func _rise(dt: float) -> void:
 			_next_sound = 1.0
 			Game.sfx("dog_bark", 1.0, 0.02, 0.92)
 			Game.fx.shock(body.head(), 260.0, 5.0, 0.6)
+			Game.fx.ring(body.head(), 90.0)
+			Game.fx.skid(global_position + Vector2(-dir * 50.0, 0), -dir, 1.0)
+			Game.fx.skid(global_position + Vector2(dir * 60.0, 0), dir, 1.0)
+			if stage:
+				stage.reveal(body.chest())
 			Game.burst(body.chest(), 260.0, 1.6)
 			Game.shake(0.3)
 			Game.fx.dust(global_position + Vector2(dir * 40, 0), 12)
 			get_tree().call_group("stop_bus", "rattle", 34.0)
 			body.jolt(Vector2(dir * 60, -40))
 		body.jaw = 0.8 if t > 1.15 and t < 1.4 else 0.1
+		_grown = lerpf(SMALL, 2.3, smoothstep(0.0, 1.1, t) * smoothstep(0.0, 1.1, t))  # He never stopped growing.
 		if t > 1.7:
 			_next_sound = 0.0
 			_go(S.WALK)
@@ -1377,13 +1538,15 @@ func tug_end(gave_way: bool) -> void:
 	body.tug = Vector2.ZERO
 	body.limp = 0.0
 	body.jolt(Vector2(-way * 90.0, -60.0))
-	Game.sfx("stop_snap", 0.0, 0.02, 0.8)
+	# No fanfare. It comes off, it falls into the wet, and he breathes in.
+	Game.sfx("stop_snap", -4.0, 0.02, 0.8)
 	Game.hitstop(0.1)
 	Game.slow(0.9, 0.35)
-	Game.shake(0.3)
-	Game.fx.rays(body.buckle(), 14, 120.0, GOLD, 0.6)
-	Game.fx.shock(body.buckle(), 260.0, 5.0, 0.7)
-	Game.fx.feathers(body.buckle(), Vector2(way * 30, -50), 12, FUR)
+	Game.shake(0.12)
+	Game.fx.glow(body.buckle(), 120.0, Color("#ffcf94"), 1.6)
+	Game.fx.ring(body.buckle(), 60.0)
+	Game.fx.feathers(body.buckle(), Vector2(way * 20, -34), 14, FUR)
+	Game.fx.spray(c.position, Vector2(way * 40.0, -60.0), 8)
 	Game.player.velocity += Vector2(way * 90.0, -120.0)
 	_next_sound = 0.0
 	_go(S.BARE)
@@ -1400,6 +1563,11 @@ func _bare(dt: float) -> void:
 	if t > 0.5 and _next_sound < 1.0:
 		_next_sound = 1.0
 		Game.sfx("dog_sigh", 3.0)
+	if stage:  # The world draws back, until there is only this.
+		stage.dim = 0.94 if _cover <= 0.0 else lerpf(0.94, 1.0, minf(1.0, _cover * 3.0))
+		if _cover > 0.03:
+			stage.look_at_point(body.head().lerp(duck.center(), 0.5) + Vector2(0, -78.0), 0.9)
+	_held = move_toward(_held, maxf(0.25, _cover) if over and _cover > 0.0 else _cover * 0.5, dt * 0.8)
 	if over and t > 1.0:
 		if _cover <= 0.0:
 			Game.sfx("dog_sniff", -2.0)
@@ -1438,6 +1606,10 @@ func _bare(dt: float) -> void:
 ## No rain and no wind. Far away, somebody is playing their song.
 func _hear(_dt: float) -> void:
 	vx = 0.0
+	_held = move_toward(_held, 0.0 if t > 3.0 else 1.0, _dt * 0.3)
+	if stage and stage.dawn < 0.0 and t > 1.4:  # And then the evening comes back, for both of them.
+		stage.dim = -1.0
+		stage.lift(9.0)
 	body.stiff = 0.5
 	body.pose("lie")
 	body.sad = 0.3
@@ -1458,6 +1630,10 @@ func _hear(_dt: float) -> void:
 		body.turned = 0.0
 		body.wag = 0.6
 		body.look_add = 0.0
+	if Game.fx.luck.randf() < _dt * 9.0:  # Everything is wet, and all of it catches the light.
+		var x := global_position.x + Game.fx.luck.randf_range(-330.0, 330.0)
+		var y := rain_top(x)
+		Game.fx.glint(Vector2(x, (y if y != INF else global_position.y) - Game.fx.luck.randf_range(0.0, 5.0)))
 	if t > 7.4:
 		_next_sound = 0.0
 		_go(S.HOME)
@@ -1533,6 +1709,85 @@ func _process(_dt: float) -> void:
 	if state != S.GONE:
 		queue_redraw()
 		_over.queue_redraw()
+	_mirror.visible = state in [S.BARE, S.HEAR] and _cover > 0.3
+	if _mirror.visible:
+		_mirror.queue_redraw()
+
+
+# --- What he sees. Shapes on the side of a bus, on nothing, and in a puddle.
+
+func _girl(on: Node2D, frame: G, at: Vector2, size := 1.0, flip := false, a := 1.0) -> void:
+	on.draw_set_transform(at, 0.0, Vector2(-size if flip else size, size))
+	on.draw_texture_rect_region(GIRL, Rect2(-24, -82, 48, 84), Rect2(int(frame) * 48, 0, 48, 84), Color(1, 1, 1, a))
+	on.draw_set_transform(Vector2.ZERO)
+
+
+func _hang(n: Node2D, on: Node2D, at: Vector2, size: float) -> void:
+	if n.get_parent() != on:
+		if n.get_parent():
+			n.get_parent().remove_child(n)
+		on.add_child(n)
+	n.visible = true
+	n.position = at
+	n.scale = Vector2.ONE * size
+	n.queue_redraw()
+
+
+## Before he gets up: the two of them. While he gets up: his shadow, which grows and grows.
+func draw_shadow(on: Node2D) -> void:
+	if state != S.SIT:
+		_past.visible = false
+		_hang(_tall, on, Vector2.ZERO, _grown)
+		return
+	_tall.visible = false
+	_then.look_add = -0.12
+	_hang(_past, on, Vector2(68, 0), SMALL)
+	var x := 104.0
+	if _meeting < 1.8:
+		_girl(on, G.PAT, Vector2(x, 0), 1.0, true)
+	elif _meeting < 2.9:
+		_girl(on, G.STAY, Vector2(x, 0), 1.0, true)
+	else:  # She goes to the bus, and she doesn't look back, because then she couldn't.
+		var far := (_meeting - 2.9) * 48.0
+		_girl(on, (G.WALK + int(far / 7.0) % 4) as G, Vector2(x + far, 0), 1.0, false, 1.0 - smoothstep(34.0, 52.0, far))
+
+
+## Each time a piece of the collar breaks. Three times as big as life.
+func _draw_memory(on: Node2D, nth: int) -> void:
+	_tall.visible = false
+	var x := -96.0 if body.head().x - stage.corner.x > 320.0 else 96.0
+	match nth:
+		1:  # The day he got it. It was too big for him.
+			_girl(on, G.BUCKLE, Vector2(x - 72.0, 0), 3.0)
+			_hang(_past, on, Vector2(x + 34.0, 0), 0.62)
+		2:  # Rain, and she held it over him.
+			_girl(on, G.COVER, Vector2(x - 78.0, 0), 3.0)
+			_hang(_past, on, Vector2(x + 24.0, 0), 0.82)
+		_:  # Three days, she said.
+			_girl(on, G.STAY, Vector2(x - 92.0, 0), 3.0)
+			_hang(_past, on, Vector2(x + 56.0, 0), 0.82)
+
+
+## In the water at your feet somebody else is holding the umbrella.
+func _draw_mirror() -> void:
+	var duck := Game.player
+	var a := smoothstep(0.3, 0.7, _cover) * (1.0 if state == S.BARE else 1.0 - smoothstep(0.8, 2.6, t))
+	if a <= 0.0 or duck == null:
+		return
+	_mirror.draw_set_transform(-global_position)
+	var away := duck.global_position.x < body.head().x
+	var top := global_position.y + 2.0
+	for y in range(0, 56):
+		var wave := sin(y * 0.4 + _time * 2.6) * (0.5 + y * 0.035)
+		var x := roundf(duck.global_position.x + wave)
+		var wide := roundf(50.0 * sqrt(maxf(0.0, 1.0 - pow((y - 24.0) / 33.0, 2.0))) + sin(y * 1.3) * 3.0)
+		_mirror.draw_rect(Rect2(x - wide, top + y, wide * 2.0, 1), Color(0.09, 0.11, 0.22, a * 0.5))
+		var v := 82.0 - y * 1.46
+		var c := Color("#a8323c")  # From her umbrella down to her boots. The world is upside down in there.
+		if v > 27.0:  # Pale, as he remembers her everywhere.
+			c = Color("#8d9ac6") if v < 68.0 else Color("#717dab")
+		var to := Rect2(x - 24.0, top + y, 48, 1) if away else Rect2(x + 24.0, top + y, -48, 1)
+		_mirror.draw_texture_rect_region(GIRL, to, Rect2(int(G.COVER) * 48, v, 48, 1), Color(c, a * (1.0 - y * 0.004)))
 
 
 func _draw() -> void:

@@ -88,6 +88,7 @@ var tug := Vector2.ZERO  ## How far the collar has been pulled out of his fur.
 var wet := 0.0
 var lamp := 0.0  ## Warm light on him, and from which side.
 var light := Color("#bfe9ff")  ## The colour of his afterimages.
+var ink := 0.0  ## 1 turns him into nothing but a shape.
 var stiff := 1.0  ## Below 1 he does everything slowly.
 var hip_add := Vector2.ZERO
 var chest_add := Vector2.ZERO
@@ -421,9 +422,12 @@ func _landed(i: int, hard: float) -> void:
 		if wet > 0.4:
 			Game.fx.drops(Vector2(_feet[i].x, _here().y - 2.0), int(2 + 5 * hard), 0.45 + 0.6 * hard)
 			if gallop:
-				Game.fx.plume(Vector2(_feet[i].x, _here().y), 24.0, 4.0, 0.0, -signf(vx) * 0.5)
+				Game.fx.plume(Vector2(_feet[i].x, _here().y), 24.0 + 26.0 * hard, 4.0, 0.0, -signf(vx) * 0.5)
+				Game.fx.spray(Vector2(_feet[i].x, _here().y - 3.0), Vector2(-signf(vx) * 120.0, -120.0), 4, 8.0)
 		elif hard > 0.6:
-			Game.fx.dust(_to[i], 3, Vector2(-vx * 0.1, -16))
+			Game.fx.dust(_to[i], 4, Vector2(-vx * 0.1, -16))
+			if gallop:
+				Game.fx.smoke(_to[i], 1, 16.0, Color("#9d948f"), 14.0)
 
 
 # --------------------------------------------------------------------------- afterimages
@@ -482,6 +486,16 @@ func _draw_ghost(g: Dictionary) -> void:
 		set(key, now[key])
 
 
+## Draws him as he is now on something else, around (0, 0) between his feet. For his shadow.
+func draw_on(on: Node2D) -> void:
+	var was := art
+	art = on
+	_here_at = global_position
+	_draw_dog()
+	_here_at = Vector2.INF
+	art = was
+
+
 # --------------------------------------------------------------------------- drawing
 
 func _process(dt: float) -> void:
@@ -491,7 +505,8 @@ func _process(dt: float) -> void:
 			g.group.visible = g.t > 0.0
 			(g.group.material as ShaderMaterial).set_shader_parameter("tint", Color(light, 0.5 * maxf(0.0, g.t / GHOST_LIFE)))
 	var m: ShaderMaterial = rig.material
-	m.set_shader_parameter("flash_amount", minf(0.7, _flash))
+	m.set_shader_parameter("flash", Color("#fffbe6").lerp(Color("#1c2238"), ink))
+	m.set_shader_parameter("flash_amount", maxf(minf(0.5, _flash), ink))
 	m.set_shader_parameter("anchor", get_global_transform_with_canvas().origin.round())
 	m.set_shader_parameter("wet", wet)
 	m.set_shader_parameter("lamp", lamp)

@@ -198,6 +198,39 @@ def ridge(draw, base, amp, color, seed, w=1280, h=H):
     draw.polygon([(0, h)] + pts + [(w, h)], fill=rgb(color) + (255,))
 
 
+def lid(d, cx, base, half, tall, colors):
+    """The giant lid that was meant to close over the plant. Half of it has its plates, the rest never got them."""
+    plate, dark, lite = (rgb(c) + (255,) for c in colors)
+
+    def at(a, k):
+        return cx + math.cos(a) * half * k, base - math.sin(a) * tall * k
+    steps = 40
+    for i in range(steps):
+        a, b = math.pi * i / steps, math.pi * (i + 1) / steps
+        if i >= 17:  # The finished side.
+            d.polygon([at(a, 1.0), at(b, 1.0), at(b, 0.8), at(a, 0.8)], fill=plate)
+            if i % 3 == 0:
+                d.line([at(a, 1.0), at(a, 0.8)], fill=dark)
+        else:
+            d.line([at(a, 0.8), at(b, 1.0)] if i % 2 else [at(a, 1.0), at(b, 0.8)], fill=dark)
+        for k in (0.8, 0.9, 1.0) if i >= 17 else (0.8, 1.0):
+            d.line([at(a, k), at(b, k)], fill=lite if k == 1.0 and i < 24 else dark, width=1 if k == 0.9 else 2)
+    for i in range(1, 8):  # Bare ribs further in, and the scaffold that still holds them up.
+        a = math.pi * i / 26
+        x, y = at(a, 0.8)
+        d.line([(x, y), (x, base)], fill=dark)
+        if i % 2:
+            d.line([(x, (y + base) / 2), (at(math.pi * (i + 1) / 26, 0.8)[0], (y + base) / 2 + 6)], fill=dark)
+    x = int(cx + half + 26)  # A crane that was left with its hook down.
+    d.line([(x, base), (x, base - tall - 34)], fill=dark, width=3)
+    d.line([(x - 74, base - tall - 20), (x + 24, base - tall - 24)], fill=dark, width=2)
+    d.line([(x, base - tall - 36), (x - 60, base - tall - 20)], fill=dark)
+    d.line([(x, base - tall - 36), (x + 22, base - tall - 24)], fill=dark)
+    d.rectangle([x + 16, base - tall - 23, x + 24, base - tall - 15], fill=dark)
+    d.line([(x - 58, base - tall - 20), (x - 58, base - tall + 14)], fill=dark)
+    d.rectangle([x - 60, base - tall + 14, x - 57, base - tall + 18], fill=dark)
+
+
 def far():
     img = layer()
     d = ImageDraw.Draw(img)
@@ -227,7 +260,10 @@ def far():
             if i % 2 == 0:
                 d.rectangle([x, yy, x + w, yy + 4], fill=rgb("#8a5f55") + (255,))
         d.rectangle([x - 1, top - 1, x + w + 1, top], fill=rgb(dark) + (255,))
+    lid(d, ox + 322, 290, 82, 108, (c, dark, lite))
     r = random.Random(4)
+    lamps = layer()  # The windows are a picture of their own, because one day they go out.
+    order = random.Random(12)
     x = ox - 120
     while x < ox + 230:
         w, h = r.randint(16, 40), r.randint(26, 66)
@@ -237,12 +273,13 @@ def far():
         for wy in range(290 - h, 276, 7):
             for wx in range(x + 3, x + w - 2, 5):
                 if r.random() < 0.13:
-                    d.rectangle([wx, wy, wx + 1, wy + 1], fill=rgb("#ffd98a") + (255,))
+                    ImageDraw.Draw(lamps).rectangle([wx, wy, wx + 1, wy + 1], fill=rgb("#ffd98a") + (order.randint(130, 254),))
         x += w + r.randint(-6, 8)
     for y in (232, 250):  # Pipe bridges between the buildings.
         d.line([(ox - 110, y), (ox + 220, y)], fill=rgb(dark) + (255,), width=2)
     img = haze(img, 190, 300, "#d9ae78", 0.86)
     save(img, "bg_far")
+    save(lamps, "bg_lamps")
 
 
 def branch(d, x, y, ang, ln, w, color, r, depth):

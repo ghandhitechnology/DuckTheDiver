@@ -41,6 +41,11 @@ func _exit_tree() -> void:
 	_round = null  # Made again when the next dark room needs it.
 
 
+## Stops painting while nobody needs it, for places that are only dark now and then.
+func rest(on := true) -> void:
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+
+
 func follow(corner: Vector2) -> void:
 	_corner = corner
 	_canvas.position = -corner * SCALE

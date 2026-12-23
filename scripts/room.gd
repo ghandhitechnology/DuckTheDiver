@@ -1,7 +1,7 @@
 class_name Room
 extends Node2D
 ## Any room: camera, foreground, notes, sleeping and restarting. A room with a boss in it also
-## gets arena rules and weather.
+## gets arena rules and weather, and a BossStage if the boss has stage_look().
 
 ## The duck's own name for this place, shown the first time it gets here.
 @export var place := ""
@@ -24,14 +24,17 @@ var _hurt := 0.0
 var _fore: Texture2D = preload("res://art/bg_fore.png")
 var _motes: Array[Dictionary] = []
 var _storm := 0.0  ## 0 is the calm evening. A boss at half health brings it to 1.
+var _cut_was := true
 var _golden := 0.0  ## Seconds left of golden feathers falling after a win.
 ## The boss in this room, or null. A boss is a scene in the group "boss" with:
 ##   id, title      its name in Game.done, and on screen
 ##   hp, max_hp, poise, max_poise, marks    for its health bar. marks are places on it, 0 to 1
 ##   active(), awake(), storm()             still fighting; has noticed you; weather from 0 to 1
-##   woke, beaten   signals
+##   woke, beaten   signals. woke comes at the start of its entrance: the arena closes and its music begins
 ##   reward(duck)   what it teaches you
+##   stage_look(), stage    only if it wants a BossStage. See scripts/stage_boss.gd
 var boss: Node2D
+var stage: BossStage
 var _boss_at := Vector2.ZERO
 ## The heron was the first, and its tests still call it that.
 var heron: Node2D:
@@ -84,6 +87,14 @@ func _meet(b: Node2D) -> void:
 	boss = b
 	boss.woke.connect(_on_woke)
 	boss.beaten.connect(_on_beaten)
+	if not boss.has_method("stage_look"):
+		return
+	if stage == null:
+		stage = BossStage.new()
+		add_child(stage)
+		stage.setup(self, boss)
+		Game.fx.stage = stage
+	boss.stage = stage
 
 
 func _on_woke() -> void:
@@ -97,6 +108,8 @@ func _on_beaten() -> void:
 	Game.done[boss.id] = true
 	Music.won()
 	_golden = 6.0
+	if stage:
+		stage.win(boss.global_position + Vector2(0, -60))
 	await get_tree().create_timer(4.0).timeout
 	if not is_inside_tree():
 		return
@@ -123,6 +136,8 @@ func _wanted() -> Vector2:
 		# Keep both of them in view.
 		var middle := (duck.global_position.x + boss.global_position.x) * 0.5 if boss and boss.active() else duck.global_position.x
 		goal.x = arena.get_center().x + clampf((middle - arena.get_center().x) * 0.5, -110, 90)
+	if stage and stage.pull > 0.0:
+		goal = goal.lerp(stage.focus, smoothstep(0.0, 1.0, stage.pull))
 	return Vector2(clampf(goal.x, bounds.position.x + 320, bounds.end.x - 320),
 			clampf(goal.y, bounds.position.y + 180, bounds.end.y - 180))
 
@@ -142,7 +157,11 @@ func _process(dt: float) -> void:
 	_kick = (_kick + _kick_vel * real).limit_length(9.0)
 	camera.position = _on_pixels() + (_kick + Vector2(sin(_shake_t * 71.0), sin(_shake_t * 57.0 + 1.0)) * s).round()
 	camera.force_update_scroll()
-	backdrop.follow(camera.position - Vector2(320, 180), dt)
+	if backdrop.visible:
+		backdrop.follow(camera.position - Vector2(320, 180), dt)
+	if stage:
+		stage.storm_goal = boss.storm() if boss else 0.0
+		stage.step(camera.position - Vector2(320, 180), dt)
 	front.queue_redraw()
 	_hurt = move_toward(_hurt, 0.35 if duck.hp == 1 else 0.0, dt)
 	_weather(dt)
@@ -160,6 +179,10 @@ func _weather(dt: float) -> void:
 	_storm = move_toward(_storm, goal, dt * (1.6 if goal > _storm else 0.45))
 	music.volume_db = lerpf(-20.0, -10.0, _storm)
 	music.pitch_scale = 1.0 + 0.35 * _storm
+	if stage:  # It has its own weather, and knows when to hold its breath.
+		music.volume_db -= 46.0 * stage.hush
+		_golden = 0.0
+		return
 	if _storm > 0.3:
 		for i in 2:
 			if randf() < dt * 40.0:
@@ -176,9 +199,10 @@ func _weather(dt: float) -> void:
 func _screen() -> void:
 	var m: ShaderMaterial = post.material
 	m.set_shader_parameter("hurt", _hurt)
-	m.set_shader_parameter("storm", smoothstep(0.0, 1.0, _storm))
+	m.set_shader_parameter("storm", smoothstep(0.0, 1.0, _storm) * (stage.look.grade if stage else 1.0))
 	m.set_shader_parameter("impact", 1.0 if Game.impact_left > 0.0 else 0.0)
 	var corner := camera.position - Vector2(320, 180)
+	_cuts(m, corner)
 	for i in Fx.MAX_WAVES:
 		var v := Vector4.ZERO
 		if i < Game.fx.waves.size():
@@ -187,6 +211,36 @@ func _screen() -> void:
 			var at: Vector2 = w.p - corner
 			v = Vector4(at.x, at.y, w.r * (1.0 - (1.0 - f) * (1.0 - f)), w.w * (1.0 - f))
 		m.set_shader_parameter(["wave_a", "wave_b", "wave_c", "wave_d"][i], v)
+
+
+## Slices, bent air and the disc of negative colours.
+func _cuts(m: ShaderMaterial, corner: Vector2) -> void:
+	var fx := Game.fx
+	var busy := not (fx.cuts.is_empty() and fx.bent.is_empty() and fx.negative.is_empty())
+	if not busy and not _cut_was:
+		return
+	_cut_was = busy
+	var lines := PackedVector4Array()
+	var long := PackedFloat32Array()
+	for c in fx.cuts:
+		if c.wait <= 0.0:
+			var left: float = c.t / c.life if c.life < 5.0 else 1.0
+			# First only the lines. Then the slices jump apart, hang there, and rush back together.
+			var back := smoothstep(0.0, 0.5, left) * (1.0 - smoothstep(0.76, 0.82, left)) if c.life < 5.0 else 1.0
+			lines.append(Vector4(c.p.x - corner.x, c.p.y - corner.y, c.a, c.w * back))
+			long.append(c.gone * (1.0 if left > 0.14 else 0.0))
+	var many := lines.size()
+	lines.resize(Fx.MAX_CUTS)
+	long.resize(Fx.MAX_CUTS)
+	m.set_shader_parameter("cut_count", many)
+	m.set_shader_parameter("cuts", lines)
+	m.set_shader_parameter("cut_long", long)
+	var b := fx.bent
+	m.set_shader_parameter("bend_line", Vector4(b.p.x - corner.x, b.p.y - corner.y, b.q.x - corner.x, b.q.y - corner.y) if not b.is_empty() else Vector4.ZERO)
+	m.set_shader_parameter("bend_power", b.w * b.t / b.life if not b.is_empty() else 0.0)
+	var n := fx.negative
+	var grow := 1.0 - pow(n.t / n.life, 2.0) if not n.is_empty() else 0.0
+	m.set_shader_parameter("negative", Vector3(n.p.x - corner.x, n.p.y - corner.y, n.r * grow) if not n.is_empty() else Vector3.ZERO)
 
 
 ## The camera sits on whole pixels. While it travels along with the duck it rounds together
@@ -216,6 +270,8 @@ func _back_to_nest() -> void:
 		boss.queue_free()
 		add_child(fresh)
 		_meet(fresh)
+		if stage:
+			stage.clear(fresh)
 	_cam = _wanted()
 
 
@@ -236,19 +292,20 @@ func _draw_rain(corner: Vector2) -> void:
 
 func _draw_front() -> void:
 	var corner := camera.position - Vector2(320, 180)
+	var calm := 1.0 - (stage.dark if stage else 0.0)
 	# Sunbeams.
 	for i in 5:
 		var x := 420.0 + i * 74.0 + sin(_shake_t * 0.13 + i) * 16.0 - fposmod(corner.x * 0.12, 120.0)
 		var a := 0.032 + 0.018 * sin(_shake_t * 0.4 + i * 1.9)
 		front.draw_colored_polygon(PackedVector2Array([corner + Vector2(x, 0), corner + Vector2(x + 34, 0),
-				corner + Vector2(x - 190, 360), corner + Vector2(x - 262, 360)]), Color(1.0, 0.84, 0.55, a * (1.0 - _storm)))
+				corner + Vector2(x - 190, 360), corner + Vector2(x - 262, 360)]), Color(1.0, 0.84, 0.55, a * (1.0 - _storm) * calm))
 	# Drifting dust and seeds.
 	for m in _motes:
 		var p := Vector2(fposmod(m.p.x - corner.x * 0.75 * m.d - _shake_t * 9.0 * m.d, 640.0),
 				fposmod(m.p.y - corner.y * 0.75 * m.d + sin(_shake_t * 0.7 + m.w) * 9.0 + _shake_t * 2.0, 360.0))
 		front.draw_rect(Rect2((corner + p).round(), Vector2.ONE * (1.0 if m.d < 1.15 else 2.0)),
-				Color(1.0, 0.92, 0.7, 0.2 + 0.25 * absf(sin(_shake_t * 0.9 + m.w))))
-	if _storm > 0.02:
+				Color(1.0, 0.92, 0.7, (0.2 + 0.25 * absf(sin(_shake_t * 0.9 + m.w))) * calm))
+	if _storm > 0.02 and stage == null:
 		_draw_rain(corner)
 	# Dark reeds close to the camera. They thin out during the fight so they never hide it.
 	var fade := 0.55 if _locked else 0.92
