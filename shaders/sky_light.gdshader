@@ -32,14 +32,18 @@ void fragment() {
 	float gaps = texture(air, vec2(along * 0.0013 + TIME * 0.002, across * 0.0004)).r;
 	float deep = smoothstep(ground - 460.0, ground, q.y);
 	float light = smoothstep(0.51, 0.56, bars) * (0.4 + 0.8 * smoothstep(0.3, 0.6, gaps)) * sun * (1.0 - 0.6 * deep) * (1.0 - 0.75 * indoors);
-	float dark = shade * (0.5 + 0.5 * deep) * (1.0 - clamp(light * 1.4, 0.0, 1.0)) + indoors * 0.12;
+	float dark = shade * (0.5 + 0.5 * deep) * (1.0 - clamp(light * 1.4, 0.0, 1.0)) + indoors * 0.07;
 	light *= glow;
 	if (shaft.y > 0.0) {  // The clouds have opened.
 		float from = shaft.x + (ground - q.y) * 0.3;
-		float beam = smoothstep(1.0, 0.8, abs(p.x - from) / (shaft.z * (0.7 + 0.3 * p.y / 360.0)));
-		beam *= shaft.y * (0.75 + 0.5 * texture(air, vec2((p.x - from) * 0.012, TIME * 0.02)).g);
-		light += beam * 0.24;
-		dark *= 1.0 - 0.8 * beam;
+		float off = (p.x - from) / (shaft.z * (0.75 + 0.25 * p.y / 360.0));
+		float strands = texture(air, vec2(off * 0.21 + 0.3, TIME * 0.006)).g * 0.6 + texture(air, vec2(off * 0.63, 0.5 - TIME * 0.011)).g * 0.4;
+		float beam = smoothstep(1.0, 0.35, abs(off)) * (0.35 + 1.3 * smoothstep(0.35, 0.68, strands)) * shaft.y;
+		beam *= smoothstep(-40.0, 60.0, p.y) * smoothstep(ground + 26.0, ground, q.y);
+		light += beam * 0.2;
+		// It lies on the street like a carpet.
+		light += shaft.y * 0.2 * smoothstep(1.3, 0.3, abs(off)) * smoothstep(3.0, 0.0, abs(q.y - ground - 1.0));
+		dark *= 1.0 - 0.8 * min(beam, 1.0);
 	}
 	COLOR = vec4(warm * floor(light * 34.0 + grain) / 34.0, floor(dark * 22.0 + grain) / 22.0);
 }

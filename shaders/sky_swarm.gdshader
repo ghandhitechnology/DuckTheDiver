@@ -17,7 +17,7 @@ varying flat vec4 ink;
 varying vec2 cell;
 
 vec2 path(float t) {
-	return start + vec2(-30.0 * t + 74.0 * sin(t * 0.62), -92.0 * (1.0 - exp(-t * 0.45)) - 30.0 * sin(t * 0.71 + 0.6) - 1.5 * t);
+	return start + vec2(-24.0 * t + 96.0 * sin(t * 0.55), -104.0 * (1.0 - exp(-t * 0.5)) - 34.0 * sin(t * 0.71 + 0.6) - 1.2 * t);
 }
 
 void vertex() {
@@ -60,8 +60,8 @@ void vertex() {
 		look = near > 0.9 ? 0.0 : near > 0.6 ? 1.0 : 2.0;
 		ink.a *= 0.6 + 0.4 * q.b;
 	} else if (kind == 5) {
-		float t = age - q.r * 2.6 - q.a * 0.4;
-		float wide = 16.0 + 46.0 * smoothstep(0.0, 5.0, t);
+		float t = age - q.r * 2.2 - q.a * 0.4;
+		float wide = 16.0 + 40.0 * smoothstep(0.0, 4.0, t) + 16.0 * sin(t * 0.8);
 		float a = wave + TIME * (0.5 + 0.5 * q.b);
 		at = path(t) + vec2(cos(a), sin(a) * 0.42) * wide * (0.25 + 0.75 * r.x) + vec2(sin(t * 0.9 + r.y * 5.0) * 18.0, 0.0);
 		at = mix(start + vec2((r.x - 0.5) * 46.0, 0.0), at, smoothstep(0.0, 1.6, t));

@@ -669,6 +669,20 @@ def sea():
 
 
 LIT = (1020, 196)  # Where the one lit window is, in the painting of the middle layer.
+CURTAIN = (101, 217)  # And the dark one where a curtain moves sometimes.
+
+
+def goose(p, x0, x1, cy, s, by):
+    """A wild goose as high as four storeys, painted on a house and nearly washed off again."""
+    u, v = (p.xs - (x0 + x1) / 2) / s, (p.ys - cy) / s
+    body = (u / 0.62) ** 2 + ((v - 0.1 * u) / 0.15) ** 2 < 1
+    neck = (np.abs(v + 0.02 - (u + 0.5) * 0.24) < 0.05) & (u < -0.4) & (u > -1.0)
+    head = ((u + 1.02) / 0.1) ** 2 + ((v + 0.14) / 0.07) ** 2 < 1
+    far_ = (v < 0) & (v > -0.86) & (np.abs(u - 0.02 + v * 0.34) < 0.27 * (1 - np.clip(-v / 0.88, 0, 1) ** 2.2))
+    close = (v > 0) & (v < 0.62) & (np.abs(u - 0.1 - v * 0.5) < 0.24 * (1 - np.clip(v / 0.64, 0, 1) ** 2))
+    tail = (u > 0.5) & (u < 0.86) & (np.abs(v - 0.07) < (u - 0.4) * 0.3)
+    worn = noise(p.w, p.h, 24, 18, 6, 4) > 0.4
+    p.t = p.t + ((body | neck | head | far_ | close | tail) & worn & (p.xs >= x0) & (p.xs < x1) & p.a & (p.m == WALL)) * by
 
 
 def mid():
@@ -680,9 +694,18 @@ def mid():
     for x, top, w, u, tone, hole, mural in ((66, 128, 116, 16, 2.8, 0, False), (196, 226, 196, 17, 2.7, 1, False), (516, 300, 170, 17, 2.7, 0.0, False),
             (742, 160, 104, 16, 2.8, 1, False), (870, 288, 116, 17, 2.7, 0, False), (970, 152, 126, 17, 2.75, 0, True), (1170, 306, 160, 17, 2.7, 0, False)):
         block(p, x, top, w, base, tone, u, r, 0.2, hole, mural, 0.8)
-    x, y = LIT
-    p.box(x - 1, y - 1, x + 10, y + 12, 0.6)
-    p.box(x - 3, y + 12, x + 12, y + 13, 3.8)
+    goose(p, 66, 158, 300, 50, 1.15)
+    goose(p, 970, 1070, 296, 54, 1.0)
+    for x, y in (LIT, CURTAIN):
+        p.box(x - 1, y - 1, x + 10, y + 12, 0.6)
+        p.box(x - 3, y + 12, x + 12, y + 13, 3.8)
+    for i in range(7):  # A sign on a roof. The wind has taken all of it but the frame.
+        p.line(534 + i * 20, 300, 534 + i * 20, 258, 1.7)
+        if i < 6:
+            p.line(534 + i * 20, 298, 554 + i * 20, 262, 1.7)
+    for y in (258, 278):
+        p.box(530, y, 658, y + 2, 1.9)
+    p.box(576, 261, 598, 277, 2.6)
     for x, y, tall in ((392, 420, 60), (470, 400, 74), (716, 420, 66), (858, 410, 80), (1128, 420, 70), (300, 440, 50), (600, 430, 56)):
         tree(p, x, 520, 520 - y + tall, 2.1, r)
     for y0, sag, seed in ((236, 13, 0), (244, 15, 2), (330, 12, 4)):  # Overhead wires from roof to roof.
@@ -1008,9 +1031,8 @@ def bits():
     dot(0, 4, 5, 5)
     for x, y in ((5, 5), (6, 5), (5, 6), (6, 6)):
         dot(1, 4, x, y)
-    line(2, 4, 5, 6, 5, 9)  # A seed under its umbrella.
-    for x, y in ((3, 4), (4, 3), (5, 3), (6, 3), (7, 4), (5, 5), (4, 5), (6, 5)):
-        dot(2, 4, x, y, 170)
+    for x, y, alpha in ((5, 8, 230), (5, 7, 110), (6, 6, 90), (4, 4, 150), (6, 4, 170), (8, 5, 130), (7, 4, 90), (5, 5, 70), (3, 5, 110)):  # A seed under its fluff.
+        dot(2, 4, x, y, alpha)
     for y in range(BITS):
         for x in range(BITS):
             d = math.hypot(x - 5.5, y - 5.5)

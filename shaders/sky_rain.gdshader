@@ -15,5 +15,5 @@ void fragment() {
 	float thread = texture(air, vec2(x * 0.045 + 0.3, p.y * 0.0035 - TIME * 0.42)).g;
 	float a = smoothstep(0.42, 0.66, veil) * (0.35 + 0.9 * smoothstep(0.42, 0.62, thread)) * amount;
 	a *= smoothstep(40.0, 130.0, p.y);
-	COLOR = vec4(color, floor(a * 5.0 + BAYER[cell.y * 4 + cell.x] * 0.95) / 5.0 * 0.5);
+	COLOR = vec4(color, floor(a * 5.0 + BAYER[cell.y * 4 + cell.x] * 0.95) / 5.0 * 0.42);
 }

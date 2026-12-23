@@ -21,12 +21,12 @@ const LAYERS := {
 	"near": {"art": preload("res://art/city_near.png"), "speed": Vector2(0.36, 0.38), "at": Vector2(-120, -56), "tones": "near", "air": 0.0, "mist": Vector3(290, 440, 0.45)},
 }
 ## What you see from where. lift: how high above the street the room is. wind: how hard it blows.
-## cover: how much of the sky is closed. cloud: how far the great cloud has moved out of the way.
+## cover: how much of the sky is closed. banks: how many of the low clouds are left. cloud: how far the great cloud has moved out of the way.
 const MOODS := {
 	"street": {"layers": ["plant", "far", "sea", "mid", "near"], "lift": 0.0, "wind": 1.0},
 	"high": {"layers": ["plant", "far", "sea", "mid"], "lift": 260.0, "wind": 2.4, "cover": 0.3, "cloud": 190.0},
 	"yard": {"layers": ["plant", "far", "sea", "mid", "yard"], "lift": 0.0, "wind": 0.8},
-	"stop": {"layers": ["plant", "stop", "verge"], "lift": 0.0, "wind": 1.5, "cover": 0.28, "cloud": 150.0},
+	"stop": {"layers": ["plant", "stop", "verge"], "lift": 0.0, "wind": 1.5, "cover": 0.28, "cloud": 150.0, "banks": 0.5},
 	"inside": {"layers": ["plant", "far", "sea", "mid", "near"], "lift": 0.0, "wind": 0.7},
 }
 const ROOMS := {"washing_lines": "high", "playground": "yard", "last_stop": "stop", "stairwell": "inside",
@@ -78,7 +78,8 @@ var _rain: ColorRect
 var _tops := {}  ## The highest painted row of every layer.
 var _far_life: Node2D
 var _lives: Array[Node2D] = []
-var _flock := SkySwarm.make("flock", 54, Color.BLACK)
+var _real: Array[Node] = []  ## The lit window itself, if it is in this room.
+var _flock := SkySwarm.make("flock", 130, Color.BLACK)
 var _lone := SkySwarm.make("lone", 5, Color.BLACK)
 var _bats := SkySwarm.make("bat", 7, Color.BLACK)
 var _flock_age := 99.0
@@ -133,8 +134,9 @@ func _ready() -> void:
 			"sea":
 				if mood == "yard":
 					_life(_draw_big_wheel)
+			"mid":
+				_life(_draw_mid_life)
 				add_child(_flock)
-			"mid": _life(_draw_mid_life)
 			"stop":
 				_life(_draw_stop_life)
 				add_child(_flock)
@@ -142,6 +144,8 @@ func _ready() -> void:
 	if _rule.layers.has("near"):  # The bats fly behind the nearest houses.
 		move_child(_bats, _bats.get_index() - 1)
 	_paint()
+	if owner:
+		_real = owner.find_children("*", "LitWindow", true, false)
 
 
 ## A picture as big as the screen, made by a shader.
@@ -218,7 +222,7 @@ func _paint() -> void:
 	for i in _clouds.size():
 		_clouds[i].set_shader_parameter("cloud", cloud)
 		_clouds[i].set_shader_parameter("lit", [4.4, 5.6, 5.4][i] * lerpf(1.0, 0.55, storm))
-		_clouds[i].set_shader_parameter("solid", lerpf(1.0, [0.75, 0.9, 0.55][i], after * (1.0 - storm)))
+		_clouds[i].set_shader_parameter("solid", lerpf(1.0, [0.75, 0.9, 0.55][i], after * (1.0 - storm)) * lerpf(_rule.get("banks", 1.0) if i != 1 else 1.0, 1.0, storm))
 	_plume.set_shader_parameter("color", wrong)
 	_plume.set_shader_parameter("strength", lerpf(1.0, 0.3, after))
 	for l: String in _town:
@@ -230,14 +234,15 @@ func _paint() -> void:
 		m.set_shader_parameter("mist_all", d.air * lerpf(lerpf(1.0, 0.7, after), 1.35, storm))
 		m.set_shader_parameter("mist_most", d.mist.z * lerpf(lerpf(1.0, 0.72, after), 1.15, storm))
 		m.set_shader_parameter("wrong_color", wrong)
+		m.set_shader_parameter("glitter", lerpf(1.0, 1.4, after) * (1.0 - storm))
 		m.set_shader_parameter("wrong", lerpf(0.85, 0.35, after))
-	for swarm: Array in [[_flock, 1, 0.22], [_lone, 2, 0.3], [_bats, 0, 0.1]]:
+	for swarm: Array in [[_flock, 0, 0.12], [_lone, 2, 0.3], [_bats, 0, 0.1]]:
 		var c := _tones[swarm[1]].lerp(_haze, swarm[2])
 		swarm[0].paint.set_shader_parameter("tint", Color(c.x, c.y, c.z))
 	_lone.many(1.0 - smoothstep(0.2, 0.7, storm))
 	if _rain:
 		_rain.visible = storm > 0.01
-		_rain.material.set_shader_parameter("color", _haze)
+		_rain.material.set_shader_parameter("color", SkyPalette.tones("storm", "sky")[8])
 		_rain.material.set_shader_parameter("amount", storm)
 
 
@@ -281,6 +286,7 @@ func follow(corner: Vector2, dt: float) -> void:
 		m.set_shader_parameter("drift", _drift)
 		m.set_shader_parameter("flash", flash)
 		m.set_shader_parameter("flash_x", _flash_x)
+		m.set_shader_parameter("sun_x", sun.x)
 		if d.speed.x > 0.05:  # The empty air above the roofs costs nothing.
 			var r: ColorRect = m.get_meta("on")
 			var top := clampf(_tops[l] - _scroll(l, corner).y, 0.0, 360.0)
@@ -312,12 +318,12 @@ func _fly(corner: Vector2, climb: float, dt: float) -> void:
 	if _flock_wait < 0.0 and storm < 0.2:
 		_flock_wait = randf_range(34.0, 70.0)
 		_flock_age = 0.0
-		_flock_from = corner.x * 0.12 + randf_range(330.0, 560.0)
-		birds_rose.emit(corner + Vector2(_flock_from - corner.x * 0.12, 60.0))
+		_flock_from = corner.x * 0.16 + randf_range(360.0, 600.0)
+		birds_rose.emit(corner + Vector2(_flock_from - corner.x * 0.16, 60.0))
 	_flock.visible = _flock_age < 30.0
 	if _flock.visible:
 		_flock.paint.set_shader_parameter("age", _flock_age)
-		_flock.paint.set_shader_parameter("start", Vector2(_flock_from - corner.x * 0.12, 214.0 + climb * 0.12))
+		_flock.paint.set_shader_parameter("start", Vector2(_flock_from - corner.x * 0.16, 226.0 + climb * 0.1))
 	_lone.follow(Vector2(corner.x, -climb), 0.0)
 	_bats.many(smoothstep(330.0, 520.0, climb) * (1.0 - smoothstep(0.2, 0.7, storm)))
 	_bats.follow(Vector2(corner.x, -climb), 0.0)
@@ -358,7 +364,7 @@ func _draw_far_life(n: Node2D) -> void:
 
 
 func _draw_big_wheel(n: Node2D) -> void:
-	_turn(n, BIG_WHEEL, "sea", Vector2(424, 6), Vector2(131, 141), 0.3)
+	_turn(n, BIG_WHEEL, "sea", Vector2(424, 2), Vector2(131, 141), 0.0)
 
 
 func _turn(n: Node2D, art: Texture2D, l: String, at: Vector2, size: Vector2, air: float) -> void:
@@ -379,6 +385,14 @@ func _draw_stop_life(n: Node2D) -> void:
 	n.draw_texture_rect(GLOW, Rect2(p - Vector2(10, 9), Vector2(22, 22)), false, Color(1.0, 0.74, 0.42, 0.55 * _flicker()))
 
 
+## There is only one lit window in the city, so the far one is dark while you stand in front of it.
+func _real_one_near() -> bool:
+	for w in _real:
+		if is_instance_valid(w) and w.global_position.distance_to(global_position + Vector2(320, 180)) < 520.0:
+			return true
+	return false
+
+
 func _flicker() -> float:
 	return 0.9 + 0.1 * sin(_time * 7.0) * sin(_time * 1.7)
 
@@ -390,13 +404,13 @@ func _draw_mid_life(n: Node2D) -> void:
 	if _breeze < 0.0:
 		_breeze = randf_range(18.0, 40.0)
 	if _breeze < 7.0:
-		var q := Vector2(fposmod(803.0 - s.x, 1280.0), 214.0 - s.y)
+		var q := Vector2(fposmod(103.0 - s.x, 1280.0), 218.0 - s.y)
 		var out := sin(_breeze / 7.0 * PI)
 		var c := _tones[5]
 		for i in 5:
 			var w := sin(_time * 3.1 - i * 0.9) * out
 			n.draw_rect(Rect2(q.x + i, roundf(q.y + w), 1, 5.0 + roundf(out * 2.0 + w)), Color(c.x, c.y, c.z))
-	if lit.x <= 0.0:
+	if lit.x <= 0.0 or _real_one_near():
 		return
 	var p := Vector2(lit.x - global_position.x * 0.16, lit.y - 70.0 - (global_position.y - _rule.lift) * 0.16).round()
 	if p.x < -60.0 or p.x > 700.0 or p.y > 400.0:

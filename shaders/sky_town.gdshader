@@ -20,6 +20,8 @@ uniform float wind = 1.0;
 uniform float wrong = 1.0;
 uniform float flash = 0.0;
 uniform float flash_x = 300.0;
+uniform float sun_x = 400.0;      // Under the sun the water glitters.
+uniform float glitter = 1.0;
 uniform float top = 0.0;          // The picture begins this far down the screen.
 varying vec2 spot;
 const float BAYER[16] = {0.0, 0.5, 0.125, 0.625, 0.75, 0.25, 0.875, 0.375, 0.1875, 0.6875, 0.0625, 0.5625, 0.9375, 0.4375, 0.8125, 0.3125};
@@ -66,7 +68,9 @@ void fragment() {
 			if (other.b > 0.3 && other.b < 0.5) {
 				c = other;
 			}
-			c.r += step(0.66, texture(air, vec2(q.x * 0.02 - TIME * 0.02, q.y * 0.3)).b) * 0.16;
+			float spark = texture(air, vec2(q.x * 0.02 - TIME * 0.02, q.y * 0.3)).b;
+			float path = exp(-pow((p.x - sun_x) / (60.0 + 0.6 * p.y), 2.0)) * glitter;
+			c.r += step(0.66, spark) * 0.16 + path * (0.12 + 0.36 * step(0.52, spark + (grain - 0.5) * 0.1));
 		}
 		float s = c.r * 7.0833;
 		if (flash > 0.02) {

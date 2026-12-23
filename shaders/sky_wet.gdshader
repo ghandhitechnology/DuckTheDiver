@@ -16,7 +16,7 @@ void fragment() {
 	float below = p.y - surface;
 	float x = p.x + corner_x;
 	float lies = texture(air, vec2(x * 0.0021, 0.37)).g * 0.75 + texture(air, vec2(x * 0.011, 0.71)).g * 0.25;
-	float reach = mix(9.0, 34.0, wet) * smoothstep(0.56 - wet * 0.34, 0.68 - wet * 0.2, lies);
+	float reach = mix(10.0, 46.0, wet) * smoothstep(0.5 - wet * 0.32, 0.6 - wet * 0.2, lies);
 	if (below < 1.0 || below > reach) {
 		discard;
 	}
@@ -24,12 +24,12 @@ void fragment() {
 	float grain = BAYER[cell.y * 4 + cell.x];
 	float edge = below / reach;
 	float run = texture(air, vec2(x * 0.02 + TIME * 0.02, below * 0.06 - TIME * (0.03 + 0.2 * wet))).g - 0.5;
-	vec2 from = vec2(p.x + floor(run * (3.0 + 9.0 * wet) + 0.5), surface - below * mix(4.6, 2.7, wet) - 2.0);
+	vec2 from = vec2(p.x + floor(run * (3.0 + 9.0 * wet) + 0.5), surface - below * mix(4.6, 1.7, wet) - 2.0);
 	// Drops make rings.
 	float drop = texture(air, vec2(x * 0.031, floor(TIME * 9.0) * 0.137 + below * 0.05)).g;
 	vec3 mirror = textureLod(screen_texture, (from + 0.5) * px, 0.0).rgb;
-	vec3 c = mirror * vec3(0.66, 0.72, 0.86) + vec3(0.015, 0.02, 0.05);
+	vec3 c = mirror * mix(vec3(0.72, 0.76, 0.88), vec3(0.95, 0.98, 1.08), wet) + vec3(0.015, 0.02, 0.05);
 	c = mix(c, shine, step(0.7, drop) * wet * 0.4 + (below < 2.0 ? 0.22 : 0.0));
-	float a = (0.78 - 0.5 * edge) * mix(0.8, 0.95, wet);
+	float a = (0.86 - 0.62 * edge * edge) * mix(0.85, 1.0, wet);
 	COLOR = vec4(c, floor(a * 6.0 + grain) / 6.0);
 }

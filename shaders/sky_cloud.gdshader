@@ -27,7 +27,11 @@ void fragment() {
 	vec4 c = texture(painting, (q + floor(boil * 9.0 * shimmer + 0.5) + 0.5) / size);
 	ivec2 cell = ivec2(mod(q, 4.0));
 	float grain = BAYER[cell.y * 4 + cell.x];
-	if (c.a * solid < 0.16 + grain * 0.6) {
+	if (solid < 0.99) {  // A thin cloud has holes in it, not a see-through skin.
+		float worn = texture(air, q * vec2(0.0034, 0.021) + vec2(0.0, TIME * 0.002)).g * 0.7 + texture(air, q * vec2(0.012, 0.06)).g * 0.3;
+		c.a -= smoothstep(solid - 0.12, solid + 0.16, worn + 0.08) * 1.2;
+	}
+	if (c.a < 0.16 + grain * 0.6) {
 		discard;
 	}
 	vec2 away = (p - sun) * vec2(0.0032, 0.0042);

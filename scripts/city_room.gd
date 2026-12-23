@@ -50,10 +50,8 @@ func _weather(dt: float) -> void:
 		air.after = backdrop.after
 		_play(_high_wind, smoothstep(180.0, 620.0, backdrop.height()) * (1.0 - 0.7 * air.indoors), -13.0)
 	air.storm = _storm
-	if boss:
-		air.tear_at = boss.global_position.x
-	elif air.tear < 0.01:
-		air.tear_at = duck.global_position.x
+	if air.tear < 0.01:  # Once it is open it stays where it is.
+		air.tear_at = boss.global_position.x if boss else duck.global_position.x
 	if backdrop is CityBackdrop:
 		backdrop.tear_x = clampf(air.tear_at - camera.position.x + 400.0, 90.0, 560.0)
 	_play(_rain_sound, _storm * (1.0 - 0.6 * air.indoors), -8.0)
@@ -88,10 +86,11 @@ func _thunder() -> void:
 func _draw_front() -> void:
 	var corner := camera.position - Vector2(320, 180)
 	_fore_shown = move_toward(_fore_shown, 0.35 if _locked else 0.92, 0.02)
-	if backdrop is CityBackdrop and backdrop.mood == "inside":
+	var mood: String = backdrop.mood if backdrop is CityBackdrop else "inside"
+	if mood == "inside" or mood == "high":
 		return
 	for f: Array in [[FORE, 420.0, -112.0 - clampf(absf(corner.y) * 0.3, 0.0, 90.0)], [FORE_LOW, 0.0, 306.0 - (corner.y - 10.0) * 1.3]]:
-		if f[2] > 360.0 or f[2] < -188.0:
+		if f[2] > 360.0 or f[2] < -188.0 or (f[0] == FORE and mood == "stop"):
 			continue
 		var x := -fposmod(corner.x * 1.3 + f[1], 1280.0)
 		while x < 640.0:

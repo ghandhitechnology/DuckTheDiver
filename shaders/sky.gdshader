@@ -36,13 +36,13 @@ void fragment() {
 	float t = clamp(high / (400.0 - climb * 0.12), 0.0, 1.0);
 	float warm = exp(-off.x * off.x * 10.0 - off.y * off.y * 3.0);
 	float streak = texture(air, vec2(p.x * 0.0009 + slide * 0.001 + drift * 0.1, p.y * 0.011)).b - 0.5;
-	float v = 8.4 * pow(1.0 - t, 1.5) - 0.6 + low * 1.1 + warm * 5.0 + streak * 1.6 * (1.0 - t);
+	float v = 8.4 * pow(1.0 - t, 1.5) - 0.6 + low * 1.5 + warm * 5.2 + streak * 1.6 * (1.0 - t);
 
 	// Sunbeams that fan out from behind the edge of the world.
 	float turn = atan(off.y + 0.04, off.x) / 3.14159;
 	float ray = texture(air, vec2(turn * 1.5 + TIME * 0.0012, 0.31)).g * 0.6 + texture(air, vec2(turn * 3.7 - TIME * 0.0016, 0.77)).g * 0.4;
 	float reach = length(off * vec2(0.9, 1.0));
-	v += (smoothstep(0.42, 0.7, ray) - 0.3) * beams * 1.7 * smoothstep(0.9, 0.25, reach) * smoothstep(0.02, 0.2, reach);
+	v += (smoothstep(0.42, 0.66, ray) - 0.36) * beams * 2.6 * smoothstep(0.9, 0.25, reach) * smoothstep(0.02, 0.2, reach);
 	v += flash * 2.6 * exp(-pow((p.x - flash_x) / 170.0, 2.0)) * (1.0 - t * 0.7);
 	int i = int(clamp(floor(v + 0.5 + grain * 0.75), 0.0, 11.0));
 	vec3 c = sky[i];
