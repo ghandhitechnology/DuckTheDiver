@@ -76,7 +76,7 @@ func _physics_process(dt: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	var duck := Game.player
-	if duck == null or absf(duck.global_position.x - global_position.x) > 700.0:
+	if duck == null or (_lying == 0.0 and absf(duck.global_position.x - global_position.x) > 700.0):
 		return
 	var free := duck.is_on_floor() and duck.velocity.y > -60.0 and not duck.state in [Duckling.S.DASH, Duckling.S.DIVE, Duckling.S.REST, Duckling.S.DEAD, Duckling.S.LUNGE]
 	var at := under(duck.global_position) if free else -1

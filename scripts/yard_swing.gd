@@ -58,7 +58,7 @@ func on_burst(at: Vector2, radius: float, power: float, dir: Vector2) -> void:
 
 func _physics_process(dt: float) -> void:
 	var duck := Game.player
-	if duck == null or absf(duck.global_position.x - global_position.x) > 640.0:
+	if duck == null or (rider == null and absf(duck.global_position.x - global_position.x) > 640.0):
 		return
 	_time += dt
 	_hold(duck)
