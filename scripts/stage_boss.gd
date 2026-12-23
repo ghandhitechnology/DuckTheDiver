@@ -18,13 +18,26 @@ extends Node2D
 ##
 ##   first_time()                 true until the duck has seen this entrance once. Then keep it short
 ##   prepare(seconds)             the entrance begins: no wind, black bars, the light goes, lamps go out
-##   shadow(goal, seconds)        raises the giant shadow on the mist in front of the sun, or sends it away
+##   shadow(goal, seconds, color) raises the giant shadow on the mist in front of the sun, or sends it away.
+##                                With a pale colour it is a memory instead of a shadow
 ##   look_at_point(at, pull)      the camera glides there. pull from 0 to 1. INF lets go again
 ##   reveal(at)                   the scream: everything loose is blown outwards and the bars open
 ##   gust(from_x, way, power)     a wall of wind crosses the arena. Reeds, water, rain and leaves follow it.
 ##                                It never pushes the duck; use the group "wind" for that
 ##   lightning(power, at)         light in the clouds. strike(at) is a real bolt that hits something
 ##   hold(seconds)                no lightning for a while, because something important is about to flash
+##
+## A room that brings its own sky and weather, like the city, sets "sky": null. Then nothing of the
+## backdrop above is built, and the stage only adds what goes on top of it:
+##
+##   gloom          the whole room falls into the dark and only lights cut through it. "gloom" is how much
+##                  in the first half, "gloom_storm" in the second, "ambient" the light that is left.
+##                  Everything in the group "lights" shines in it, exactly as in the pipe (scripts/dark.gd)
+##   dim            put it to any value to change the gloom slowly, for a moment that needs less or more light
+##   remember(draw, seconds, color)    time stands still: everything behind the fighters is one quiet colour,
+##                  and draw(on) paints a memory on it, (0, 0) on the ground in the middle. The boss should
+##                  turn into a shape while memory is above 0
+##   lift(at)       the light comes back, slowly. Call it when the boss has found peace
 ##
 ## Fighters stay readable: the middle of the picture is the brightest, the duck keeps its own light, rain
 ## and mist thin out around it, and it stays dry under its umbrella. Flashes are never closer together than
@@ -66,6 +79,12 @@ const LOOK := {
 	"loose": ["ember", "seed", "ember", "feather"], "loose_storm": ["leaf", "leaf", "drop", "drop", "feather"], "loose_won": ["gold", "gold", "seed"],
 	"feather": Color("#4b616d"), "leaf": Color("#4d5b3c"),
 	"floor": 300.0,  ## Height of the arena's ground in the world.
+	"gloom": 0.0, "gloom_storm": 0.0,
+	"ambient": Color(0.5, 0.56, 0.72), "ambient_storm": Color(0.24, 0.3, 0.46),
+	"halo": 0.1,  ## How much the air itself catches the light in the gloom.
+	"own_light": Color("#dfe6ee"),  ## The little light that the duck and the boss carry with them.
+	"grade": 0.22,  ## How much the screen shader drains the colours in the storm.
+	"shadow_z": -91,
 }
 const TOWERS := preload("res://art/stage_towers.png")
 const ROOF := preload("res://art/stage_ceiling.png")
@@ -89,9 +108,17 @@ var bolt := Vector2(320, 90)  ## Where the light of the last lightning comes fro
 var focus := Vector2.INF  ## Where the camera should look.
 var pull := 0.0
 var bars := 0.0
+var memory := 0.0  ## 1 while the boss remembers something.
+var dim := -1.0  ## Below 0 the gloom follows the fight. Else it goes where this says.
+var gloom := 0.0
 var corner := Vector2.ZERO
 
+var _own := true  ## It brings its own sky.
 var _dark_goal := 0.0
+var _dark: Dark
+var _memory_left := 0.0
+var _memory_draw := Callable()
+var _memory_color := Color.WHITE
 var _dark_speed := 0.4
 var _hush_goal := 0.0
 var _pull_goal := 0.0
@@ -124,6 +151,8 @@ var _bolt_node := Node2D.new()
 var _beam_node := Node2D.new()
 var _shadow_node := Node2D.new()
 var _bar_node := Control.new()
+var _flat_node := Node2D.new()
+var _memory_node := Node2D.new()
 var _told := {}  ## What the shaders already know.
 var _strips := {}  ## The three strips of cloud.
 
@@ -133,6 +162,7 @@ func setup(for_room: Node2D, for_boss: Node2D) -> void:
 	boss = for_boss
 	look = LOOK.duplicate()
 	look.merge(boss.stage_look(), true)
+	_own = look.sky != null
 	z_as_relative = false
 	z_index = -99
 	visible = false
@@ -146,7 +176,7 @@ func setup(for_room: Node2D, for_boss: Node2D) -> void:
 	for p: AudioStreamPlayer in [_rain_sound, _wind_sound]:
 		p.volume_db = -80.0
 		add_child(p)
-	if not Game.muted:
+	if not Game.muted and _own:
 		_rain_sound.stream = Game.loop("stage_rain")
 		_wind_sound.stream = Game.loop("stage_wind")
 
@@ -176,7 +206,10 @@ func darken(seconds := 1.6) -> void:
 	dawn = -1.0
 
 
-func shadow(goal: float, seconds := 1.5) -> void:
+func shadow(goal: float, seconds := 1.5, color := Color(-1, 0, 0)) -> void:
+	if goal > 0.0:
+		_materials.shadow.set_shader_parameter("tint", color if color.r >= 0.0 else Color(look.clouds[0]).darkened(0.35))
+		_materials.shadow.set_shader_parameter("hem", color.darkened(0.15) if color.r >= 0.0 else Color(look.clouds[1]))
 	_shadow_goal = goal
 	_shadow_speed = 1.0 / maxf(seconds, 0.01)
 
@@ -200,7 +233,8 @@ func reveal(at: Vector2) -> void:
 	gust(at.x, 1.0, 1.5)
 	gust(at.x, -1.0, 1.5)
 	air.blow_out(at, 420.0)
-	_scatter(at)
+	if _own:
+		_scatter(at)
 
 
 ## A wall of wind that starts at from_x and runs left (-1) or right (1).
@@ -241,6 +275,9 @@ func strike(at: Vector2, power := 0.95) -> bool:
 
 
 func win(at: Vector2) -> void:
+	if not _own:  # Whoever lives here decides when it is over. See lift().
+		hold(9.0)
+		return
 	dawn = 0.0
 	storm_goal = 0.0
 	_hush_goal = 1.0
@@ -251,6 +288,27 @@ func win(at: Vector2) -> void:
 	bolt = at
 	for i: String in ["towers", "roof", "scud"]:
 		_strips[i].mat.set_shader_parameter("tear_at", Vector2(clampf(at.x - corner.x, 160, 480), 96.0))
+
+
+## The dark goes, slowly and for good.
+func lift(seconds := 6.0) -> void:
+	dawn = 0.0
+	_hush_goal = 1.0
+	_dark_goal = 0.0
+	_dark_speed = 1.0 / seconds
+	_bars_goal = 0.0
+	_pull_goal = 0.0
+
+
+## Everything stands still while the boss remembers. In real seconds.
+func remember(draw_it: Callable, seconds := 1.2, color := Color("#8398ad")) -> void:
+	_memory_draw = draw_it
+	_memory_left = seconds
+	_memory_color = color
+	for part in ["tint", "hem"]:
+		_materials.memory.set_shader_parameter(part, color.lerp(Color("#fff4dc"), 0.42))
+	Game._impact_wait = maxf(Game._impact_wait, seconds + 0.6)  # Nothing else may flash meanwhile.
+	Game.impact_left = 0.0
 
 
 ## Back to the calm evening, because the duck woke up at its nest.
@@ -280,6 +338,11 @@ func clear(new_boss: Node2D = null) -> void:
 	_fronts.clear()
 	_bolts.clear()
 	_birds.clear()
+	memory = 0.0
+	_memory_left = 0.0
+	dim = -1.0
+	gloom = 0.0
+	_set_gloom()
 	_tint_all()
 
 
@@ -330,6 +393,39 @@ func _rect(m: ShaderMaterial, z: int, size := VIEW) -> ColorRect:
 
 
 func _build() -> void:
+	_shadow_node.material = _mat("shadow", preload("res://shaders/stage_shadow.gdshader"), {"tint": Color(look.clouds[0]).darkened(0.35), "hem": Color(look.clouds[1])})
+	_put(_shadow_node, look.shadow_z, _draw_shadow)
+	var whole := ShaderMaterial.new()
+	whole.shader = Fx.MATTER
+	_flat_node.material = whole
+	_memory_node.material = _mat("memory", preload("res://shaders/stage_shadow.gdshader"), {"low": 9999.0})
+	_put(_flat_node, 3, func(): _flat_node.draw_rect(Rect2(-40, -40, 720, 440), Color(_memory_color, memory)))
+	_put(_memory_node, 3, func(): if _memory_draw.is_valid(): _memory_draw.call(_memory_node))
+	var layer := CanvasLayer.new()
+	layer.layer = 9
+	add_child(layer)
+	_bar_node.draw.connect(func():
+		if bars > 0.0:
+			_bar_node.draw_rect(Rect2(0, 0, 640, roundf(24.0 * bars)), Color("#04090c"))
+			_bar_node.draw_rect(Rect2(0, 360.0 - roundf(24.0 * bars), 640, 40), Color("#04090c")))
+	layer.add_child(_bar_node)
+	if look.gloom_storm > 0.0 or look.gloom > 0.0:
+		add_to_group("lights")
+		_dark = Dark.new()
+		add_child(_dark)
+		_dark.rest(true)
+	if _own:
+		_build_sky()
+
+
+func _put(n: Node2D, z: int, draw_it: Callable) -> void:
+	n.z_as_relative = false
+	n.z_index = z
+	n.draw.connect(draw_it)
+	add_child(n)
+
+
+func _build_sky() -> void:
 	_rect(_mat("sky", preload("res://shaders/stage_sky.gdshader"), {"noise": NOISE, "cold": _colors(look.cold)}), -99)
 	var cloud: Shader = preload("res://shaders/stage_clouds.gdshader")
 	for c: Array in [["towers", TOWERS, -98, look.clouds_far], ["roof", ROOF, -95, look.clouds_roof], ["scud", SCUD, -94, look.clouds_low]]:
@@ -356,12 +452,8 @@ func _build() -> void:
 			lamps.name = "Lamps"
 			lamps.draw.connect(_draw_strip.bind(lamps, look.lamps, l))
 			add_child(lamps)
-	_shadow_node.material = _mat("shadow", preload("res://shaders/stage_shadow.gdshader"), {"tint": Color(look.clouds[0]).darkened(0.35), "hem": Color(look.clouds[1])})
-	for d: Array in [[_shadow_node, -91, _draw_shadow], [_bolt_node, -93, _draw_bolts], [_beam_node, 3, _draw_beam]]:
-		d[0].z_as_relative = false
-		d[0].z_index = d[1]
-		d[0].draw.connect(d[2])
-		add_child(d[0])
+	_put(_bolt_node, -93, _draw_bolts)
+	_put(_beam_node, 3, _draw_beam)
 	var plus := CanvasItemMaterial.new()
 	plus.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_beam_node.material = plus
@@ -371,14 +463,6 @@ func _build() -> void:
 	var rain: Shader = preload("res://shaders/stage_rain.gdshader")
 	_rect(_mat("rain_far", rain, {"noise": NOISE, "near": 0.0, "curtain": 0.85, "color": Color(look.rain).darkened(0.25)}), -3)
 	_rect(_mat("rain_near", rain, {"noise": NOISE, "near": 1.0, "curtain": 0.5, "color": look.rain, "foot": 360.0}), 19)
-	var layer := CanvasLayer.new()
-	layer.layer = 9
-	add_child(layer)
-	_bar_node.draw.connect(func():
-		if bars > 0.0:
-			_bar_node.draw_rect(Rect2(0, 0, 640, roundf(24.0 * bars)), Color("#04090c"))
-			_bar_node.draw_rect(Rect2(0, 360.0 - roundf(24.0 * bars), 640, 40), Color("#04090c")))
-	layer.add_child(_bar_node)
 
 
 # --------------------------------------------------------------------------- every frame
@@ -392,10 +476,14 @@ func step(at: Vector2, dt: float) -> void:
 	pull = move_toward(pull, _pull_goal, real * 1.1)
 	bars = move_toward(bars, _bars_goal, real * 2.6)
 	_bar_node.queue_redraw()
-	if dark <= 0.0 and _dark_goal <= 0.0:
+	_step_memory(real)
+	if dark <= 0.0 and _dark_goal <= 0.0 and (_own or dawn < 0.0 or dawn > 24.0):
 		hush = move_toward(hush, 0.0, real * 0.12)  # After a win the wind comes back by itself, after a while.
-		visible = false
+		visible = memory > 0.0 or bars > 0.0
 		room.backdrop.visible = true
+		if gloom > 0.0:
+			gloom = 0.0
+			_set_gloom()
 		return
 	visible = true
 	dark = move_toward(dark, _dark_goal, dt * _dark_speed)
@@ -409,14 +497,19 @@ func step(at: Vector2, dt: float) -> void:
 		if dawn > 1.8 and dawn < 12.0 and Game.fx.luck.randf() < dt * 11.0:  # Wet things catch the light.
 			var x := corner.x + Game.fx.luck.randf() * 640.0
 			Game.fx.glint(Vector2(x, air.top_at(x) - Game.fx.luck.randf_range(-3.0, 16.0)))
-	_step_lightning(dt)
 	_step_wind(dt)
+	_step_birds(dt)
+	air.step(dt)
+	if not _own:
+		_step_gloom(real)
+		_step_shadow()
+		_light_fighters(dark)
+		return
+	_step_lightning(dt)
 	if out < _lamps_left:
 		if int(out * 9.0) < int(_lamps_left * 9.0) and hush > 0.2:
 			Game.sfx("lamp_out", -9.0 - 5.0 * Game.fx.luck.randf(), 0.12)
 		_lamps_left = out
-	_step_birds(dt)
-	air.step(dt)
 	_dress(dt)
 	_tint_all()
 	_sound(real)
@@ -426,6 +519,68 @@ func step(at: Vector2, dt: float) -> void:
 		_dark_goal = 0.0
 		room.backdrop.visible = true
 		visible = air.alive()
+
+
+func _step_memory(real: float) -> void:
+	_memory_left -= real
+	memory = move_toward(memory, 1.0 if _memory_left > 0.0 else 0.0, real * (5.0 if _memory_left > 0.0 else 2.4))
+	_flat_node.visible = memory > 0.0
+	_memory_node.visible = memory > 0.0
+	if memory > 0.0:
+		_memory_node.position = Vector2(320, _ground())
+		_materials.memory.set_shader_parameter("show", memory)
+		_flat_node.queue_redraw()
+		_memory_node.queue_redraw()
+	else:
+		_memory_draw = Callable()
+
+
+func _step_gloom(real: float) -> void:
+	var goal: float = lerpf(look.gloom, look.gloom_storm, storm) if dim < 0.0 else dim
+	gloom = move_toward(gloom, goal * dark, real * (0.9 if goal * dark < gloom else 0.55))
+	_set_gloom()
+
+
+## Hands the dark and the picture of all lights to the screen shader.
+func _set_gloom() -> void:
+	if _dark == null:
+		return
+	var m: ShaderMaterial = room.post.material
+	m.set_shader_parameter("darkness", smoothstep(0.0, 1.0, gloom) * (1.0 - memory))
+	_dark.rest(gloom <= 0.0)
+	if gloom <= 0.0:
+		return
+	var c: Color = look.ambient.lerp(look.ambient_storm, storm)
+	var bright: float = room.backdrop.flash if "flash" in room.backdrop else 0.0
+	c = c.lerp(Color(0.86, 0.92, 1.05), minf(0.6, bright * 0.8))  # Lightning lights up the whole street.
+	m.set_shader_parameter("ambient", Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("light_map", _dark.texture)
+	m.set_shader_parameter("noise", NOISE)
+	m.set_shader_parameter("mist", look.halo)
+	m.set_shader_parameter("view_corner", corner.round())
+	_dark.follow(corner)
+
+
+## In the gloom both fighters give off just enough light to be seen.
+func shine(on: Node2D, _seen: Rect2) -> void:
+	var duck: Duckling = room.duck
+	if duck.hp > 0:
+		Dark.glow(on, duck.center(), 92.0, look.own_light, 0.62)
+		Dark.glow(on, duck.center(), 34.0, look.own_light, 0.5)
+	if duck.umbrella.tension > 0:
+		Dark.glow(on, duck.canopy_center(), 50.0, Color("#ffd070"), 0.2 * duck.umbrella.tension)
+	if is_instance_valid(boss) and boss.visible:
+		var at: Vector2 = boss.global_position + Vector2(0, -52)
+		Dark.glow(on, at, 170.0, look.own_light, 0.42)
+
+
+func _step_shadow() -> void:
+	_shadow_node.visible = _shadow > 0.0 and is_instance_valid(boss) and boss.has_method("draw_shadow")
+	if _shadow_node.visible:
+		_materials.shadow.set_shader_parameter("low", _ground() + 60.0)
+		_materials.shadow.set_shader_parameter("show", smoothstep(0.0, 1.0, _shadow))
+		_shadow_node.position = Vector2(boss.global_position.x - corner.x, _ground()).round()
+		_shadow_node.queue_redraw()
 
 
 func _step_wind(dt: float) -> void:
@@ -439,10 +594,13 @@ func _step_wind(dt: float) -> void:
 			if w.has_method("push_wave"):
 				w.push_wave(was, g.x, 24.0 * g.w)
 		if Game.fx.luck.randf() < dt * 30.0:
-			Game.fx.spray(Vector2(g.x, look.floor - 3.0), Vector2(g.way * 190.0, -70.0), 2)
+			if _own or storm > 0.4:
+				Game.fx.spray(Vector2(g.x, look.floor - 3.0), Vector2(g.way * 190.0, -70.0), 2)
+			else:
+				Game.fx.dust(Vector2(g.x, look.floor), 1, Vector2(g.way * 120.0, -20.0))
 		if g.gone > 1.7:
 			_fronts.remove_at(i)
-	if storm > 0.6 and dawn < 0.0:
+	if _own and storm > 0.6 and dawn < 0.0:
 		_gust_in -= dt
 		if _gust_in < 0.0:
 			_gust_in = Game.fx.luck.randf_range(3.2, 6.5)
@@ -609,6 +767,8 @@ func _between(a: Array, b: Array, f: float) -> PackedColorArray:
 
 ## Light on everything that is not a fighter. Lightning brightens it for a moment.
 func _tint_all() -> void:
+	if not _own:
+		return
 	var on := dark * (1.0 - smoothstep(3.6, 7.5, dawn))
 	var c := Color.WHITE.lerp(look.ground.lerp(look.ground_storm, storm), smoothstep(0.2, 1.0, on))
 	c = c.lerp(Color(0.95, 1.05, 1.15), minf(0.6, flash * 0.75))
@@ -621,6 +781,10 @@ func _tint_all() -> void:
 	for w in get_tree().get_nodes_in_group("water"):
 		if w.has_method("mood"):
 			w.mood(on, storm * on, flash)
+	_light_fighters(on)
+
+
+func _light_fighters(on: float) -> void:
 	if boss and is_instance_valid(boss):
 		for who: Node2D in [boss, room.duck]:
 			var rig: CanvasItem = who.get_node_or_null("Rig")

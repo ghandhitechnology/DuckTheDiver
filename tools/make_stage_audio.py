@@ -128,6 +128,32 @@ def main():
     save("cut_back", y, 0.66)
 
 
+def memories():
+    """Three times a few notes of the family's waltz, on a music box that is nearly run down."""
+    from make_city_audio import BEAT, RADIO
+    lines = [[n for n in RADIO if n[0] in bars] for bars in ((1, 2), (5, 6), (13, 14))]
+    for k, line in enumerate(lines):
+        y = np.zeros(int(SR * 5.2))
+        first, at = line[0][0], 0.05
+        for i, (bar, beat, long, half) in enumerate(line):
+            slow_down = 1.0 + 0.09 * i  # The spring is almost out.
+            x = t(2.2)
+            f = 440.0 * 2 ** ((half + 12) / 12)
+            note = sum(np.sin(2 * np.pi * f * m * x) * a * np.exp(-x / d) for m, a, d in ((1, 1, 0.55), (2.76, 0.28, 0.16), (5.4, 0.12, 0.07), (0.5, 0.2, 0.7)))
+            note *= np.minimum(1, x / 0.002) * (0.95 ** i)
+            j = int(at * SR)
+            note = note[:len(y) - j]
+            y[j:j + len(note)] += note
+            at += long * BEAT * 0.62 * slow_down
+            if at > 3.4:
+                break
+        for late, much in ((0.071, 0.3), (0.113, 0.24), (0.187, 0.18), (0.29, 0.1)):  # An empty room.
+            j = int(late * SR)
+            y[j:] += y[:-j] * much
+        save("stage_memory_%d" % (k + 1), y, 0.42)
+
+
 if __name__ == "__main__":
+    memories()
     main()
     print("written")

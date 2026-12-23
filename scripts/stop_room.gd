@@ -30,6 +30,8 @@ func _ready() -> void:
 		v[0].stream = Game.loop(v[1])
 		v[0].volume_db = -80.0
 		add_child(v[0])
+	if stage and backdrop is CityBackdrop:  # Lightning counts as a flash too. See Fx.may_flash().
+		backdrop.lightning.connect(func(): Game._impact_wait = maxf(Game._impact_wait, 0.95))
 	_song = get_node_or_null("Song")
 	if _song:
 		_song_was = [_song.radio_db, _song.howl_db]
@@ -78,17 +80,12 @@ func _mix_song(dt: float) -> void:
 
 # --------------------------------------------------------------------------- the rain
 
-## The rain on the umbrella, right above your head, and on his back.
+## The rain on the umbrella, right above your head. Where else it lands is up to the stage.
 func _patter_on_cloth(dt: float) -> void:
 	var under: float = _storm * smoothstep(0.3, 0.9, duck.umbrella.open) * (0.0 if duck.umbrella.flipped else 1.0)
 	_play(_patter, under, -4.0)
 	if under > 0.1 and randf() < dt * 60.0:
 		Game.fx.drops(duck.canopy_center() + Vector2(randf_range(-14, 14), -10), 1, 0.45)
-	if boss is GoodBoy and boss.visible and randf() < dt * 30.0 * _storm:
-		Game.fx.drops(boss.body.hip().lerp(boss.body.chest(), randf()) + Vector2(0, -19), 1, 0.35)
-	if randf() < dt * 30.0 * _storm:
-		for b: StopBus in get_tree().get_nodes_in_group("stop_bus"):
-			Game.fx.drops(b.global_position + Vector2(randf_range(-86, 100), -116), 1, 0.4)
 
 
 func _weather(dt: float) -> void:

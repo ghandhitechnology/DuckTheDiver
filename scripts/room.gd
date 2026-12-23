@@ -199,7 +199,7 @@ func _weather(dt: float) -> void:
 func _screen() -> void:
 	var m: ShaderMaterial = post.material
 	m.set_shader_parameter("hurt", _hurt)
-	m.set_shader_parameter("storm", smoothstep(0.0, 1.0, _storm) * (0.22 if stage else 1.0))
+	m.set_shader_parameter("storm", smoothstep(0.0, 1.0, _storm) * (stage.look.grade if stage else 1.0))
 	m.set_shader_parameter("impact", 1.0 if Game.impact_left > 0.0 else 0.0)
 	var corner := camera.position - Vector2(320, 180)
 	_cuts(m, corner)

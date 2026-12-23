@@ -11,8 +11,8 @@ void fragment() {
 	vec2 p = floor(SCREEN_UV / SCREEN_PIXEL_SIZE);
 	ivec2 cell = ivec2(mod(p, 4.0));
 	float b = BAYER[cell.y * 4 + cell.x];
-	float a = show * (1.0 - 0.75 * smoothstep(low - 90.0, low, p.y));
-	if (COLOR.a < 0.4 || b >= a) {
+	float a = show * COLOR.a * (1.0 - 0.75 * smoothstep(low - 90.0, low, p.y));
+	if (COLOR.a < 0.05 || b >= a) {
 		discard;
 	}
 	if (COLOR.r > 0.95 && COLOR.g < 0.05) {  // Pure red stands for an eye.

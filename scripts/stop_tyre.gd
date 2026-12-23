@@ -68,6 +68,8 @@ func throw_at(target: Vector2, speed := 330.0) -> void:
 	var time := clampf(d.length() / speed, 0.34, 0.95)
 	velocity = d / time - Vector2(0, 0.5 * WEIGHT * time)
 	add_to_group("hittable")
+	Game.fx.thud(global_position, d.normalized(), 0.6, Color("#8f8a86"))
+	Game.fx.blade(global_position, d.normalized(), 17.0, Color("#c8d4dc"), 150.0, 0.3)
 
 
 ## Back to him, however it was sent.

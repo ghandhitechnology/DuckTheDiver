@@ -449,6 +449,43 @@ func blow(at: Vector2, dir: Vector2, power: float, color := Color("#fff4d6"), da
 		shock(at, 50.0 + power * 45.0, 1.5 + power * 1.8, 0.28)
 
 
+## A blow that lands in something soft: a dull thud, dust and tufts of fur. No star, nothing to be proud of.
+func thud(at: Vector2, dir: Vector2, power: float, fur: Color) -> void:
+	power = clampf(power, 0.0, 2.5)
+	feathers(at, dir * 40.0, int(2 + power * 4.0), fur)
+	for i in int(2 + power * 3.0):
+		_add(B.PUFF, at, dir.rotated(luck.randf_range(-0.9, 0.9)) * luck.randf_range(20, 90), luck.randf_range(0.25, 0.5), luck.randi() % 3, fur.lerp(Color("#cfc6b4"), 0.5), 4.0, 10.0)
+	_shape("ring", at, 9.0 + power * 9.0, 0.16, 2.0 + power, fur.lightened(0.5))
+	if power >= 0.7:
+		shock(at, 50.0 + power * 30.0, 1.5 + power, 0.26)
+
+
+## A blow on iron: small, hard and bright, with splinters.
+func clink(at: Vector2, dir: Vector2, power: float) -> void:
+	power = clampf(power, 0.0, 2.5)
+	_shape("flash", at, 32.0, 0.12 + power * 0.03, 1.0, Color("#ffe9b8"), {"kind": 1})
+	sparks(at, Vector2(dir.x * -0.4, -1.0), int(7 + power * 10.0), Color("#ffdf8a"))
+	cut_mark(at, dir, 13.0 + power * 10.0)
+	glint(at + Vector2(luck.randf_range(-5, 5), luck.randf_range(-5, 5)))
+	glow(at, 40.0 + power * 20.0, Color("#ffd890"), 0.2)
+	chips(at, int(1 + power * 2.0), Vector2(dir.x * 60.0, -150.0), Color("#a07850"))
+	if power >= 0.7:
+		shock(at, 90.0, 3.0, 0.3)
+
+
+## Something heavy slides to a stop, or pushes off: a wall of dust, or of water.
+func skid(at: Vector2, way: float, power := 1.0, wet := false) -> void:
+	if wet:
+		for i in int(4 * power):
+			plume(at + Vector2(way * i * 15.0, 0), 58.0 * power * (1.0 - i * 0.18), 5.0, i * 0.03, way)
+		spray(at, Vector2(way * 190.0, -130.0) * power, int(18 * power), 26.0)
+	else:
+		smoke(at + Vector2(way * 10.0, 0), int(7 * power), 30.0, Color("#a79c94"), 20.0)
+		for i in int(6 * power):
+			dust(at + Vector2(way * i * 9.0, 0), 1, Vector2(way * 90.0, -24.0))
+	chips(at, int(6 * power), Vector2(way * 90.0, -170.0), Color("#6d6a70"))
+
+
 ## A cut that opens, shows the dark inside, and closes again.
 func cut_mark(at: Vector2, dir: Vector2, length: float) -> void:
 	var d := dir.rotated(luck.randf_range(-0.5, 0.5)).normalized() * length
@@ -790,7 +827,7 @@ func _process(dt: float) -> void:
 		_behind.dot(c - Vector2(40, 40), Vector2(720, 440), flat_color)
 	for s in _swooshes:
 		s.paint(_behind if s.behind else _before)
-	if flat_left <= 0.0:
+	if flat_left <= 0.0 and (stage == null or stage.memory < 0.4):
 		for s in _shapes:
 			if s.get("wait", 0.0) <= 0.0:
 				_draw_shape(s)
@@ -799,7 +836,7 @@ func _process(dt: float) -> void:
 		_before.cols.fill(INK)
 	queue_redraw()
 	_behind.node.queue_redraw()
-	if flat_left > 0.0:
+	if flat_left > 0.0 or (stage and stage.memory > 0.4):
 		_light.n = 0
 	_light.node.queue_redraw()
 

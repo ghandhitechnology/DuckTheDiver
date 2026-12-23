@@ -360,7 +360,7 @@ func _weather(dt: float) -> void:
 	_flash_t += dt
 	if storm > 0.5:
 		_next_flash -= dt
-		if _next_flash < 0.0:
+		if _next_flash < 0.0 and Game._impact_wait <= 0.0:  # Never right after another flash.
 			_next_flash = randf_range(5.0, 11.0)
 			_flash_t = 0.0
 			_flash_x = randf_range(170.0, 520.0)

@@ -403,7 +403,84 @@ def light():
     SHEET[504:512, 504:512] = 255
 
 
+# --------------------------------------------------------------------------- the girl
+def girl():
+    """The Good Boy remembers her as a shape and nothing more. 10 frames of 48 x 84 px, feet at y 82.
+
+    0 a hand on his head   1 stay   2-5 walking away   6 kneeling, closing his collar   7 waving in the door
+    8 holding her umbrella over somebody   9 the same from the front
+    """
+    n, w, h = 10, 48, 84
+    k = 6
+    out = Image.new("L", (w * n * k, h * k))
+    d = ImageDraw.Draw(out)
+
+    def at(f, x, y):
+        return ((f * w + x) * k, y * k)
+
+    def limb(f, pts, wide):
+        q = [at(f, x, y) for x, y in pts]
+        d.line(q, fill=255, width=int(wide * k), joint="curve")
+        for x, y in q:
+            r = wide * k / 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+
+    def blob(f, x, y, rx, ry):
+        a, b = at(f, x - rx, y - ry), at(f, x + rx, y + ry)
+        d.ellipse([a[0], a[1], b[0], b[1]], fill=255)
+
+    def head(f, x, y, front=False, look=0.0):
+        blob(f, x, y, 6.0, 6.4)
+        blob(f, x - (0 if front else 1.6), y + 0.8, 6.8, 6.6)  # Hair to her chin, and a fringe.
+        if not front:
+            limb(f, [(x + 4.8, y + 1.2 + look), (x + 5.9, y + 1.8 + look)], 1.5)  # A small nose.
+        for side in ((-6.2, 6.2) if front else (-6.6,)):  # Plaits, tied at the end.
+            limb(f, [(x + side, y + 4), (x + side * 1.12, y + 8.5)], 2.6)
+            limb(f, [(x + side * 1.12, y + 10.5), (x + side * 1.16, y + 12.5)], 1.8)
+
+    def coat(f, x, top, foot, lean=0.0, wide=8.6):
+        d.polygon([at(f, x - 4.6 + lean, top), at(f, x + 4.6 + lean, top), at(f, x + wide, foot), at(f, x - wide, foot)], fill=255)
+        blob(f, x + lean, top + 1.5, 4.8, 3.0)
+
+    def legs(f, x, hip, a, b):
+        for foot in (a, b):
+            limb(f, [(x + (foot[0] - x) * 0.25, hip), foot], 2.8)
+            limb(f, [(foot[0], foot[1] - 4), (foot[0], foot[1] - 0.6), (foot[0] + 2.4, foot[1] - 0.6)], 3.4)  # Boots.
+
+    def bag(f, x, y):
+        blob(f, x, y, 4.0, 6.4)
+
+    def canopy(f, x, y, r):
+        d.pieslice([*at(f, x - r, y - r * 0.72), *at(f, x + r, y + r * 0.72)], 180, 360, fill=255)
+        for i in range(4):  # Points between the ribs.
+            a = x - r + r * 0.5 * i
+            d.pieslice([*at(f, a, y - 3.2), *at(f, a + r * 0.5, y + 2.4)], 180, 360, fill=0)
+        limb(f, [(x, y - r * 0.72 - 3), (x, y - r * 0.72)], 1.2)
+
+    head(0, 20, 40, look=1.0); coat(0, 20, 48, 68); legs(0, 20, 66, (17, 82), (23, 82)); bag(0, 12, 55); limb(0, [(22, 51), (30, 57), (38, 56)], 3.0)
+    head(1, 18, 39); coat(1, 18, 47, 67); legs(1, 18, 65, (15, 82), (21, 82)); bag(1, 10, 54); limb(1, [(20, 50), (28, 50), (35, 47)], 3.0); limb(1, [(35, 47), (36, 42.5)], 3.4)
+    for i in range(4):
+        a = [7, 2.5, -6, -2][i]
+        up = [0, 3.5, 0, 3.5][i]
+        y = [0, -1, 0, -1][i]
+        f = 2 + i
+        head(f, 24, 39 + y, look=0.6); coat(f, 24, 47 + y, 67 + y, 0.8); bag(f, 16.5, 54 + y)
+        legs(f, 24, 65 + y, (24 + a, 82 - (up if a > 0 and i == 1 else 0)), (24 - a, 82 - (up if i == 3 else 0)))
+        limb(f, [(25, 50 + y), (25 - a * 0.7, 60 + y)], 2.8)
+    head(6, 20, 50, look=1.4); coat(6, 17, 58, 77, 1.6, 9.5); limb(6, [(10, 76), (16, 81), (22, 81)], 4.4); limb(6, [(20, 74), (26, 74), (27, 81)], 3.6)
+    limb(6, [(20, 61), (28, 65), (35, 62)], 3.0); limb(6, [(19, 62), (27, 68), (35, 65)], 3.0)
+    head(7, 24, 39, True); coat(7, 24, 47, 67); legs(7, 24, 65, (21, 82), (26, 82)); limb(7, [(28, 50), (34, 45), (36, 36)], 3.0); blob(7, 36, 34, 2.3, 2.6); limb(7, [(20, 50), (17, 60)], 2.8)
+    canopy(8, 28, 24, 18); limb(8, [(27, 11), (23, 57)], 1.4); head(8, 17, 39, look=1.2); coat(8, 17, 47, 67); legs(8, 17, 65, (14, 82), (20, 82)); limb(8, [(18, 50), (24, 54)], 3.0)
+    canopy(9, 24, 26, 18); limb(9, [(28, 13), (28, 56)], 1.4); head(9, 23, 41, True); coat(9, 23, 49, 68); legs(9, 23, 66, (20, 82), (26, 82)); limb(9, [(26, 52), (28, 56)], 3.0); limb(9, [(19, 52), (17, 61)], 2.8)
+    m = np.array(out.resize((w * n, h), Image.BOX)) > 118
+    a = np.zeros((h, w * n, 4))
+    a[..., :3] = 255
+    a[..., 3] = m * 255
+    save(a, "stage_girl")
+
+
 if __name__ == "__main__":
+    girl()
     for step in (towers, ceiling, scud, smoke, dust, columns, crown, flashes, ink, stars, feathers, light):
         step()
     save(SHEET, "fx_sheet")

@@ -121,6 +121,8 @@ func step(dt: float) -> void:
 	if stage.dawn >= 0.0:
 		names = stage.look.loose_won
 		many = int(MANY * 0.8)
+	if names.is_empty():
+		many = 0
 	var calm := 1.0 - 0.96 * stage.hush * (1.0 if stage.dawn < 0.0 else 0.0)  # Before the scream everything hangs in the air.
 	var wind := Vector2.ZERO
 	for i in MANY:
