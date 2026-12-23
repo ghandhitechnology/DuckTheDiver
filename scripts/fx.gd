@@ -82,6 +82,15 @@ func parry(at: Vector2) -> void:
 	sparks(at, Vector2.UP, 22, Color("#fff2b0"))
 
 
+## A last-moment dodge: a thin ring closes in on the duck and lines rush past.
+func slip(at: Vector2, danger: Vector2) -> void:
+	_shapes.append({"k": "close", "p": at, "a": 0.0, "r": 44.0, "t": 0.2, "life": 0.2, "w": 2.6})
+	var past := (at - danger).normalized()
+	for i in 12:
+		_add("streak", at + Vector2(randf_range(-16, 16), randf_range(-16, 12)), past * randf_range(90, 240),
+				randf_range(0.14, 0.3), 1.0, Color("#eafff4"), 3.0)
+
+
 func ring(at: Vector2, radius: float) -> void:
 	_shapes.append({"k": "ring", "p": at, "a": 0.0, "r": radius, "t": 0.3, "life": 0.3, "w": 2.5})
 
@@ -171,6 +180,9 @@ func _draw_shape(s: Dictionary) -> void:
 		"ring":
 			_crescent(s.p, s.r * grow, 0, PI, s.w * f, hot)
 			_crescent(s.p, s.r * grow, PI, TAU, s.w * f, hot)
+		"close":
+			_crescent(s.p, s.r * f + 6.0, 0, PI, s.w * (1.2 - f), hot)
+			_crescent(s.p, s.r * f + 6.0, PI, TAU, s.w * (1.2 - f), hot)
 		"star":
 			for k in 4:
 				var d := Vector2.from_angle(s.a + k * PI / 4.0)

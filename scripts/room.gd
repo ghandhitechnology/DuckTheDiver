@@ -7,6 +7,10 @@ extends Node2D
 
 var _shake_t := 0.0
 var _cam := Vector2.ZERO
+var _cam_was := Vector2.ZERO
+var _duck_was := Vector2.ZERO
+var _kick := Vector2.ZERO
+var _kick_vel := Vector2.ZERO
 var _look := 0.0
 var _locked := false
 var _dead_for := 0.0
@@ -34,7 +38,7 @@ func _ready() -> void:
 	camera.position = _cam
 	heron.woke.connect(_on_woke)
 	heron.beaten.connect(_on_beaten)
-	duck.learned.connect(func(what: String): hud.banner("YOU LEARNED: " + what, "YOUR THIRD STAB REACHES FURTHER"))
+	duck.learned.connect(func(what: String): hud.banner("YOU LEARNED: " + what, "THE THRUST THAT ENDS YOUR COMBO REACHES FURTHER"))
 	wall_shape.set_deferred("disabled", true)
 	for i in 46:
 		_motes.append({"p": Vector2(randf() * 640, randf() * 360), "d": randf_range(0.5, 1.5), "w": randf() * 9.0})
@@ -72,7 +76,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _wanted() -> Vector2:
 	var goal := duck.global_position + Vector2(_look, -46)
 	if _locked:
-		goal.x = arena.get_center().x + clampf((duck.global_position.x - arena.get_center().x) * 0.12, -30, 30)
+		# Keep both of them in view.
+		var middle := (duck.global_position.x + heron.global_position.x) * 0.5 if heron.active() else duck.global_position.x
+		goal.x = arena.get_center().x + clampf((middle - arena.get_center().x) * 0.5, -110, 90)
 	return Vector2(clampf(goal.x, bounds.position.x + 320, bounds.end.x - 320),
 			clampf(goal.y, bounds.position.y + 180, bounds.end.y - 180))
 
@@ -80,9 +86,15 @@ func _wanted() -> Vector2:
 func _process(dt: float) -> void:
 	_look = lerpf(_look, duck.facing * 34.0 + duck.velocity.x * 0.16, 1.0 - pow(0.05, dt))
 	_cam = _cam.lerp(_wanted(), 1.0 - pow(0.004, dt))
-	_shake_t += dt / maxf(Engine.time_scale, 0.001)
+	var real := minf(dt / maxf(Engine.time_scale, 0.001), 0.05)
+	_shake_t += real
 	var s := Game.trauma * Game.trauma * 9.0
-	camera.position = (_cam + Vector2(sin(_shake_t * 71.0), sin(_shake_t * 57.0 + 1.0)) * s).round()
+	# Hits push the camera and it springs back.
+	_kick_vel += Game.kick * 60.0
+	Game.kick = Vector2.ZERO
+	_kick_vel += (-_kick * 700.0 - _kick_vel * 34.0) * real
+	_kick = (_kick + _kick_vel * real).limit_length(9.0)
+	camera.position = _on_pixels() + (_kick + Vector2(sin(_shake_t * 71.0), sin(_shake_t * 57.0 + 1.0)) * s).round()
 	camera.force_update_scroll()
 	backdrop.follow(camera.position - Vector2(320, 180), dt)
 	front.queue_redraw()
@@ -93,6 +105,20 @@ func _process(dt: float) -> void:
 		if _dead_for > 1.5:
 			_dead_for = 0.0
 			_back_to_nest()
+
+
+## The camera sits on whole pixels. While it travels along with the duck it rounds together
+## with it, otherwise the duck would flicker back and forth by one pixel.
+func _on_pixels() -> Vector2:
+	var at := _cam.round()
+	var here := duck.global_position
+	for axis in 2:
+		var moved := _cam[axis] - _cam_was[axis]
+		if absf(moved) > 0.2 and absf(here[axis] - _duck_was[axis] - moved) < absf(moved):
+			at[axis] = roundf(here[axis]) + roundf(_cam[axis] - here[axis])
+	_cam_was = _cam
+	_duck_was = here
+	return at
 
 
 func _back_to_nest() -> void:

@@ -25,6 +25,13 @@ func _ready() -> void:
 	_mesh_mat.shader = load("res://shaders/water.gdshader")
 	_mesh_mat.set_shader_parameter("noise", load("res://art/noise.png"))
 	material = _mesh_mat
+	# The mirror needs a picture of everything behind it. Taking one ourselves keeps it from
+	# going black when an animal drawn as a group is off screen.
+	var picture := BackBufferCopy.new()
+	picture.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	picture.z_as_relative = false
+	picture.z_index = z_index - 1
+	add_child(picture)
 
 
 func poke(x: float, force: float) -> void:

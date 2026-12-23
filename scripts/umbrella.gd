@@ -53,8 +53,10 @@ var stress := 0.0  ## Reaches 1 and the canopy gives way.
 var spin := 0.2
 var spin_vel := 0.0
 var extend := 0.0  ## How far a thrust pushes the umbrella out.
+var flat := 1.0  ## Below 1 it is foreshortened, because it is swinging past in front.
 var air_load := 0.0  ## Set by the duck: the air pushing into the canopy.
 
+var _driven := false  ## A swing is moving it by hand this step.
 var _armed := false
 var _opening := false  ## The first swing outwards. Later wobbles do not count as opening.
 var _fresh := 1.0
@@ -82,10 +84,27 @@ func release() -> void:
 	_armed = false
 
 
+## Moves the umbrella along a swing. It keeps its speed when the swing lets go of it.
+func drive(to: float, dt: float) -> void:
+	angle_vel = wrapf(to - angle, -PI, PI) / maxf(dt, 0.0001)
+	angle = wrapf(to, -PI, PI)
+	aim = angle
+	_driven = true
+
+
+## Bursts half open and shuts again.
+func pop() -> void:
+	open = 0.75
+	open_vel = 6.0
+	jolt(8.0)
+
+
 func step(dt: float) -> void:
 	_time += dt
 	_since_block += dt
 	var target := 1.0 if wants_open else -0.16 * coil
+	if _driven and not wants_open:  # Loose cloth billows when it is swung.
+		target = 0.17 * clampf(absf(angle_vel) / 24.0, 0.0, 1.0)
 	var k := SPRING if wants_open else CLOSE_SPRING
 	var c := DAMPING if wants_open else CLOSE_DAMPING
 	if flipped:
@@ -116,9 +135,11 @@ func step(dt: float) -> void:
 		tension = 0
 
 	var heavy := 0.45 if open > 0.5 else 1.0
-	angle_vel += (wrapf(aim - angle, -PI, PI) * stiff_aim * heavy
-			- angle_vel * 1.25 * sqrt(stiff_aim * heavy)) * dt
-	angle = wrapf(angle + angle_vel * dt, -PI, PI)
+	if not _driven:
+		angle_vel += (wrapf(aim - angle, -PI, PI) * stiff_aim * heavy
+				- angle_vel * 1.25 * sqrt(stiff_aim * heavy)) * dt
+		angle = wrapf(angle + angle_vel * dt, -PI, PI)
+	_driven = false
 	spin += spin_vel * dt
 	spin_vel = move_toward(spin_vel, 0.0, dt * (26.0 + absf(spin_vel) * 2.4))
 
@@ -209,7 +230,7 @@ func catch_air(velocity: Vector2, wind: Vector2, normal: Vector2, dt: float, eas
 
 ## Points in this node's own space.
 func tip() -> Vector2:
-	return Vector2.from_angle(angle) * (SHAFT + 4.0 + extend)
+	return Vector2.from_angle(angle) * (SHAFT + 4.0 + extend) * Vector2(1.0, flat)
 
 
 func canopy_center() -> Vector2:
@@ -269,6 +290,7 @@ func _panel(i: int, n: Vector2, side: Vector2, apex: Vector2, inside: bool) -> v
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, flat))
 	var n := Vector2.from_angle(angle)
 	var side := n.orthogonal()
 	# The handle stays in the duck's wing. A long thrust stretches the shaft instead.

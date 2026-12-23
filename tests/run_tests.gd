@@ -62,8 +62,12 @@ func _fresh() -> void:
 
 
 func wait(seconds: float) -> void:
-	for i in maxi(1, int(round(seconds * 120.0))):
+	var left := seconds - 0.001
+	while true:  # Slow motion runs finer steps, so count time and not steps.
 		await physics_frame
+		left -= 1.0 / Engine.physics_ticks_per_second
+		if left <= 0.0:
+			return
 
 
 func tap(action: String, seconds := 0.05) -> void:
@@ -297,6 +301,131 @@ func test_snapback() -> void:
 	check("letting go after a parry hits very hard", before - heron.hp > 15.0, before - heron.hp)
 
 
+# --------------------------------------------------------------------------- flowing attacks
+
+## Stands the heron still in front of the duck to be hit.
+func dummy(gap := 44.0) -> void:
+	place(1200, 298)
+	heron.global_position.x = 1200 + gap
+	heron.dir = -1
+	heron.wake()
+	await wait(0.4)
+	heron.set_physics_process(false)
+	place(1200, 298)
+	await wait(0.1)
+
+
+func test_swings_link_smoothly() -> void:
+	no_heron()
+	place(300, 280)
+	await wait(0.2)
+	var worst := 0.0
+	var turned := 0.0
+	var states := {}
+	var last: float = duck.umbrella.angle
+	for i in 150:
+		if i % 14 == 0:
+			Input.action_press("attack")
+		elif i % 14 == 4:
+			Input.action_release("attack")
+		await physics_frame
+		var step: float = absf(wrapf(duck.umbrella.angle - last, -PI, PI))
+		last = duck.umbrella.angle
+		worst = maxf(worst, step)
+		turned += step
+		states[duck.state] = true
+	check("mashing attack reaches the thrust at the end", states.has(duck.S.THRUST))
+	check("the umbrella never jumps between swings", worst < 0.55, "%.2f rad in one step" % worst)
+	check("and keeps swinging", turned > 18.0, "%.1f rad" % turned)
+
+
+func test_hits_do_not_push_you_back() -> void:
+	await dummy()
+	var before: float = heron.hp
+	var back := 0.0
+	for i in 4:
+		await tap("attack", 0.03)
+		for k in 14:
+			await physics_frame
+			back = minf(back, duck.velocity.x)
+	check("a chain lands several hits", before - heron.hp >= 12.0, before - heron.hp)
+	check("and never throws you backwards", back > -5.0, back)
+	check("landing hits builds flow", duck.flow > 0.15, duck.flow)
+
+
+func test_dash_links_into_a_cut() -> void:
+	await dummy(80.0)
+	var before: float = heron.hp
+	await tap("dash", 0.03)
+	await wait(0.03)
+	await tap("attack", 0.03)
+	var fast := absf(duck.velocity.x)
+	await wait(0.3)
+	check("attacking out of a dash keeps its speed", fast > 270.0, fast)
+	check("and hits on the way through", heron.hp < before, before - heron.hp)
+
+
+func test_air_swings_hold_you_up() -> void:
+	no_heron()
+	place(1200, 100)
+	await wait(0.25)
+	var y: float = duck.global_position.y
+	for i in 3:
+		await tap("attack", 0.03)
+		await wait(0.12)
+	var with_swings: float = duck.global_position.y - y
+	await _fresh()
+	no_heron()
+	place(1200, 100)
+	await wait(0.25)
+	y = duck.global_position.y
+	await wait(0.45)
+	check("swinging in the air slows the fall", with_swings < (duck.global_position.y - y) * 0.6,
+			"%d px against %d" % [with_swings, duck.global_position.y - y])
+
+
+func test_perfect_dodge() -> void:
+	no_heron()
+	place(300, 280)
+	await wait(0.2)
+	await tap("dash", 0.03)
+	check("a dash slips through a strike", attack_from(Vector2.LEFT) == "dodge")
+	check("and sharpens the next hit", duck.sharp > 0.5, duck.sharp)
+	check("without losing health", duck.hp == 5)
+
+
+func test_you_can_always_defend() -> void:
+	no_heron()
+	place(300, 280)
+	await wait(0.2)
+	await tap("attack", 0.03)
+	Input.action_press("umbrella")
+	await wait(0.09)
+	check("opening the umbrella cuts a swing short and still parries", attack_from(Vector2.LEFT) == "parry")
+
+
+func test_parry_right_after_a_swing() -> void:
+	for angle: float in [-150.0, -60.0, 60.0, 170.0]:
+		await _fresh()
+		no_heron()
+		place(180, 280)
+		await wait(0.2)
+		Input.action_press("umbrella")
+		await wait(0.03)
+		duck.umbrella.angle = deg_to_rad(angle)
+		await wait(0.02)
+		var steep := Vector2(-0.4, 0.9).normalized()
+		check("a steep stab is parried wherever the umbrella was (%d)" % angle, attack_from(steep) == "parry")
+
+
+func test_steps_fit_any_screen() -> void:
+	for hz: float in [30.0, 59.94, 60.0, 75.0, 100.0, 120.0, 144.0, 165.0, 240.0, 360.0]:
+		var steps: int = game.steps_for(hz)
+		check("%s Hz" % hz, steps >= 119 and steps % roundi(hz) == 0, steps)
+	for odd: float in [-1.0, 0.0, INF, NAN, 100000.0]:
+		check("odd screen %s" % odd, game.steps_for(odd) == 120)
+
+
 # --------------------------------------------------------------------------- the heron
 
 func test_every_heron_attack_can_be_answered() -> void:
@@ -343,26 +472,40 @@ func test_gust_carries_an_open_umbrella() -> void:
 	check("without turning the umbrella inside out", not duck.umbrella.flipped)
 
 
+func test_heron_leaves_the_corner() -> void:
+	place(1440, 298)
+	heron.global_position.x = heron.arena_right - 5.0
+	heron.wake()
+	var most_left := 9999.0
+	for i in 600:
+		duck.hp = 5
+		if duck.global_position.x < 1420.0:
+			place(1440, 298)
+		await physics_frame
+		most_left = minf(most_left, heron.global_position.x)
+	check("a cornered heron jumps back to open water", most_left < heron.arena_right - 140.0, most_left)
+
+
 func test_stagger_and_finish() -> void:
 	place(1250, 298)
 	heron.wake()
 	await wait(0.2)
 	heron.take_hit({"damage": 1.0, "poise": 200.0, "at": heron.chest(), "dir": Vector2.RIGHT, "power": 1.0, "kind": "stab"})
-	check("losing its balance knocks it down", heron.state == 9)
+	check("losing its balance knocks it down", heron.state == heron.S.STAGGER)
 	await wait(0.6)
 	var before: float = heron.hp
 	place(heron.global_position.x + heron.dir * 45.0, 298)
 	await tap("attack")
 	await wait(1.4)
 	check("the finisher lands", before - heron.hp > 35.0, before - heron.hp)
-	check("and lets go of you", duck.state != 13, duck.state)
+	check("and lets go of you", duck.state != duck.S.FINISH, duck.state)
 
 
 func test_heron_leaves_when_beaten() -> void:
 	place(1250, 298)
 	heron.wake()
 	await wait(0.2)
-	heron.take_hit({"damage": 500.0, "poise": 0.0, "at": heron.chest(), "dir": Vector2.RIGHT, "power": 1.0, "kind": "stab"})
+	heron.take_hit({"damage": heron.MAX_HP + 1.0, "poise": 0.0, "at": heron.chest(), "dir": Vector2.RIGHT, "power": 1.0, "kind": "stab"})
 	await wait(9.0)
 	check("a beaten heron flies away", heron.state == 12, heron.state)
 	check("and you learn its long thrust", duck.knows_long_thrust)

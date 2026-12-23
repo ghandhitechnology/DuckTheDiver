@@ -60,12 +60,27 @@ spring drives that number. The moves below come out of the same physics, so they
 - **Tension.** Blocked hits bend the ribs and store energy. Letting go releases it.
 - **Inside out.** Too much force flips it. It then won't shield or glide until you whip it back.
 
+**It should flow.** These rules matter more than any single move:
+
+- Each swing starts exactly where the last one ended, so a combo is one unbroken line. The ribbon
+  behind the umbrella shows it.
+- Hits never push you backwards. Swings carry you forwards, and speed from a dash is kept.
+- You can defend at any moment, even in the middle of a swing. Landing a hit gives your dash back.
+- Attacking in the air holds you up for a while, so fights can leave the ground.
+- **Flow** builds while you hit, parry and dodge, and makes you a little faster. Being hit or
+  standing around loses it.
+- The harder you press an animal, the sooner it answers. Swinging alone barely upsets its balance.
+  Parries, head bounces and snapbacks do.
+
 **The moves**
 
 | Move | Input | What the umbrella does |
 |---|---|---|
-| Jab combo | Attack | Closed, used like a spear. The third hit lunges. |
-| Up and down stab | Up or Down + Attack | The down stab bounces you off whatever it hits. |
+| **Combo** | Attack x4 | Overhead, uppercut, somersault, then a long thrust that pops open on contact. |
+| **Dash cut** | Attack during a dash | A low sweep that keeps all your speed and carries you through. |
+| **Leap cut** | Up + Attack | A rising swing that takes you with it, straight into an air combo. |
+| **Head bounce** | Down + Attack in the air | Bounces you off whatever it hits, into a somersault. |
+| **Perfect dodge** | Dash through a strike | Time stretches, and your next hit counts for much more. |
 | **Bloom** | Tap Umbrella | Snaps open. Shoves enemies, water, grass and projectiles. |
 | **Shield** | Hold Umbrella | Blocks what it faces. Each block stores tension. |
 | **Perfect parry** | Get hit *while it is still opening* | No damage, full tension, enemy thrown off balance. |

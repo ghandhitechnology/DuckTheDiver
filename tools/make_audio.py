@@ -110,6 +110,15 @@ def main():
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((a / np.abs(a).max() * 0.5 * 32767).astype(np.int16).tobytes())
+    # A swing through air: noise whose pitch rises and falls again.
+    x = t(0.17)
+    bow = np.sin(np.pi * np.clip(x / 0.15, 0, 1))
+    save("cut", (band(x, 900, 3000) * bow ** 3 + band(x, 2600, 7600) * bow ** 7 * 0.9), 0.7)
+    x = t(0.36)
+    save("wheel", band(x, 600, 3400) * (np.sin(2 * np.pi * np.clip(x / 0.34, 0, 1)) ** 2) * (1.0 - 0.5 * x / 0.36), 0.7)
+    x = t(0.55)
+    save("slip", band(x, 1200, 7000) * np.exp(-((x - 0.09) / 0.05) ** 2) + 0.35 * tone(x, 1180, 1760, 0.12) * env(x, 0.05, 0.13)
+         + 0.2 * tone(x, 2360) * env(np.maximum(0, x - 0.05), 0.02, 0.12), 0.7)
     print("Wrote", len([f for f in os.listdir(OUT) if f.endswith(".wav")]), "sounds")
 
 

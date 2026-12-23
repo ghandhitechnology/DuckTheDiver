@@ -287,7 +287,7 @@ reach = 80.0
 [node name="HintAttack" type="Node2D" parent="."]
 script = ExtResource("hint")
 position = Vector2(264, 196)
-text = "{attack} STAB    {dash} DASH"
+text = "{attack} ATTACK    {dash} DASH    PRESS BOTH TO CUT THROUGH"
 reach = 62.0
 
 [node name="HintGlide" type="Node2D" parent="."]

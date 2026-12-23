@@ -8,18 +8,19 @@ extends Node2D
 signal beaten
 signal woke
 
-enum S { SLEEP, WALK, PECK, TRIPLE, SWEEP, GUST, LEAP, HOP, REEL, STAGGER, CAUGHT, LEAVE, GONE }
+enum S { SLEEP, WALK, PECK, TRIPLE, SWEEP, GUST, LEAP, HOP, REEL, STAGGER, CAUGHT, LEAVE, GONE, RAGE }
 
-const MAX_HP := 340.0
+const MAX_HP := 700.0
 const MAX_POISE := 130.0
 const HIP := 47.0
 const BONE := 27.0
 const NECK := 58.0
 const BEAK := 21.0
 const WALK_SPEED := 74.0
+const LINKS := {S.PECK: S.SWEEP, S.TRIPLE: S.LEAP, S.SWEEP: S.PECK, S.GUST: S.LEAP, S.LEAP: S.SWEEP}
 
-@export var arena_left := 940.0
-@export var arena_right := 1540.0
+@export var arena_left := 970.0
+@export var arena_right := 1530.0
 @export var asleep := true
 
 var state := S.WALK
@@ -45,6 +46,9 @@ var _finish_used := false
 var _tell := 0.0
 var _flash := 0.0
 var _under := 0.0
+var _angry := false
+var _cornered := 0.0  ## Seconds spent pinned against the edge.
+var _links := 0  ## Attacks run together since it last stood still.
 
 # Pose
 var _hip_h := HIP
@@ -174,12 +178,15 @@ func take_hit(hit: Dictionary) -> void:
 	_head_vel += hit.dir * 70.0 * hit.power
 	if hit.kind != "finish":
 		vx += hit.dir.x * 26.0 * hit.power
-	Game.sfx("hit_big" if damage > 9.0 else "hit", -2.0 if damage > 9.0 else -4.0)
+	Game.sfx("hit_big" if damage > 9.0 else "hit", -2.0 if damage > 9.0 else -4.0, 0.05, 1.0 + 0.25 * Game.player.flow)
 	Game.fx.feathers(hit.at, hit.dir * 40.0, int(1 + damage * 0.35))
 	Game.fx.sparks(hit.at, hit.dir, 4, Color("#fff4d6"))
 	if hp <= 0.0 and state != S.CAUGHT:
 		_give_up()
 		return
+	if hit.kind == "ender" and state == S.WALK:  # The end of a chain rocks its head back.
+		_head_vel += Vector2(-dir * 160.0, -130.0)
+	_rest -= damage * 0.014  # The harder you press it, the sooner it answers.
 	if state in [S.STAGGER, S.CAUGHT]:
 		return
 	_lose_balance(hit.poise)
@@ -270,6 +277,9 @@ func _physics_process(dt: float) -> void:
 	if state != S.STAGGER and state != S.CAUGHT:
 		_beak_goal = _beak_aim(_player_at())
 
+	var edge := minf(global_position.x - arena_left, arena_right - global_position.x)
+	_cornered = _cornered + dt if edge < 75.0 and lift <= 0.0 else 0.0
+
 	match state:
 		S.SLEEP: _sleep()
 		S.WALK: _walk(dt)
@@ -283,6 +293,7 @@ func _physics_process(dt: float) -> void:
 		S.STAGGER: _stagger(dt)
 		S.CAUGHT: _caught(dt)
 		S.LEAVE: _leave(dt)
+		S.RAGE: _rage(dt)
 
 	global_position.x += vx * dt
 	if state != S.LEAVE:
@@ -325,6 +336,13 @@ func _sleep() -> void:
 
 func _walk(dt: float) -> void:
 	_idle_head()
+	if _cornered > 0.55 and state == S.WALK and Game.player.hp > 0:
+		_leap_out()
+		return
+	if phase_two() and not _angry:
+		_angry = true
+		_go(S.RAGE)
+		return
 	_face_player()
 	var d := absf(_player_at().x - global_position.x)
 	var want := 0.0
@@ -391,8 +409,40 @@ func attack(s: int) -> void:
 
 
 func _finish_attack(rest := 0.45) -> void:
+	var ended := state
 	_go(S.WALK)
-	_rest = rest * (0.55 if phase_two() else 1.0) * randf_range(0.8, 1.25)
+	# Hurt, it runs one attack straight into the next.
+	if _angry and _links < 2 and LINKS.has(ended) and Game.player.hp > 0 and randf() < 0.6:
+		var far := absf(_player_at().x - global_position.x) > 150.0
+		_links += 1
+		attack(S.LEAP if far and ended != S.LEAP else LINKS[ended])
+		return
+	_links = 0
+	_rest = rest * (0.5 if phase_two() else 0.8) * randf_range(0.8, 1.25)
+
+
+## Half beaten: it throws its wings up and screams, and the air shoves everything away.
+func _rage(dt: float) -> void:
+	_slow_down(dt)
+	_spread_goal = 1.0
+	_lean_goal = -0.4
+	_head_goal = neck_base() + Vector2(-dir * 4.0, -46.0 + sin(t * 60.0) * 1.5)
+	_beak_goal = -0.7 if dir > 0 else PI + 0.7
+	if phase == 0 and t > 0.3:
+		_next()
+		_beak_gap = 0.9
+		Game.sfx("screech", 2.0, 0.02, 0.9)
+		Game.shake(0.5)
+		Game.slow(0.7, 0.45)
+		Game.burst(chest(), 220.0, 2.4)
+		Game.fx.ring(_head, 90.0)
+		Game.fx.feathers(chest(), Vector2(0, -50), 22)
+		if _player_at().distance_to(chest()) < 130.0:
+			Game.player.velocity += Vector2(signf(_player_at().x - global_position.x) * 210.0, -90.0)
+	elif phase == 1:
+		_flap_speed = 20.0
+		if t > 0.8:
+			attack(S.GUST)
 
 
 ## The warning before every strike.
@@ -405,8 +455,8 @@ func _glint() -> void:
 func _beak_hits(force: float, strain: float, hit_dir := Vector2.ZERO, damage := 1) -> String:
 	if _done_hit or Game.player == null:
 		return ""
-	var a := _prev_tip
 	var b := beak_tip()
+	var a := _prev_tip if t > 0.012 else b  # Turning to strike is not yet a strike.
 	if Game.player.touched_by(a, b, 3.0) == "" and Game.player.touched_by(_head, b, 3.0) == "":
 		return ""
 	var d := hit_dir if hit_dir != Vector2.ZERO else (b - neck_base()).normalized()
@@ -427,11 +477,21 @@ func _thrown_back() -> void:
 
 # --------------------------------------------------------------------------- attacks
 
+## Steps back while it winds up, so that something at its feet is in reach of the beak.
+func _make_room(dt: float) -> void:
+	var d := (_player_at().x - global_position.x) * dir
+	var back := arena_left + 12.0 if dir > 0 else arena_right - 12.0
+	if d < 58.0 and absf(global_position.x - back) > 14.0:
+		vx = move_toward(vx, -dir * 150.0, 900.0 * dt)
+	else:
+		_slow_down(dt)
+
+
 ## One stab. Returns true when it is over.
 func _stab_step(windup: float, dt: float) -> bool:
 	match phase:
 		0:
-			_slow_down(dt)
+			_make_room(dt)
 			_hip_goal = HIP - 4.0
 			_lean_goal = -0.16
 			var pull := clampf(t / windup, 0.0, 1.0)
@@ -439,14 +499,14 @@ func _stab_step(windup: float, dt: float) -> bool:
 			if t > windup - 0.24 and _tell <= 0.0 and not _head_locked:
 				_head_locked = true
 				_glint()
-			if t < windup - 0.07:
-				_strike_to = _player_at() + Game.player.velocity * 0.06
+			if t < windup - 0.03:
+				_strike_to = _player_at() + Game.player.velocity * 0.075
 			if t >= windup:
 				var base := neck_base()
 				_strike_to.y = minf(_strike_to.y, global_position.y - 2.0)
 				var to := _strike_to - base
-				if to.x * dir < 18.0:  # It can't stab straight down or behind itself.
-					to.x = 18.0 * dir
+				if to.x * dir < 5.0:  # It can stab straight down, but not behind itself.
+					to.x = 5.0 * dir
 				to = to.limit_length(NECK + BEAK + 34.0)
 				_strike_to = base + to
 				_strike_from = _head
@@ -524,7 +584,7 @@ func _sweep(dt: float) -> void:
 	var ahead := 0.12 if dir > 0 else PI - 0.12
 	match phase:
 		0:
-			_slow_down(dt)
+			_make_room(dt)
 			_hip_goal = HIP - 15.0
 			_lean_goal = 0.42
 			_head_goal = Vector2(global_position.x + dir * 12.0, floor_y - 8.0)
@@ -705,6 +765,17 @@ func _start_hop() -> void:
 		Game.player.velocity.x += dir * 170.0
 
 
+## It won't let itself be pinned. It springs over the duck, back to open water.
+func _leap_out() -> void:
+	_go(S.HOP)
+	_cornered = 0.0
+	lift_vel = 268.0
+	vx = signf((arena_left + arena_right) * 0.5 - global_position.x) * 300.0
+	Game.sfx("flap", 3.0)
+	Game.burst(global_position + Vector2(0, -10), 90.0, 1.2, Vector2.UP)
+	Game.fx.dust(global_position, 10)
+
+
 func _hop(dt: float) -> void:
 	_spread_goal = 0.9
 	_flap_speed = 18.0
@@ -824,6 +895,7 @@ func _pose(dt: float) -> void:
 
 func _process(_dt: float) -> void:
 	(rig.material as ShaderMaterial).set_shader_parameter("flash_amount", minf(0.85, _flash))
+	rig.position = Game.rattle() if _flash > 0.0 else Vector2.ZERO
 	art.queue_redraw()
 	queue_redraw()
 

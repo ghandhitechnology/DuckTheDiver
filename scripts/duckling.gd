@@ -5,7 +5,7 @@ extends CharacterBody2D
 signal learned(text: String)
 signal died
 
-enum S { FREE, JAB, UP_STAB, DOWN_STAB, COIL, LUNGE, SPIN, SNAP, FLIPBACK, DASH, DIVE, HURT, EAT, FINISH, REST, DEAD }
+enum S { FREE, SWING, THRUST, DOWN_STAB, COIL, LUNGE, SPIN, SNAP, FLIPBACK, DASH, DIVE, HURT, EAT, FINISH, REST, DEAD }
 
 # --- Movement
 const RUN := 122.0
@@ -31,12 +31,30 @@ const MAX_FOOD := 10
 const HEAL_COST := 3
 const COIL_TIME := 0.34
 
-## Attack timings: [wind-up, active, recovery, damage, balance damage, reach]
-const JABS := [
-	[0.045, 0.085, 0.13, 4.0, 5.0, 9.0],
-	[0.045, 0.085, 0.13, 4.0, 5.0, 9.0],
-	[0.09, 0.10, 0.22, 8.0, 12.0, 15.0],
-]
+## Every swing starts from wherever the last move left the umbrella, so linked swings are one
+## unbroken motion.
+##   from, to: degrees, 0 is forwards and -90 is up. `from` is only used if the umbrella is in
+##             a place the swing can't start from.
+##   way:      1 swings over the top and down, -1 swings low and up.
+##   time:     seconds. The next swing can start after about 60% of it.
+##   step:     how fast it carries the duck forwards.
+const FALL := {"from": -128.0, "to": 66.0, "way": 1.0, "time": 0.21, "step": 165.0, "reach": 9.0,
+	"damage": 4.0, "poise": 2.0, "power": 0.7, "stop": 0.028, "dir": Vector2(0.9, 0.35)}
+const RISE := {"from": 70.0, "to": -136.0, "way": -1.0, "time": 0.21, "step": 165.0, "reach": 9.0,
+	"damage": 4.0, "poise": 2.0, "power": 0.8, "stop": 0.028, "dir": Vector2(0.8, -0.6)}
+## A somersault with the umbrella held out like the spoke of a wheel. Hits twice.
+const WHEEL := {"from": -136.0, "to": 40.0, "way": 1.0, "time": 0.36, "step": 200.0, "reach": 10.0,
+	"damage": 4.0, "poise": 2.5, "power": 0.9, "stop": 0.022, "dir": Vector2(1.0, -0.2), "wheel": true, "link": 0.76}
+## Out of a dash: a low sweep that keeps all the speed.
+const DASH_CUT := {"from": 176.0, "to": -62.0, "way": -1.0, "time": 0.24, "step": 290.0, "reach": 12.0,
+	"damage": 6.0, "poise": 5.0, "power": 1.1, "stop": 0.04, "dir": Vector2(1.0, -0.3)}
+## Up + Attack: a rising swing that takes the duck with it.
+const LEAP_CUT := {"from": 100.0, "to": -112.0, "way": -1.0, "time": 0.27, "step": 70.0, "reach": 12.0,
+	"damage": 5.0, "poise": 4.0, "power": 1.0, "stop": 0.035, "dir": Vector2(0.3, -1.0)}
+const THRUST_TIME := 0.33
+const LINK := 0.58  ## How much of a swing must play before the next one may start.
+
+const FLOAT_TIME := 1.1  ## Seconds of slow falling that air attacks can spend per jump.
 
 @export var spawn_facing := 1
 
@@ -61,8 +79,10 @@ var air_dash := true
 var bloom_jump := true
 var iframes := 0.0
 var invuln := 0.0
-var combo := 0
+var combo := 0  ## Which swing comes next.
 var combo_wait := 0.0
+var flow := 0.0  ## 0 to 1. Grows while you keep the fight moving. Makes swings and feet faster.
+var sharp := 0.0  ## Seconds left in which a perfect dodge makes the next hit count for more.
 var coil := 0.0
 var last_wind := Vector2.ZERO
 var prey: Node2D
@@ -73,6 +93,17 @@ var _phase := 0
 var _fall_speed := 0.0
 var _snap_power := 0
 var _snap_sharp := false
+var _cut := FALL
+var _u := 0.0  ## How far through the swing, 0 to 1.
+var _turn_from := 0.0
+var _turn := 0.0
+var _whip := 0.0  ## Part of the swing spent whipping back to where it can start.
+var _hit_landed := false
+var _slipped := false
+var _float_left := FLOAT_TIME
+var _can_leap := true
+var _flow_wait := 0.0
+var _floor_y := 0.0
 var _lunge_burst := false
 var _jumping := false
 var _since_parry := 9.0
@@ -80,12 +111,15 @@ var _braking := false  ## Opened out of a dive: stay overhead until Down is let 
 
 # Looks. The body itself is in duck_body.gd.
 var _flash := 0.0
+var _hurt_for := 0.0  ## Seconds left of flickering after being hit.
 var _hand := Vector2(-1, -9)
 var _ghosts: Array[Dictionary] = []
 
 @onready var rig: CanvasGroup = $Rig
 @onready var body: DuckBody = $Rig/Back
 @onready var umbrella: Umbrella = $Rig/Umbrella
+
+var trail := Trail.new()
 
 
 func _ready() -> void:
@@ -94,6 +128,7 @@ func _ready() -> void:
 	facing = spawn_facing
 	respawn_at = global_position
 	body.setup(self, $Rig/Front)
+	add_child(trail)
 	umbrella.bloomed.connect(_on_bloom)
 	umbrella.flipped_out.connect(_on_flipped_out)
 	rig.scale.x = facing
@@ -151,19 +186,22 @@ func _physics_process(dt: float) -> void:
 	on_floor = is_on_floor()
 	if on_floor:
 		coyote = COYOTE
-		air_dash = true
-		bloom_jump = true
+		_refresh_air()
 	else:
 		coyote -= dt
 	state_t += dt
+	sharp -= dt
+	_flow_wait -= dt
+	if _flow_wait < 0.0:
+		flow = move_toward(flow, 0.0, dt * 0.3)
 	umbrella.extend = move_toward(umbrella.extend, 0.0, dt * 130.0)
 	umbrella.coil = 0.0
 	umbrella.stiff_aim = 900.0
 
 	match state:
 		S.FREE: _free(dt)
-		S.JAB: _jab(dt)
-		S.UP_STAB: _up_stab(dt)
+		S.SWING: _swing(dt)
+		S.THRUST: _thrust(dt)
 		S.DOWN_STAB: _down_stab(dt)
 		S.COIL: _coil(dt)
 		S.LUNGE: _lunge(dt)
@@ -185,6 +223,11 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor() and not was_on_floor:
 		_land()
 	umbrella.step(dt)
+	_hold_umbrella(dt)
+	if _leaves_trail():
+		trail.add(hand() + aim_dir() * 9.0, tip(), clampf(flow + (0.6 if sharp > 0.0 else 0.0), 0.0, 1.0))
+	else:
+		trail.cut()
 
 
 func _read_input(dt: float) -> void:
@@ -192,7 +235,7 @@ func _read_input(dt: float) -> void:
 	ix = 0.0 if locked else signf(_dead_zone(Input.get_axis("move_left", "move_right")))
 	iy = 0.0 if locked else signf(_dead_zone(Input.get_axis("aim_up", "aim_down")))
 	jump_buf = BUFFER if Input.is_action_just_pressed("jump") else jump_buf - dt
-	attack_buf = BUFFER if Input.is_action_just_pressed("attack") else attack_buf - dt
+	attack_buf = BUFFER * 1.6 if Input.is_action_just_pressed("attack") else attack_buf - dt
 	open_buf = BUFFER if Input.is_action_just_pressed("umbrella") else open_buf - dt
 	dash_buf = BUFFER if Input.is_action_just_pressed("dash") else dash_buf - dt
 	dash_wait -= dt
@@ -205,6 +248,19 @@ func _read_input(dt: float) -> void:
 
 func _dead_zone(v: float) -> float:
 	return v if absf(v) > 0.35 else 0.0
+
+
+func _refresh_air() -> void:
+	air_dash = true
+	bloom_jump = true
+	_can_leap = true
+	_float_left = FLOAT_TIME
+
+
+## Rewards anything that keeps the fight moving.
+func gain_flow(amount: float) -> void:
+	flow = minf(1.0, flow + amount)
+	_flow_wait = 1.5
 
 
 func go(s: S) -> void:
@@ -249,11 +305,16 @@ func _free(dt: float) -> void:
 
 
 func _walk_control(dt: float, scale := 1.0) -> void:
-	var goal := ix * RUN * scale
+	var run := RUN * (1.0 + 0.14 * flow)
+	var goal := ix * run * scale
+	var fast := absf(velocity.x) > run and velocity.x * ix > 0.0
 	if on_floor:
-		velocity.x = move_toward(velocity.x, goal, (ACCEL if ix != 0.0 else STOP) * dt)
+		var rate := ACCEL if ix != 0.0 else STOP
+		velocity.x = move_toward(velocity.x, goal, (620.0 if fast else rate) * dt)
 	elif umbrella.area() < 0.3:
-		velocity.x = move_toward(velocity.x, goal, (AIR_ACCEL if ix != 0.0 else 420.0) * dt)
+		# Speed from a dash or a lunge carries on through the air.
+		var rate := AIR_ACCEL if ix != 0.0 else 420.0
+		velocity.x = move_toward(velocity.x, goal, (170.0 if fast else rate) * dt)
 	elif ix == 0.0:  # Let go and the glide settles into a hover.
 		velocity.x = move_toward(velocity.x, 0.0, 90.0 * dt)
 	elif velocity.x * ix < 60.0:
@@ -278,12 +339,18 @@ func _umbrella_control() -> void:
 	elif not held and umbrella.wants_open:
 		umbrella.release()
 		if umbrella.tension > 0:
-			_snap_power = umbrella.tension
-			_snap_sharp = _since_parry < 0.9
-			umbrella.tension = 0
-			go(S.SNAP)
+			_let_go()
 		else:
 			Game.sfx("close", -8.0)
+
+
+## Slams the umbrella shut with everything it has stored.
+func _let_go() -> void:
+	umbrella.release()
+	_snap_power = umbrella.tension
+	_snap_sharp = _since_parry < 0.9
+	umbrella.tension = 0
+	go(S.SNAP)
 
 
 func _aim_free() -> void:
@@ -291,7 +358,7 @@ func _aim_free() -> void:
 	if iy <= 0.0 or on_floor:
 		_braking = false
 	if umbrella.wants_open:
-		umbrella.stiff_aim = 1500.0
+		umbrella.stiff_aim = 1500.0 if umbrella.open > 0.7 else 7000.0
 		if on_floor:
 			a = -14.0
 			if iy < 0.0:
@@ -349,8 +416,9 @@ func _try_dash() -> bool:
 	if ix != 0.0:
 		face(int(ix))
 	air_dash = false
-	dash_wait = 0.42
+	dash_wait = 0.34
 	iframes = DASH_TIME + 0.03
+	_slipped = false
 	velocity = Vector2(facing * DASH_SPEED, 0.0)
 	body.squash = Vector2(1.35, 0.7)
 	Game.sfx("dash", -3.0)
@@ -369,8 +437,12 @@ func _air(dt: float) -> void:
 		g = DIVE_ACCEL
 	elif not on_floor and absf(velocity.y) < 45.0 and Input.is_action_pressed("jump") and umbrella.area() < 0.3:
 		g *= 0.55  # A little float at the top of a held jump.
-	if state in [S.FREE, S.JAB, S.UP_STAB] and velocity.y < -120.0 and not Input.is_action_pressed("jump") and _jumping:
+	if state == S.FREE and velocity.y < -120.0 and not Input.is_action_pressed("jump") and _jumping:
 		velocity.y *= pow(0.0006, dt * 4.0)
+	if not on_floor and velocity.y > -50.0 and _float_left > 0.0 and state in [S.SWING, S.THRUST]:
+		_float_left -= dt  # Fighting in the air holds you there for a while.
+		g *= 0.16
+		velocity.y = minf(velocity.y, lerpf(velocity.y, 24.0, 1.0 - pow(0.001, dt * 3.0)))
 	velocity.y += g * dt
 
 	last_wind = Game.wind_at(center())
@@ -451,19 +523,63 @@ func _start_attack() -> void:
 		if foe.has_method("can_finish") and foe.can_finish(center()):
 			_begin_finish(foe)
 			return
+	if umbrella.tension > 0 and umbrella.wants_open:
+		_let_go()
+		return
 	if umbrella.is_shield() and umbrella.wants_open:
 		go(S.SPIN)
 		return
+	var from_dash := state == S.DASH
+	if ix != 0.0 and not from_dash:
+		face(int(ix))
 	umbrella.release()
-	if iy < 0.0:
-		go(S.UP_STAB)
-	elif iy > 0.0 and not on_floor:
+	if iy > 0.0 and not on_floor:
+		Game.sfx("swing", -6.0)
 		go(S.DOWN_STAB)
+	elif from_dash:
+		combo = 1
+		_begin_swing(DASH_CUT)
+	elif iy < 0.0:
+		combo = 2
+		_begin_swing(LEAP_CUT if _can_leap else RISE)
+		if _can_leap:
+			_can_leap = false
+			velocity.y = -285.0
+			_jumping = false
+			Game.fx.dust(global_position, 5)
 	else:
-		if ix != 0.0:
-			face(int(ix))
-		go(S.JAB)
-	Game.sfx("swing", -7.0 + combo)
+		if combo == 3:
+			go(S.THRUST)
+			Game.sfx("swing", -4.0, 0.03, 0.8)
+		else:
+			_begin_swing([FALL, RISE, WHEEL][combo])
+		combo = (combo + 1) % 4
+	combo_wait = 0.75
+
+
+func _begin_swing(kind: Dictionary) -> void:
+	go(S.SWING)
+	_cut = kind
+	_u = 0.0
+	_whip = 0.0
+	_hit_landed = false
+	_turn_from = umbrella.angle
+	_turn = _way_round(_turn_from, deg_to_rad(kind.to), kind.way)
+	if absf(_turn) < 2.3 or absf(_turn) > 5.3:
+		_whip = 0.26
+		_turn = _way_round(deg_to_rad(kind.from), deg_to_rad(kind.to), kind.way)
+	if kind.has("wheel"):
+		_turn += TAU * kind.way
+		body.flip(1.0, 0.32)
+		if on_floor:
+			velocity.y = -118.0
+			_jumping = false
+	# Each swing in a chain sounds a little higher than the last.
+	Game.sfx("cut" if not kind.has("wheel") else "wheel", -7.0, 0.04, 0.92 + 0.09 * combo + 0.12 * flow)
+
+
+static func _way_round(a: float, b: float, way: float) -> float:
+	return wrapf(b - a, 0.0, TAU) if way > 0.0 else -wrapf(a - b, 0.0, TAU)
 
 
 ## Hits everything along the umbrella once. Returns true if something was hit.
@@ -485,87 +601,147 @@ func _strike(damage: float, poise: float, radius: float, dir: Vector2, kind := "
 	return any
 
 
-func _jab(dt: float) -> void:
-	var j: Array = JABS[combo]
-	var wind: float = j[0]
-	var active: float = j[1]
-	var recover: float = j[2]
-	var reach: float = j[5]
-	if combo == 2 and knows_long_thrust:
-		reach += 13.0
-	_walk_control(dt, 0.35 if on_floor else 0.9)
-	umbrella.stiff_aim = 6000.0
-	var lift := -16.0 if iy < 0.0 else 0.0
-	if state_t < wind:
-		umbrella.aim = deg_to_rad([-42.0, 34.0, -8.0][combo] + lift)
-		umbrella.extend = -7.0
-	elif state_t < wind + active:
-		if _phase == 0:
-			_phase = 1
-			velocity.x += facing * [46.0, 46.0, 175.0][combo]
-			umbrella.angle_vel = 0.0
-			Game.fx.stab(self, [7.0, -7.0, 0.0][combo] + lift, reach + 26.0, combo == 2)
-			if combo == 2:
-				Game.sfx("swing", -2.0)
-		umbrella.aim = deg_to_rad([7.0, -7.0, 0.0][combo] + lift)
-		umbrella.angle = lerp_angle(umbrella.angle, umbrella.aim, 1.0 - pow(0.001, dt * 28.0))
-		umbrella.extend = move_toward(umbrella.extend, reach, dt * 620.0)
-		if _strike(j[3], j[4], 8.0, Vector2(facing, 0), "stab", 0.7 + combo * 0.3):
-			Game.hitstop([0.035, 0.035, 0.075][combo])
-			Game.shake([0.08, 0.08, 0.2][combo])
-			velocity.x = -facing * [35.0, 35.0, 70.0][combo]
+func _swing(dt: float) -> void:
+	_u += dt * (1.0 + 0.25 * flow) / (_cut.time * (1.0 + _whip))
+	_carry_forward(dt, _cut.step)
+	var at: float
+	var part := _u  # The swing itself, without the whip back.
+	if _u < _whip:
+		at = lerp_angle(_turn_from, deg_to_rad(_cut.from), smoothstep(0.0, 1.0, _u / _whip))
+		part = 0.0
 	else:
-		umbrella.aim = deg_to_rad([10.0, -10.0, 0.0][combo] + lift)
-		# Holding the button squeezes the spring for a coil shot.
-		if Input.is_action_pressed("attack") and state_t > wind + active + 0.07:
+		part = clampf((_u - _whip) / (1.0 - _whip), 0.0, 1.0)
+		var start := deg_to_rad(_cut.from) if _whip > 0.0 else _turn_from
+		at = start + _turn * _ease(part, _cut.has("wheel"))
+	umbrella.drive(at, dt)
+	umbrella.extend = _cut.reach * sqrt(sin(clampf(part * 1.05, 0.0, 1.0) * PI)) if part > 0.0 else 0.0
+
+	if _cut.has("wheel") and part > 0.5 and _phase == 0:
+		_phase = 1  # Second time round.
+		_hit_ids.clear()
+	if part > 0.06 and part < 0.9:
+		var bonus := 1.7 if sharp > 0.0 else 1.0
+		if _strike(_cut.damage * bonus, _cut.poise * bonus, 8.5, to_world_dir(_cut.dir).normalized(), "swing", _cut.power * bonus):
+			_on_swing_hit(_cut.stop * (2.2 if bonus > 1.0 else 1.0), _cut.power * bonus)
+			sharp = 0.0
+
+	# You can always defend. Moving on needs the swing to have connected or be mostly done.
+	if _cancel(_hit_landed or part > 0.45):
+		return
+	if attack_buf > 0.0 and part > _cut.get("link", LINK):
+		_start_attack()
+		return
+	if _u >= 1.0:
+		combo_wait = 0.42
+		if Input.is_action_pressed("attack"):  # Holding squeezes the spring for a coil shot.
 			combo = 0
 			go(S.COIL)
-			return
-		var done := state_t - wind - active
-		if done > 0.03 and _cancel():
-			return
-		if done > recover * 0.35 and attack_buf > 0.0:
-			combo = (combo + 1) % 3
-			combo_wait = 0.5
-			_start_attack()
-			return
-		if done > recover:
-			combo = (combo + 1) % 3
-			combo_wait = 0.3
+		else:
 			go(S.FREE)
 
 
-## Lets a quick player leave an attack early to defend or move.
-func _cancel() -> bool:
+## Fast through the middle with a long, soft end that the next swing can grow out of.
+static func _ease(u: float, wheel := false) -> float:
+	if wheel:
+		return lerpf(u, 1.0 - pow(1.0 - u, 2.0), 0.5)
+	return 1.0 - pow(1.0 - pow(u, 1.5), 2.6)
+
+
+func _on_swing_hit(stop: float, power: float) -> void:
+	_hit_landed = true
+	# Landing a hit gives you your dash back, and keeps you up if you are in the air.
+	dash_wait = 0.0
+	air_dash = true
+	if not on_floor and _float_left > 0.0:
+		velocity.y = minf(velocity.y, -46.0)
+	gain_flow(0.07)
+	Game.hitstop(stop)
+	Game.kick += aim_dir() * (1.2 + 1.6 * power)
+	Game.shake(0.05 * power)
+
+
+## Attacks close the gap to what they are aimed at, then hold you at arm's length.
+func _carry_forward(dt: float, step: float) -> void:
+	var gap := 999.0
+	for foe in get_tree().get_nodes_in_group("hittable"):
+		var p: Vector2 = foe.nearest_point(center())
+		if p != Vector2.INF and absf(p.y - center().y) < 90.0:
+			var d := (p.x - global_position.x) * facing
+			if d > -12.0:
+				gap = minf(gap, d)
+	var goal := step * (1.0 if gap < 100.0 else 0.45)
+	if ix * facing > 0.0:
+		goal = maxf(step, RUN * 0.9)
+	elif ix * facing < 0.0:  # Backing off while still swinging forwards.
+		goal = -RUN * 0.6
+	if gap < 24.0 and _cut != DASH_CUT and ix * facing >= 0.0:
+		goal = minf(goal, 26.0)
+	var rate := 700.0 if velocity.x * facing > goal and goal > 0.0 else 1500.0
+	velocity.x = move_toward(velocity.x, goal * facing, rate * dt)
+
+
+## The end of a chain: a long lunge on the point, and the canopy pops open against the target.
+func _thrust(dt: float) -> void:
+	_u += dt * (1.0 + 0.25 * flow) / THRUST_TIME
+	umbrella.stiff_aim = 9000.0
+	var lift := -20.0 if iy < 0.0 else 0.0
+	umbrella.aim = deg_to_rad(lift)
+	if _phase == 0:
+		if state_t <= dt * 1.5:
+			_u = 0.0
+			_hit_landed = false
+			_turn_from = umbrella.angle
+		umbrella.drive(lerp_angle(_turn_from, deg_to_rad(lift), smoothstep(0.0, 0.26, _u)), dt)
+		umbrella.extend = -9.0 * smoothstep(0.0, 0.24, _u)
+		velocity.x = move_toward(velocity.x, facing * 20.0, 1300.0 * dt)
+		if _u > 0.26:
+			_phase = 1
+			umbrella.angle_vel = 0.0
+			velocity.x = facing * 390.0
+			if not on_floor:
+				velocity.y = minf(velocity.y, -20.0)
+			Game.sfx("dash", -4.0, 0.03, 1.15)
+			Game.fx.stab(self, lift, 46.0 + (13.0 if knows_long_thrust else 0.0), true)
+	else:
+		umbrella.extend = move_toward(umbrella.extend, 16.0 + (13.0 if knows_long_thrust else 0.0), dt * 900.0) if _u < 0.75 else umbrella.extend
+		velocity.x = move_toward(velocity.x, facing * (60.0 if _hit_landed else 90.0), 1500.0 * dt)
+		if _u < 0.6:
+			_ghost(dt)
+		if _u < 0.7 and not _hit_landed:
+			var bonus := 1.6 if sharp > 0.0 else 1.0
+			if _strike(10.0 * bonus, 7.0 * bonus, 9.0, Vector2(facing, -0.15), "ender", 1.5 * bonus):
+				sharp = 0.0
+				_on_swing_hit(0.075, 1.6 * bonus)
+				gain_flow(0.08)
+				velocity.x = facing * 70.0
+				umbrella.pop()
+				Game.shake(0.22)
+				Game.sfx("bloom", 0.0, 0.03, 1.2)
+				Game.fx.bloom_ring(tip(), aim_dir(), 34.0, 1.3)
+				Game.burst(tip(), 60.0, 1.3, aim_dir())
+	if _cancel(_hit_landed or _u > 0.6):
+		return
+	if attack_buf > 0.0 and _u > 0.72:
+		_start_attack()
+	elif _u >= 1.0:
+		if Input.is_action_pressed("attack"):
+			go(S.COIL)
+		else:
+			go(S.FREE)
+
+
+## Leaves an attack early to defend or move. Defending is always allowed.
+func _cancel(may_jump := true) -> bool:
 	if open_buf > 0.0:
 		go(S.FREE)
 		return true
 	if dash_buf > 0.0 and _try_dash():
 		return true
-	if jump_buf > 0.0 and coyote > 0.0:
+	if may_jump and jump_buf > 0.0 and coyote > 0.0:
 		go(S.FREE)
+		_try_jump()
 		return true
 	return false
-
-
-func _up_stab(dt: float) -> void:
-	_walk_control(dt, 0.8)
-	umbrella.stiff_aim = 6000.0
-	umbrella.aim = deg_to_rad(-88.0)
-	if state_t < 0.05:
-		umbrella.extend = -6.0
-	elif state_t < 0.15:
-		if _phase == 0:
-			_phase = 1
-			Game.fx.stab(self, -88.0, 38.0, false)
-		umbrella.extend = move_toward(umbrella.extend, 11.0, dt * 620.0)
-		if _strike(5.0, 6.0, 9.0, Vector2.UP):
-			Game.hitstop(0.04)
-			Game.shake(0.1)
-	elif _cancel():
-		return
-	elif state_t > 0.27 or (attack_buf > 0.0 and state_t > 0.2):
-		go(S.FREE)
 
 
 func _down_stab(dt: float) -> void:
@@ -580,8 +756,9 @@ func _down_stab(dt: float) -> void:
 			Game.fx.stab(self, 90.0, 30.0, false)
 		if state_t > 0.03 and _strike(4.0, 5.0, 10.0, Vector2.DOWN):
 			_bounce(1.0)
-			Game.hitstop(0.045)
-			Game.shake(0.12)
+			gain_flow(0.1)
+			Game.hitstop(0.04)
+			Game.kick += Vector2(0, 2.5)
 			go(S.FREE)
 			return
 	if on_floor or state_t > 0.38 or (state_t > 0.12 and _cancel()):
@@ -592,13 +769,15 @@ func _down_stab(dt: float) -> void:
 func _bounce(strength: float) -> void:
 	velocity.y = -290.0 * strength
 	_jumping = false
-	air_dash = true
-	bloom_jump = true
+	_refresh_air()
+	combo = 2  # Straight into the wheel, if you want it.
+	combo_wait = 0.9
 	body.squash_vel += Vector2(-4.0, 7.0)
+	body.flip(1.0, 0.42)
 
 
 func _coil(dt: float) -> void:
-	_walk_control(dt, 0.4)
+	_walk_control(dt, 0.65)
 	if ix != 0.0:
 		face(int(ix))
 	coil = minf(1.0, state_t / COIL_TIME)
@@ -639,7 +818,7 @@ func _lunge(dt: float) -> void:
 		_phase = 1
 		if _lunge_burst:
 			umbrella.open = 0.3
-			umbrella.open_vel = 24.0
+			umbrella.open_vel = 19.0
 			umbrella.wants_open = true
 			var at := tip()
 			Game.sfx("bloom_big", 1.0)
@@ -685,8 +864,14 @@ func _spin(dt: float) -> void:
 			var p: Vector2 = foe.hit_circle(at, 21.0)
 			if p != Vector2.INF:
 				foe.take_hit({"damage": 2.5, "poise": 4.5, "at": p, "dir": Vector2(facing, -0.2), "power": 0.5, "kind": "spin"})
+				gain_flow(0.03)
 				Game.hitstop(0.018)
 				Game.shake(0.05)
+	if state_t > 0.12 and dash_buf > 0.0 and _try_dash():
+		return
+	_try_jump()
+	combo = 2
+	combo_wait = 0.6
 	var held := Input.is_action_pressed("attack")
 	if state_t > 0.95 or (state_t > 0.42 and not held) or not Input.is_action_pressed("umbrella"):
 		attack_buf = 0.0
@@ -701,7 +886,7 @@ func _snap(dt: float) -> void:
 		var power := _snap_power * (1.5 if _snap_sharp else 1.0)
 		# Swing at whatever is closest, so a parried head gets hit even when it is up high.
 		var aim_at := Vector2(facing, -0.1)
-		var best := 78.0
+		var best := 104.0
 		for foe in get_tree().get_nodes_in_group("hittable"):
 			var p: Vector2 = foe.nearest_point(center())
 			if p.distance_to(center()) < best:
@@ -712,7 +897,13 @@ func _snap(dt: float) -> void:
 		umbrella.aim = Vector2(aim_at.x * facing, aim_at.y).angle()
 		umbrella.angle = umbrella.aim
 		umbrella.open_vel = -26.0
-		velocity = Vector2(aim_at.x * 210.0, minf(velocity.y, aim_at.y * 120.0))
+		# Zip across the gap, then tumble through.
+		var rush := clampf((best - 24.0) / 0.1, 190.0, 460.0) if best < 104.0 else 210.0
+		velocity = Vector2(aim_at.x * rush, minf(velocity.y, aim_at.y * 130.0))
+		_ghost(1.0)
+		body.flip(1.0, 0.34)
+		combo = 1
+		combo_wait = 0.9
 		Game.sfx("close", 2.0)
 		Game.sfx("hit_big" if power > 2.0 else "swing", -5.0)
 		Game.fx.snap(center() + aim_at * 14.0, aim_at, 26.0 + 9.0 * power, power)
@@ -720,11 +911,16 @@ func _snap(dt: float) -> void:
 		for foe in get_tree().get_nodes_in_group("hittable"):
 			var p: Vector2 = foe.hit_circle(center() + aim_at * 30.0, 24.0 + 4.0 * power)
 			if p != Vector2.INF:
-				Game.hitstop(0.05 + 0.025 * power)
-				Game.shake(0.12 * power)
+				Game.hitstop(0.04 + 0.022 * power)
+				Game.shake(0.09 * power)
+				Game.kick += aim_at * (2.0 + power)
+				gain_flow(0.08 * power)
+				_float_left = FLOAT_TIME
 				foe.take_hit({"damage": 5.5 * power, "poise": 9.0 * power, "at": p, "dir": aim_at, "power": power * 0.6, "kind": "snap"})
 	umbrella.extend = 8.0
-	if state_t > 0.24 or (state_t > 0.1 and _cancel()):
+	if state_t > 0.09 and attack_buf > 0.0:
+		_start_attack()
+	elif state_t > 0.24 or (state_t > 0.07 and _cancel()):
 		if state == S.SNAP:
 			go(S.FREE)
 
@@ -759,8 +955,16 @@ func _dash(dt: float) -> void:
 	umbrella.aim = deg_to_rad(-172.0)
 	umbrella.stiff_aim = 4000.0
 	_ghost(dt)
-	if state_t > DASH_TIME:
-		velocity.x = facing * RUN * 1.15
+	if attack_buf > 0.0 and state_t > 0.03:
+		velocity.x = facing * DASH_SPEED * 0.95
+		iframes = maxf(iframes, 0.1)
+		_start_attack()
+	elif jump_buf > 0.0 and coyote > 0.0:  # A long, low leap.
+		velocity.x = facing * 262.0
+		go(S.FREE)
+		_try_jump()
+	elif open_buf > 0.0 or state_t > DASH_TIME:
+		velocity.x = facing * 235.0
 		go(S.FREE)
 
 
@@ -798,7 +1002,7 @@ func _dive_impact() -> void:
 		var p: Vector2 = foe.hit_circle(global_position + Vector2(0, -6), 30.0)
 		if p != Vector2.INF and not _hit_ids.has(foe):
 			foe.take_hit({"damage": 5.0, "poise": 14.0, "at": p, "dir": Vector2.UP, "power": 1.2, "kind": "shock"})
-	velocity = Vector2.ZERO
+	velocity = Vector2(ix * RUN * 1.3, 0.0)
 	go(S.FREE)
 
 
@@ -841,7 +1045,7 @@ func _finish(_dt: float) -> void:
 		if state_t > 0.46:
 			_phase = 2
 			umbrella.open = 0.3
-			umbrella.open_vel = 30.0
+			umbrella.open_vel = 19.0  # Any faster and it would turn inside out.
 			umbrella.wants_open = true
 			Game.hitstop(0.14)
 			Game.slow(0.45, 0.35)
@@ -854,9 +1058,12 @@ func _finish(_dt: float) -> void:
 			prey.take_hit({"damage": 34.0, "poise": 0.0, "at": weak, "dir": Vector2(facing, -0.4), "power": 3.0, "kind": "finish"})
 			prey.end_finish()
 			velocity = Vector2(-facing * 170.0, -250.0)
+			body.flip(-1.0, 0.5)  # The blast throws it into a backflip.
+			gain_flow(0.3)
+			_refresh_air()
 	else:
 		velocity.y += GRAVITY_UP * _dt
-		if state_t > 0.72:
+		if state_t > 0.66:
 			umbrella.wants_open = Input.is_action_pressed("umbrella")
 			go(S.FREE)
 
@@ -870,12 +1077,17 @@ func receive(attack: Dictionary) -> String:
 	if state == S.DEAD or state == S.FINISH or state == S.REST or invuln > 0.0:
 		return "none"
 	if iframes > 0.0:
+		_slip(attack.at)
 		return "dodge"
 	var dir: Vector2 = attack.dir.normalized()
 	var force: float = attack.force
 	if umbrella.is_shield() or umbrella.is_expanding():
-		if aim_dir().dot(-dir) > 0.1:
+		# While it is still opening it counts as facing where you point it, not where the
+		# last swing happened to leave it.
+		var pointed := to_world_dir(Vector2.from_angle(umbrella.aim))
+		if aim_dir().dot(-dir) > 0.1 or (umbrella.is_expanding() and pointed.dot(-dir) > 0.0):
 			if umbrella.is_expanding():
+				umbrella.angle = lerp_angle(umbrella.angle, umbrella.aim, 0.8)
 				_parry(attack)
 				return "parry"
 			var gave_way := umbrella.absorb(force, attack.strain)
@@ -883,8 +1095,9 @@ func receive(attack: Dictionary) -> String:
 			if on_floor:
 				velocity.y = 0.0
 			Game.sfx("block", 0.0)
-			Game.hitstop(0.045)
-			Game.shake(0.14 * force)
+			Game.hitstop(0.03)
+			Game.kick += dir * 3.0 * force
+			Game.shake(0.08 * force)
 			Game.fx.sparks(attack.at, -dir, 6, Color("#ffd98a"))
 			invuln = 0.12 if not gave_way else 0.35
 			return "block"
@@ -896,22 +1109,42 @@ func _parry(attack: Dictionary) -> void:
 	umbrella.perfect()
 	_since_parry = 0.0
 	invuln = 0.4
-	air_dash = true
-	bloom_jump = true
+	_refresh_air()
+	dash_wait = 0.0
+	gain_flow(0.35)
 	if not on_floor:
 		velocity.y = minf(velocity.y, -120.0)
 	_flash = 0.6
 	Game.sfx("parry", 2.0, 0.02)
-	Game.hitstop(0.12)
-	Game.slow(0.24, 0.4)
-	Game.shake(0.35)
+	Game.hitstop(0.1)
+	Game.slow(0.42, 0.35)
+	Game.shake(0.25)
+	Game.kick -= attack.dir.normalized() * 4.0
 	Game.fx.parry(attack.at)
 	Game.burst(attack.at, 80.0, 1.6, aim_dir())
+
+
+## Dashing through a strike at the last moment. Time stretches and the next hit is a big one.
+func _slip(at: Vector2) -> void:
+	if _slipped:
+		return
+	_slipped = true
+	sharp = 1.1
+	iframes = maxf(iframes, 0.12)
+	dash_wait = 0.0
+	gain_flow(0.25)
+	_refresh_air()
+	Game.slow(0.4, 0.3)
+	Game.sfx("slip", -1.0, 0.02)
+	Game.fx.slip(center(), at)
 
 
 func _take_damage(amount: int, dir: Vector2) -> void:
 	hp -= amount
 	invuln = 1.15
+	_hurt_for = 1.15
+	flow = 0.0
+	sharp = 0.0
 	_flash = 1.0
 	umbrella.release()
 	umbrella.tension = 0
@@ -932,8 +1165,9 @@ func _take_damage(amount: int, dir: Vector2) -> void:
 
 func _hurt(_dt: float) -> void:
 	umbrella.aim = deg_to_rad(-150.0)
-	if state_t > 0.26:
-		go(S.FREE)
+	if state_t > 0.24 or (state_t > 0.13 and _cancel()):
+		if state == S.HURT:
+			go(S.FREE)
 
 
 func _eat(dt: float) -> void:
@@ -1015,23 +1249,47 @@ func _process(dt: float) -> void:
 	_step_feet(dt)
 	body.tick(dt)
 
-	var n := Vector2.from_angle(umbrella.angle)
-	var goal := Vector2(1, -9.5) + n * Vector2(5.5, 5.0)
-	if state == S.FREE and not umbrella.wants_open and on_floor:
-		goal = Vector2(-1, -9)
-	_hand = _hand.lerp(goal, 1.0 - pow(0.0001, dt * 4.0))
 	umbrella.position = _hand
 
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	var m: ShaderMaterial = rig.material
 	m.set_shader_parameter("flash_amount", _flash)
-	var blinking := invuln > 0.0 and invuln < 1.05 and hp > 0 and state != S.FINISH and _since_parry > 0.6
-	m.set_shader_parameter("fade", 0.45 if blinking and fmod(invuln, 0.12) < 0.06 else 1.0)
+	_hurt_for -= dt
+	var blinking := _hurt_for > 0.0 and state != S.HURT and hp > 0
+	m.set_shader_parameter("fade", 0.45 if blinking and fmod(_hurt_for, 0.12) < 0.06 else 1.0)
 	for g in _ghosts:
 		g.t -= dt
 	_ghosts = _ghosts.filter(func(g): return g.t > 0.0)
 	umbrella.queue_redraw()
 	queue_redraw()
+
+
+func _hold_umbrella(dt: float) -> void:
+	var n := Vector2.from_angle(umbrella.angle)
+	# Swung low, it passes in front of the duck instead of through the ground.
+	if on_floor:
+		_floor_y = global_position.y
+	umbrella.flat = 1.0
+	var height := _floor_y - global_position.y
+	if state in [S.SWING, S.SNAP, S.THRUST] and height > -1.0 and height < 30.0:
+		umbrella.flat = lerpf(1.0, clampf((height + 15.0) / 42.0, 0.34, 1.0), smoothstep(0.0, 0.75, n.y))
+	if state == S.SWING:  # Arm out straight, swinging around the body.
+		_hand = _hand.lerp(Vector2(0.5, -10.0) + n * Vector2(7.0, 7.0 * umbrella.flat), 1.0 - pow(0.0001, dt * 14.0))
+		return
+	var goal := Vector2(1, -9.5) + n * Vector2(5.5, 5.0)
+	if state == S.FREE and not umbrella.wants_open and on_floor:
+		goal = Vector2(-1, -9)
+	_hand = _hand.lerp(goal, 1.0 - pow(0.0001, dt * 4.0))
+
+
+func _leaves_trail() -> bool:
+	match state:
+		S.SWING: return _u > _whip
+		S.THRUST: return _phase == 0
+		S.SNAP: return state_t < 0.12
+		S.DOWN_STAB, S.DIVE: return true
+		S.FREE: return absf(umbrella.angle_vel) > 13.0 and umbrella.open < 0.3 and state_t < 0.12
+	return false
 
 
 func _step_feet(dt: float) -> void:
@@ -1052,4 +1310,4 @@ func _draw() -> void:
 	for g in _ghosts:
 		var p: PackedVector2Array = g.p
 		var a: float = g.t / 0.16
-		DuckBody.shape(self, p[0], p[1], p[2], p[3], Color(1.0, 0.93, 0.74, a * 0.3))
+		DuckBody.shape(self, p[0], p[1], p[2], p[3], Color(1.0, 0.93, 0.74, a * 0.32))

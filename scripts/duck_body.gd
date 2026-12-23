@@ -24,6 +24,9 @@ const HEAD := 5.5
 const PULL := [760.0, 900.0, 520.0, 300.0]
 const DRAG := [38.0, 42.0, 25.0, 15.0]
 
+const MIDDLE := Vector2(0, -10)  ## What a somersault turns around.
+const BALL: Array[Vector2] = [Vector2(-2.8, -8.4), Vector2(-0.6, -11.2), Vector2(3.0, -11.0), Vector2(-7.6, -6.4)]
+
 enum { RUMP_AT, CHEST_AT, HEAD_AT, TAIL_AT }
 
 var duck: Duckling
@@ -36,6 +39,11 @@ var beak_open := 0.0
 
 var _p: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _v: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var _roll := 0.0  ## Somersault angle.
+var _tuck := 0.0  ## 1 is curled into a ball.
+var _roll_turn := 0.0
+var _roll_t := 1.0
+var _roll_for := 1.0
 var _look := 0.0  ## Where the head points, in facing space.
 var _swing := 0.0
 var _swing_vel := 0.0
@@ -62,7 +70,17 @@ func _to_facing(at: Vector2) -> Vector2:
 
 ## Points to draw a fading copy of the body from.
 func snapshot() -> PackedVector2Array:
-	return PackedVector2Array(_p)
+	var out := PackedVector2Array()
+	for p in _p:
+		out.append(_to_world(MIDDLE + (_to_facing(p) - MIDDLE).rotated(_roll)))
+	return out
+
+
+## Tumbles forwards. The duck curls up, goes round and opens out again.
+func flip(turns: float, seconds: float) -> void:
+	_roll_turn = turns * TAU
+	_roll_for = seconds
+	_roll_t = 0.0
 
 
 # --------------------------------------------------------------------------- poses
@@ -95,12 +113,20 @@ func _pose() -> Array[Vector2]:
 		Duckling.S.EAT:
 			var nod := maxf(0.0, sin(duck.state_t * 28.0)) * 2.4
 			return [r + Vector2(-1, 0.6), c + Vector2(0.4, 1.6), Vector2(4.6, -11.8 + nod), r + Vector2(-7, -5)]
-		Duckling.S.JAB, Duckling.S.SNAP, Duckling.S.FLIPBACK, Duckling.S.SPIN, Duckling.S.FINISH:
-			r = Vector2(-3.6, -6.4)
-			c = Vector2(0.2, -8.8)
-			h = Vector2(4.0, -14.2)
-			tail = Vector2(-6.2, -1.6)
-	if duck.state == Duckling.S.FREE or duck.state == Duckling.S.UP_STAB or duck.state == Duckling.S.DOWN_STAB:
+		Duckling.S.SWING, Duckling.S.SNAP, Duckling.S.FLIPBACK, Duckling.S.SPIN:
+			# The whole body follows the umbrella round.
+			var n := Vector2.from_angle(duck.umbrella.angle)
+			r = Vector2(-2.6, -6.6) - n * 1.4
+			c = Vector2(0.2, -9.0) + n * 0.8
+			h = Vector2(2.4, -14.4) + n * 2.8
+			tail = Vector2(-5.6, -1.6) - n * 3.0
+		Duckling.S.THRUST, Duckling.S.FINISH:
+			var out := clampf(duck.umbrella.extend / 12.0, -1.0, 1.0)
+			r = Vector2(-4.0 - 2.4 * maxf(0.0, out), -6.6)
+			c = Vector2(0.2 + 0.8 * out, -8.8)
+			h = Vector2(3.4 + 2.6 * out, -13.6 + 1.2 * out)
+			tail = Vector2(-6.6, -1.4)
+	if duck.state == Duckling.S.FREE or duck.state == Duckling.S.DOWN_STAB:
 		if duck.on_floor and open:  # Braced behind the canopy.
 			r = Vector2(-4.0, -6.2)
 			c = Vector2(-1.8, -8.4)
@@ -117,8 +143,6 @@ func _pose() -> Array[Vector2]:
 			r += Vector2(-0.6, 1.6 * -fall)
 			h += Vector2(0.6, -1.6 * absf(fall) + 1.4)
 			tail += Vector2(0.6, -4.6 * fall) if not open else Vector2(1.4, 1.6)
-	if duck.state == Duckling.S.UP_STAB:
-		h += Vector2(0.4, -1.8)
 	# Under an open canopy the whole body hangs from the wing and swings.
 	var pivot := Vector2(0.5, -15.0)
 	var out: Array[Vector2] = [r, c, h, r + tail]
@@ -126,6 +150,7 @@ func _pose() -> Array[Vector2]:
 		var at := out[i]
 		if _swing != 0.0 and not duck.on_floor:
 			at = pivot + (at - pivot).rotated(_swing)
+		at = at.lerp(BALL[i], _tuck)
 		out[i] = Vector2(at.x * squash.x, at.y * squash.y)
 	return out
 
@@ -137,6 +162,7 @@ func _look_goal() -> float:
 		Duckling.S.HURT: return -0.7
 		Duckling.S.EAT: return 0.75
 		Duckling.S.REST: return 0.25
+		Duckling.S.SWING: return clampf(duck.umbrella.angle * 0.3, -0.5, 0.4)
 	return duck.iy * 0.42 + _swing * 0.5
 
 
@@ -150,6 +176,15 @@ func tick(dt: float) -> void:
 		_blink = randf_range(1.4, 5.0)
 	squash_vel += ((Vector2.ONE - squash) * 520.0 - squash_vel * 24.0) * dt
 	squash = (squash + squash_vel * dt).clamp(Vector2(0.62, 0.62), Vector2(1.45, 1.45))
+
+	if _roll_t < _roll_for:
+		_roll_t += dt
+		var f := clampf(_roll_t / _roll_for, 0.0, 1.0)
+		_roll = _roll_turn * lerpf(f, 1.0 - pow(1.0 - f, 2.0), 0.6)
+		_tuck = sin(f * PI)
+	else:
+		_roll = 0.0
+		_tuck = 0.0
 
 	var hang := 0.0
 	if not duck.on_floor and duck.umbrella.area() > 0.4 and duck.umbrella.aim < 0.0:
@@ -209,7 +244,9 @@ func _leg(side: int, rump: Vector2, chest: Vector2) -> void:
 	var hip := rump + Vector2(0.2 + side * 2.0, 3.2)
 	var foot: Vector2
 	var flat := duck.on_floor
-	if flat:
+	if _tuck > 0.4:
+		foot = hip + Vector2(1.6 + side, 2.6)
+	elif flat:
 		var ph := walk + side * PI
 		foot = Vector2(-2.6 + side * 3.6, -1.0)
 		foot += Vector2(cos(ph) * minf(speed * 0.048, 5.0), -maxf(0.0, sin(ph)) * minf(speed * 0.034, 3.6))
@@ -231,12 +268,13 @@ func _draw() -> void:
 	var chest := _to_facing(_p[CHEST_AT])
 	var head := _to_facing(_p[HEAD_AT]).round()
 	var tail := _to_facing(_p[TAIL_AT])
+	draw_set_transform(MIDDLE - MIDDLE.rotated(_roll), _roll)
 	if not duck.state in [Duckling.S.REST, Duckling.S.DEAD]:
 		_leg(0, rump, chest)
 		_leg(1, rump, chest)
 	shape(self, rump, chest, head, tail, SHADE)
 	# The same shape again, a pixel higher, leaves a thin shadow underneath.
-	var up := Vector2(0, -1)
+	var up := Vector2(0, -1).rotated(-_roll)
 	shape(self, rump + up, chest + up, head, tail + up * 0.5, SKIN)
 
 
@@ -245,6 +283,7 @@ func _draw_front() -> void:
 		return
 	var head := _to_facing(_p[HEAD_AT]).round()
 	var chest := _to_facing(_p[CHEST_AT])
+	front.draw_set_transform(MIDDLE - MIDDLE.rotated(_roll), _roll)
 	limb(front, chest + Vector2(0, -1), NECK, head, NECK, SKIN)
 	front.draw_circle(head, HEAD, SKIN)
 	var ahead := Vector2.from_angle(_look)
@@ -264,7 +303,8 @@ func _draw_front() -> void:
 		front.draw_rect(Rect2(eye + Vector2(0, -1), Vector2(2, 3)), EYE)
 	# The wing is a plain stub. It only shows where it reaches out past the body.
 	if duck.state != Duckling.S.DEAD:
-		limb(front, chest, 1.7, duck.hand_offset(), 1.2, SKIN)
+		var grip := MIDDLE + (duck.hand_offset() - MIDDLE).rotated(-_roll)
+		limb(front, chest, 1.7, grip, 1.2, SKIN)
 
 
 func _wedge(root: Vector2, dir: Vector2, half: float, length: float) -> void:
