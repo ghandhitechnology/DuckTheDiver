@@ -63,6 +63,7 @@ edge("Water", 3508, h(14), "heron_water", "Village", 1)
 # --- air and water
 node("Gusts", "Node2D", "village_wind", position=(0, h(520)), size=(3520, 530))
 node("Lake", "Node2D", "village_water", position=(136, W), width=3235.0, depth=100.0, deep=True)
+solid("Bed", 100, h(-94), 3300, 40, "mud", visible=False)  # However hard you dive, there is a bottom.
 node("MistBehind", "ColorRect", "village_mist", z_index=-16, strength=0.5, near=0.8, high=76.0)
 node("MistBefore", "ColorRect", "village_mist", z_index=17, strength=0.26, near=1.25, high=34.0)
 

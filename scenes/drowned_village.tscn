@@ -105,6 +105,13 @@ width = 3235.0
 depth = 100.0
 deep = true
 
+[node name="Bed" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(100, 406)
+size = Vector2(3300, 40)
+look = "mud"
+visible = false
+
 [node name="MistBehind" type="ColorRect" parent="."]
 script = ExtResource("village_mist")
 z_index = -16

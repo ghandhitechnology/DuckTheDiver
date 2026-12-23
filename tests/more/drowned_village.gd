@@ -503,6 +503,7 @@ func test_drowned_village_attics_are_dry_and_the_rooms_below_are_not() -> void:
 
 func test_drowned_village_falls_cost_nothing() -> void:
 	await _go(60, 16)
+	var deepest := 0.0
 	for i in 34:
 		t.place(110.0 + i * 100.0, W - 390.0)
 		if i % 3 == 0:  # As hard as it gets.
@@ -512,7 +513,11 @@ func test_drowned_village_falls_cost_nothing() -> void:
 		var left := 2.4
 		while left > 0.0 and not (t.duck.on_floor and left < 2.2):
 			left -= await _step()
+		if i % 3 == 0:
+			await t.wait(0.5)
+			deepest = minf(deepest, _high())
 	t.check("not one egg", t.duck.hp == 5, t.duck.hp)
+	t.check("and the water always brings you up again", deepest > -30.0, deepest)
 
 
 ## Godot drops a property in silence when the script doesn't have it.
@@ -555,7 +560,7 @@ func test_drowned_village_random_buttons_never_break_it() -> void:
 			var p: Vector2 = t.duck.global_position
 			if not p.is_finite() or not is_finite(t.duck.umbrella.angle) or not is_finite(t.duck.rig.rotation):
 				broken += 1
-			if p.x < -2.0 or p.x > 3522.0 or p.y > W + 40.0 or p.y < -900.0:
+			if p.x < -2.0 or p.x > 3522.0 or p.y > W + 70.0 or p.y < -900.0:
 				lost += 1
 				where.append(p)
 		_free_all()
