@@ -21,6 +21,7 @@ var _subject: Node2D
 var _hum := 0.0
 var _struck := false
 var _side := 1.0
+var _careless := -1.0
 
 
 func _ready() -> void:
@@ -351,6 +352,17 @@ func _strike(it: Mob) -> void:
 	_sit_down_to(bit)
 
 
+## About half the time it doesn't notice that something down there has both eyes on it.
+func _in_danger() -> bool:
+	if Game.time < _careless or not super():
+		return false
+	if dice.randf() < 0.55:
+		_careless = Game.time + 9.0
+		_whim(W.NONE)
+		return false
+	return true
+
+
 ## Something with both eyes on it, down there in the water. Better not to fly in a straight line.
 func _guard(dt: float) -> void:
 	var from := signf(global_position.x - rival.global_position.x)
@@ -358,7 +370,7 @@ func _guard(dt: float) -> void:
 	_fly_to(goal, 96.0, dt)
 	facing = 1 if rival.global_position.x > global_position.x else -1
 	if rival.quarry != self and whim_t > 0.8:
-		if dice.randf() < 0.45 and is_instance_valid(rival) and not rival.dead:  # And now it is angry.
+		if dice.randf() < 0.3 and is_instance_valid(rival) and not rival.dead:  # And now it is angry.
 			var enemy := rival
 			_whim(W.HUNT)
 			quarry = enemy

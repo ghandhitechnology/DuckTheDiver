@@ -65,6 +65,7 @@ var food: PondLeftover  ## What it is eating.
 ## Its life has dice of its own, so that everything else in the room still rolls the same.
 var dice := RandomNumberGenerator.new()
 var _looks_up := 26.0  ## How far above and below itself it notices the duck.
+var _wary := 96.0  ## How close a hunter has to come before it minds.
 var _attention := 1.0  ## How far it looks for the duck. Less while it is busy with something else.
 var _known := 0.0  ## Seconds that it has been near the screen.
 var _starts_at := 3.0  ## So many seconds after you arrive, life goes on.
@@ -444,7 +445,7 @@ func _in_danger() -> bool:
 	if hunter == null or not is_instance_valid(hunter) or hunter.dead or hunter.whim != W.HUNT:
 		hunter = null
 		return false
-	if hunter.kin in fears and hunter.center().distance_to(center()) < 96.0:
+	if hunter.kin in fears and hunter.center().distance_to(center()) < _wary:
 		rival = hunter
 		_whim(W.GUARD)
 		return true

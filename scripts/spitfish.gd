@@ -68,6 +68,7 @@ func _ready() -> void:
 	prey = ["wasp", "small"]
 	_looks_up = 170.0
 	fears = ["crab"]
+	_wary = 200.0  # That wriggling claw can be seen from far away.
 	max_hp = 14.0
 	meals = 2
 	bulk = 7.0
@@ -663,6 +664,8 @@ func shot_down(what: Critter) -> void:
 
 ## A claw in the water, and something that wriggles at its tip. Some fall for it. The others know what a crab is.
 func _in_danger() -> bool:
+	if is_instance_valid(hunter) and hunter is TinCrab and hunter._part != 1:
+		return false  # It hasn't put its claw into the water yet.
 	if not super():
 		return false
 	_tempted = dice.randf() < 0.55

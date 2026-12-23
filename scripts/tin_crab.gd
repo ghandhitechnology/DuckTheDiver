@@ -201,11 +201,9 @@ func _something_new() -> Node2D:
 
 
 func _in_reach(what: Node2D) -> bool:
-	if not super(what):
-		return false
-	if what is Spitfish:  # It has to be able to stand beside the water.
+	if what is Spitfish:  # It has to be able to stand beside the water. The fish will come by itself.
 		return what.water != null and absf(what.surface() - global_position.y) < 34.0 and _near_bank(what.water) != INF
-	return absf(what.global_position.y - global_position.y) < 26.0 and absf(what.global_position.x - global_position.x) < 150.0
+	return super(what) and absf(what.global_position.y - global_position.y) < 26.0 and absf(what.global_position.x - global_position.x) < 150.0
 
 
 ## The side of that water it can walk to, or INF.

@@ -724,7 +724,7 @@ kind = "table"
 [node name="Note2" type="Node2D" parent="."]
 script = ExtResource("note")
 position = Vector2(2550, 267)
-text = "Weighed today: 412 carp, all sound. The man from the works bought every one of them and told us not to put them back in the water. He wore gloves."
+text = "Weighed today: 412 carp, all sound.\nThe man from the works bought every one,\nand said not to put them back in the water.\nHe wore gloves."
 signed_by = "Ada, at the ponds"
 
 [node name="Net" type="Node2D" parent="."]

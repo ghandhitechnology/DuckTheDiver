@@ -29,7 +29,7 @@ func _ready() -> void:
 
 ## True while it can be found and eaten.
 func there() -> bool:
-	return _gone <= 0.0 and _hidden < 0.5
+	return visible and _gone <= 0.0 and _hidden < 0.5
 
 
 ## Another animal got it. It is back after a while, like when the duck eats it.
