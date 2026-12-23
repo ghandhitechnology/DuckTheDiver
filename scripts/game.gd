@@ -268,6 +268,7 @@ func settle_in(place: String) -> void:
 	if place != "" and not _seen.has(place):
 		_seen[place] = true
 		get_tree().call_group("hud", "place_card", place)
+		Music.chime("place")
 
 
 ## Starts this room again the way you came in, with every egg. What you have done stays done.

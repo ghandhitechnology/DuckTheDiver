@@ -93,4 +93,4 @@ leaves(410, 980, 120); grass(420, 120); grass(660, 210); grass(960, 180); grass(
 moth(620, 200); moth(620, 130); moth(905, 170); moth(560, 30, 12.0); moth(720, 26, 12.0); moth(1240, -30, 12.0); moth(700, -420, 12.0)
 
 song(1476, -745, howl_from=(1900, 1150))
-finish("washing_lines", start=(306, 108), bounds=(0, -940, 1800, 1310))
+finish("washing_lines", start=(306, 108), bounds=(0, -940, 1800, 1310), track="high_lines")

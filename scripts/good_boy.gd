@@ -546,7 +546,7 @@ func _sit(_dt: float) -> void:
 				_thumps = 0.4
 				Game.sfx_at("dog_thump", body.root(), -4.0)
 	else:
-		var now := fposmod(Game.minutes * 60.0, SONG_LONG)
+		var now := fposmod(Music.city_time(), SONG_LONG)
 		for g: Array in GAPS:
 			if now > g[0] - 0.4 and now < g[1]:
 				body.pose("howl")

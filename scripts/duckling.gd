@@ -1607,6 +1607,7 @@ func grow() -> void:
 	dreaming = false
 	velocity = Vector2.ZERO
 	go(S.GROW)
+	Music.moment("grown")
 	Game.sfx("cloth", -8.0, 0.1, 1.3)
 
 

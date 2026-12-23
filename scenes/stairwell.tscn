@@ -41,6 +41,7 @@ script = ExtResource("stairs_room")
 place = "EMPTY WINDOWS"
 look_up = 56.0
 bounds = Rect2(-20, -700, 1120, 1070)
+track = "empty_inside"
 
 [node name="Ground" type="Node2D" parent="."]
 z_index = -10

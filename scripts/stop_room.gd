@@ -52,6 +52,12 @@ func _process(dt: float) -> void:
 	_patter_on_cloth(dt)
 
 
+## Once he has been freed, only the radio is left here, far away. He is listening to it.
+func _meet(b: Node2D) -> void:
+	super(b)
+	b.beaten.connect(func(): Music.place = "")
+
+
 ## If you die just as he gives in, you wake up beside him. There is nothing left to fight.
 func _back_to_nest() -> void:
 	super()

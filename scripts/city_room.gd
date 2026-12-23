@@ -17,6 +17,11 @@ var _high_wind := AudioStreamPlayer.new()
 var _fore_shown := 1.0
 
 
+
+## After the dog has gone home, the whole city has one quiet piece. Where nothing played, nothing does.
+func _music() -> String:
+	return "after_rain" if track != "" and Game.done.has("good_boy") else track
+
 func _ready() -> void:
 	super()
 	Game.echo(0.1, 0.6)

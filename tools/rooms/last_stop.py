@@ -58,4 +58,4 @@ leaves(2050, 200, 26); grass(2060, 120)
 door("Lights", 2352, G, "", "", "THE BRIDGE IS OUT")
 song(-1500, -700, howl_from=(1500 + DOG, 1000 - 110))
 
-finish("last_stop", start=(66, 298), bounds=(0, -660, 2420, 1030), room="stop_room", arena=(L, -150, W, 510), wall=(L - 10, 100))
+finish("last_stop", start=(66, 298), bounds=(0, -660, 2420, 1030), room="stop_room", arena=(L, -150, W, 510), wall=(L - 10, 100), track="last_stop")

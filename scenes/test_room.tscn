@@ -32,6 +32,7 @@ size = Vector2(20, 600)
 [node name="TestRoom" type="Node2D"]
 script = ExtResource("room")
 place = "THE QUIET MUD"
+track = "quiet_mud"
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("backdrop")

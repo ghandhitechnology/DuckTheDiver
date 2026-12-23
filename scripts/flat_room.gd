@@ -12,6 +12,11 @@ func _ready() -> void:
 	music.volume_db = -25.0
 
 
+## Here you only hear the radio, until there is nobody left to call.
+func _music() -> String:
+	return "after_rain" if Game.done.has("good_boy") else ""
+
+
 func _draw_front() -> void:
 	var corner := camera.position - Vector2(320, 180)
 	for m in _motes:

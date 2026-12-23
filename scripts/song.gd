@@ -17,6 +17,7 @@ var _walls: Array[AudioEffectLowPassFilter] = []
 func _ready() -> void:
 	if Game.muted:
 		return
+	process_mode = Node.PROCESS_MODE_ALWAYS  # Nobody can pause a radio. It only gets quieter.
 	for v: Array in [["radio_waltz", Vector2.ZERO, 4300.0, 1.5, radio_db], ["howl", howl_from, 7600.0, 2.0, howl_db]]:
 		var bus := "Song%d" % _voices.size()
 		if AudioServer.get_bus_index(bus) < 0:
@@ -38,7 +39,7 @@ func _ready() -> void:
 		_voices[0].volume_db = -80.0
 		_voices[1].volume_db = -80.0
 	for p in _voices:  # Goes on where it was in the last room.
-		p.play(fposmod(Game.minutes * 60.0, _voices[0].stream.get_length()))
+		p.play(fposmod(Music.city_time(), _voices[0].stream.get_length()))
 
 
 func _process(_dt: float) -> void:

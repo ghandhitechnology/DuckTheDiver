@@ -121,4 +121,4 @@ curtain(282, rail(4), 30, 104, "teal", 0.2), bat(196, rail(4), 100, "teal")
 curtain(818, rail(1), 24, 98, "green", 0.4), curtain(904, rail(1), 22, 92, "green", 0.6)
 curtain(882, rail(2), 20, 70, "ochre", 0.3), curtain(970, rail(2), 20, 74, "ochre", 0.4)
 curtain(1072, -185, 26, 40, "teal", 0.1)  # Still pegged to the washing line.
-finish("stairwell", start=(1034, -122), bounds=(-20, -700, 1120, 1070), room="stairs_room", look_up=56.0)
+finish("stairwell", start=(1034, -122), bounds=(-20, -700, 1120, 1070), room="stairs_room", look_up=56.0, track="empty_inside")

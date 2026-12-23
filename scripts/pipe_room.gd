@@ -52,6 +52,8 @@ func shine(on: Node2D, _seen: Rect2) -> void:
 func _weather(dt: float) -> void:
 	_hush = move_toward(_hush, 1.0 if Game.siren else 0.0, dt * 0.7)
 	music.volume_db = lerpf(-11.0, -24.0, _hush)
+	if _hush > 0.0:
+		Music.hush(0.2, -16.0 * _hush)
 	_heard_in -= dt
 	if _heard_in < 0.0 and not Game.siren and duck.hp > 0:  # Always just out of sight.
 		_heard_in = randf_range(3.5, 9.5)

@@ -17,6 +17,8 @@ const DIR := "res://music/"
 ##   joint   seconds after which the next piece begins, under the last ringing of this one
 ##   more    there is a second file (_more) with drums and voices for when the fight gets hot
 ##   leave   how many seconds before its end the room's own music comes back
+##   clock   runs together with the radio in the city, whatever room you are in
+##   over    a short sound on top of everything, which changes nothing else
 const PIECES := {
 	"heron_start": {"bpm": 126, "beats": 4, "loop": false, "joint": 3.8395},
 	"heron_1": {"bpm": 126, "beats": 4, "loop": true, "more": true},
@@ -29,6 +31,15 @@ const PIECES := {
 	"good_boy_2": {"bpm": 193.548, "beats": 3, "loop": true},
 	"good_boy_won": {"loop": false, "leave": 2.5},
 	"grown": {"loop": false, "leave": 1.5},
+	"title": {"bpm": 76, "beats": 3, "loop": true, "db": 2.0},
+	"quiet_mud": {"bpm": 72, "beats": 3, "loop": true, "db": 2.0},
+	"long_throat": {"bpm": 60, "beats": 4, "loop": true, "db": 2.0},
+	"empty_windows": {"bpm": 96.7742, "beats": 3, "loop": true, "db": 2.0, "clock": true},
+	"empty_inside": {"bpm": 96.7742, "beats": 3, "loop": true, "db": 2.0, "clock": true},
+	"high_lines": {"bpm": 96.7742, "beats": 3, "loop": true, "db": 2.0, "clock": true},
+	"last_stop": {"bpm": 96.7742, "beats": 3, "loop": true, "db": 2.0, "clock": true},
+	"after_rain": {"bpm": 84, "beats": 3, "loop": true, "db": 2.0},
+	"place": {"bpm": 60, "beats": 3, "loop": false, "over": true},
 }
 ## What a boss plays. Pieces that do not exist yet are skipped.
 ##   start   once, when it wakes   |  first, second   loops   |  turn   once, over the change   |  won   once
@@ -62,6 +73,9 @@ var _filter := AudioEffectLowPassFilter.new()
 var _cutoff := OPEN
 var _radio_db := 0.0
 var _scene: Node
+## The city's own time, in seconds. The radio, the howl and every piece with "clock" follow it. It is real
+## time: it doesn't stop in the pause menu, and slow motion doesn't slow it down, because sound doesn't either.
+var _city := 0.0
 var _asked := false  ## A room has named its music since the last frame.
 
 
@@ -203,6 +217,18 @@ func moment(piece: String) -> void:
 	_begin(piece, 1.0, 0.0)
 
 
+## A short sound on top, such as the one for a place's name.
+func chime(piece: String) -> void:
+	var was := playing
+	_begin(piece, 1.0, 0.0)
+	playing = was
+
+
+## Where the radio's waltz is right now, in seconds since the city's music began.
+func city_time() -> float:
+	return _city
+
+
 ## Quieter for a moment, so that something else can be heard.
 func hush(seconds: float, db := -12.0) -> void:
 	_hush = maxf(_hush, seconds)
@@ -283,7 +309,7 @@ func _begin(piece: String, gain: float, seconds: float, from := 0.0) -> Deck:
 	d.gain = gain
 	d.fade(1.0, seconds)
 	if p.get("clock", false):  # Runs together with the radio in the city, wherever you are.
-		from = Game.minutes * 60.0
+		from = _city
 	d.player.stream = s
 	_loudness(d)
 	d.start(fposmod(from, d.length) if d.loops else from)
@@ -366,6 +392,11 @@ func _loudness(d: Deck) -> void:
 
 func _process(dt: float) -> void:
 	var real := dt / maxf(Engine.time_scale, 0.001)  # Slow motion never bends the music.
+	_city += real
+	for d in _decks:  # What is really heard is always right. The clock follows it.
+		if d.on() and not d.dry and d.player.playing and d.goal > 0.0 and PIECES.get(d.piece, {}).get("clock", false) and d.at() > 0.2:
+			_city += wrapf(d.at() - fposmod(_city, d.length), -d.length * 0.5, d.length * 0.5) * minf(1.0, real * 4.0)
+			break
 	_watch_scene()
 	_hush = maxf(0.0, _hush - real)
 	if _waiting:
@@ -462,9 +493,9 @@ func _listen(real: float) -> void:
 func _radio(real: float) -> void:
 	var busy := fight != ""
 	for d in _decks:
-		busy = busy or (d.on() and not d.loops and d.goal > 0.0)
+		busy = busy or (d.on() and not d.loops and d.goal > 0.0 and not PIECES.get(d.piece, {}).get("over", false))
 	_radio_db = move_toward(_radio_db, SILENT if busy else 0.0, real * (120.0 if busy else 24.0))
 	for i in 2:
 		var bus := AudioServer.get_bus_index("Song%d" % i)
 		if bus >= 0:
-			AudioServer.set_bus_volume_db(bus, SILENT if i == 1 and Game.done.has("good_boy") else _radio_db)
+			AudioServer.set_bus_volume_db(bus, SILENT if i == 1 and Game.done.has("good_boy") else _radio_db - (9.0 if get_tree().paused else 0.0))

@@ -92,4 +92,4 @@ put("bus_sign", 2512)
 door("Stop", 2562, G, "last_stop", "Yard", "{up}  TO THE LAST STOP", reach=(24, 26), arrive=(-14, -2))
 song(-170, -300, (3070, 560), 2.0, 6.0)
 
-finish("playground", start=(96, 106), bounds=(0, -660, W, 1030))
+finish("playground", start=(96, 106), bounds=(0, -660, W, 1030), track="high_lines")

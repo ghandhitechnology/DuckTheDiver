@@ -44,8 +44,5 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Music" type="AudioStreamPlayer" parent="."]
-volume_db = -9.0
-
 [node name="Wind" type="AudioStreamPlayer" parent="."]
 volume_db = -20.0

@@ -36,6 +36,7 @@ shader = ExtResource("post_s")
 [node name="LongThroat" type="Node2D"]
 script = ExtResource("pipe_room")
 place = "THE LONG THROAT"
+track = "long_throat"
 look_up = 76.0
 bounds = Rect2(0, -200, 5340, 656)
 

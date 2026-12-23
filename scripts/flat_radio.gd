@@ -25,7 +25,7 @@ func on_burst(at: Vector2, radius: float, power: float, _dir: Vector2) -> void:
 
 
 func _process(dt: float) -> void:
-	_time = fposmod(Game.minutes * 60.0, 29.76)  # In time with the song.
+	_time = fposmod(Music.city_time(), 29.76)  # In time with the song.
 	_aerial_vel += (-_aerial * 420.0 - _aerial_vel * 4.0) * dt
 	_aerial += _aerial_vel * dt
 	queue_redraw()

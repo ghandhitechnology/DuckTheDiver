@@ -47,6 +47,7 @@ script = ExtResource("shop_room")
 place = "EMPTY WINDOWS"
 look_up = 58.0
 bounds = Rect2(0, -420, 2940, 990)
+track = "empty_inside"
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("city_backdrop")

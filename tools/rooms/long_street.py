@@ -67,4 +67,4 @@ door("StairwellDoor", 3455, G, "stairwell", "Street", "{up}  GO UPSTAIRS", after
 door("Shop", 3565, G, "supermarket", "Front", "{up}  CRAWL UNDER THE SHUTTER", reach=(30, 26))
 door("OverRubble", 3672, 184, "playground", "Street", "{up}  OVER THE RUBBLE", reach=(26, 30), arrive=(-12, -2))
 
-finish("long_street", start=(-340, 298), bounds=(-420, -660, 4120, 1030))
+finish("long_street", start=(-340, 298), bounds=(-420, -660, 4120, 1030), track="empty_windows")
