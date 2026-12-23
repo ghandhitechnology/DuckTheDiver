@@ -256,7 +256,27 @@ every grate is a safe place to breathe. They are rare. Mostly you only hear them
 | **Wingless wasps** | Marsh wasps | Blind. Skitter along the floor in threes, straight at any noise, and take turns to leap | Walk quietly past, or bloom to throw the whole group at once |
 | **Black leech** | A leech the length of a duck | Hangs like a cable, grabs the umbrella, holds it shut and hoists you up to drink your food | Dash to tear free. It can't grip an open umbrella |
 
-The heron rules The Quiet Mud. The other animals still need a place on this map.
+### Empty Windows
+
+**Agreed:** the boss is a golden retriever, still waiting for his owner and in pain after all those years.
+
+The rest is suggested. The full draft, room by room, is in Notion.
+
+- **His name is The Good Boy.** Entrance line: "He was told to stay." No animals were allowed on the
+  buses, so a girl told him to stay at the bus stop. He has never left it.
+- **His pain.** He kept growing and his collar didn't. You never fight him, you fight the collar. Hit
+  the buckle three times and it breaks.
+- **He knows your umbrella.** It was the girl's. When you open it he stops for a second.
+- **The radio flat.** Her father came back for the dog and looked for him at home. He left the radio on,
+  because the dog always came home for that song. They waited for each other a few streets apart.
+- **One song in two halves.** The radio plays a waltz with gaps in it. The howl from the bus stop fits
+  them exactly.
+- **The end.** No final blow. You hold the umbrella over him in the rain, and he walks home. You sleep
+  against his side and wake up half grown.
+- **Mobs.** Cap rat, pigeon gang and curtain bat.
+
+The heron rules The Quiet Mud and the golden retriever rules Empty Windows. The other animals still
+need a yes.
 
 ## Look and sound
 
