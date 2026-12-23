@@ -121,12 +121,12 @@ def wall():
     for x in (34, 96):
         s.box(x, H - 116, x + 4, H - 102, 10, "iron", 0.08)
     s.box(30, H - 104, 104, H - 9, 0.5, "iron", -0.34)
-    for x0, x1 in ((30, 62), (72, 104)):
-        s.box(x0, H - 104, x1, H - 9, 5, "paint", -0.02)
-        for q in range(x0 + 5, x1 - 2, 8):
+    for a, b in ((30, 62), (72, 104)):
+        s.box(a, H - 104, b, H - 9, 5, "paint", -0.02)
+        for q in range(a + 5, b - 2, 8):
             s.box(q, H - 101, q + 1, H - 12, 3, "paint", -0.18)
         for y in (H - 100, H - 58, H - 18):
-            s.box(x0 + 1, y, x1 - 1, y + 4, 7, "paint", 0.04)
+            s.box(a + 1, y, b - 1, y + 4, 7, "paint", 0.04)
     s.box(57, H - 62, 60, H - 48, 9, "brass", 0.05)
     s.box(74, H - 62, 77, H - 48, 9, "brass", 0.05)
     s.dark(62, H - 104, 72, H - 9, -0.5)
