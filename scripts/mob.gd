@@ -61,6 +61,8 @@ var weak := 0.0  ## 1 after standing in the black rain. It wears off.
 var doomed := false  ## If this hunt goes badly for it, it dies. Most of the time it only runs away.
 var food: PondLeftover  ## What it is eating.
 
+## Its life has dice of its own, so that everything else in the room still rolls the same.
+var dice := RandomNumberGenerator.new()
 var _attention := 1.0  ## How far it looks for the duck. Less while it is busy with something else.
 var _known := 0.0  ## Seconds that it has been near the screen.
 var _starts_at := 3.0  ## So many seconds after you arrive, life goes on.
@@ -295,7 +297,8 @@ func _on_death(_hit: Dictionary) -> void:
 
 ## Begins again with an ordinary appetite, as after a night's sleep.
 func _fresh_start() -> void:
-	hunger = randf_range(0.3, 0.75)
+	dice.seed = hash([global_position, Game.time])
+	hunger = dice.randf_range(0.3, 0.75)
 	whim = W.NONE
 	whim_t = 0.0
 	quarry = null
@@ -308,8 +311,8 @@ func _fresh_start() -> void:
 	doomed = false
 	_attention = 1.0
 	_known = 0.0
-	_starts_at = randf_range(2.6, 5.0)
-	_spell = randf_range(2.0, 5.0)
+	_starts_at = dice.randf_range(2.6, 5.0)
+	_spell = dice.randf_range(2.0, 5.0)
 	_sulk = 0.0
 
 
@@ -373,7 +376,7 @@ func _whim(next: int) -> void:
 	whim_t = 0.0
 	_part = 0
 	_part_t = 0.0
-	_spell = randf_range(3.5, 7.0)
+	_spell = dice.randf_range(3.5, 7.0)
 
 
 func _next_step(next: int) -> void:
@@ -413,12 +416,12 @@ func _make_up_mind() -> void:
 			quarry = found
 			if found is Mob:
 				found.hunter = self
-				found.doomed = randf() < 0.3 and _may_die()
+				found.doomed = dice.randf() < 0.3 and _may_die()
 			return
 	if whim_t > _spell:
 		var next := W.NONE
 		if whim == W.NONE:
-			next = W.REST if randf() < (0.75 if full > 0.0 else 0.4) else W.LOOK
+			next = W.REST if dice.randf() < (0.75 if full > 0.0 else 0.4) else W.LOOK
 		_whim(next)
 
 
@@ -472,8 +475,8 @@ func _still_there(what: Node2D) -> bool:
 
 
 func _lost_it() -> void:
-	_sulk = randf_range(4.0, 9.0)
-	_whim(W.LOOK if randf() < 0.5 else W.NONE)
+	_sulk = dice.randf_range(4.0, 9.0)
+	_whim(W.LOOK if dice.randf() < 0.5 else W.NONE)
 
 
 ## It got what it wanted. Now it is slow and happy for a while.
@@ -562,7 +565,7 @@ func near_screen(margin := 70.0) -> bool:
 	if camera == null:
 		return false
 	var d := (global_position - camera.global_position).abs()
-	return d.x < 320.0 + margin and d.y < 180.0 + margin
+	return d.x < 320.0 + margin and d.y < 210.0 + margin
 
 
 ## True while the duck stands still behind reeds. Nobody minds it there.
@@ -641,7 +644,7 @@ func siren(on: bool) -> void:
 		hunger = 1.0
 		_sulk = 0.0
 		_known = 0.0
-		_starts_at = randf_range(1.2, 3.0)
+		_starts_at = dice.randf_range(1.2, 3.0)
 		_come_out()
 
 
@@ -665,13 +668,12 @@ func _cower(dt: float) -> void:
 	_stand(dt)
 
 
-## True where the rain doesn't fall: in a shelter, or right under something solid.
+## True where the rain doesn't fall.
 func is_dry() -> bool:
 	for s in get_tree().get_nodes_in_group("shelter"):
 		if s.covers(center()):
 			return true
-	var up := PhysicsRayQueryParameters2D.create(center(), center() + Vector2(0, -150), 1)
-	return not get_world_2d().direct_space_state.intersect_ray(up).is_empty()
+	return false
 
 
 static func black_rain(tree: SceneTree) -> bool:
@@ -685,7 +687,7 @@ func _feel_rain(dt: float) -> void:
 		return
 	weak = minf(1.0, weak + dt / 3.0)
 	hp = maxf(minf(hp, max_hp * 0.4), hp - max_hp * 0.09 * dt)
-	if randf() < dt * 5.0:
+	if dice.randf() < dt * 5.0:
 		Game.fx.fumes(center(), 1, Color("#7f9a8a"))
 
 

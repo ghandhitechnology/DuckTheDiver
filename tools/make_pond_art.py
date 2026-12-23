@@ -126,6 +126,30 @@ def hut():
 
 # --------------------------------------------------------------------------- sheds, tanks and tables
 
+def boat():
+    """The last boat. Somebody turned it over and propped it up, so that it would be dry when they came back."""
+    def make(s):
+        k = np.clip((s.xs - 6) / 100, 0, 1)
+        top = 30 - 24 * np.sin(k * math.pi) ** 0.6 + k * 2  # The keel is on top now.
+        low = 30 + 5 * np.sin(k * math.pi)
+        hull = (s.xs > 5) & (s.xs < 107) & (s.ys > top) & (s.ys < low + 2)
+        s.put(hull, 4 - np.abs(s.ys - (top + low) / 2) * 0.05, "plank", -0.02)
+        for n in range(1, 5):  # Planks that follow its shape.
+            y = top + (low - top) * n / 5
+            s.put(hull & (np.abs(s.ys - y) < 0.8), 2, "plank", -0.24)
+        s.put(hull & (s.ys > low - 1.5), 7, "tin", 0.02)
+        s.put((np.abs(s.ys - top) < 1.6) & (s.xs > 20) & (s.xs < 92), 8, "plank", 0.16)
+        for x in (13, 95):  # Two trestles.
+            tube(s, x, 32, x - 5, 56, 1.7, "plank", -0.05, 3)
+            tube(s, x, 32, x + 5, 56, 1.7, "plank", -0.1, 2)
+        tube(s, 60, 36, 74, 55, 1.4, "plank", 0.1, 6)  # An oar.
+        s.put(np.hypot((s.xs - 76) / 3, (s.ys - 55) / 5) < 1, 6, "plank", 0.14)
+        s.box(30, 48, 44, 56, 5, "tin", -0.05)
+        s.box(29, 46, 45, 49, 6, "tin", 0.1)
+        rust(s, ["tin"], 25, 0.6)
+    thing("pond_boat", 112, 56, make, 25, 0.42, 14)
+
+
 def shed():
     def make(s):
         boards(s, 12, 16, 156, 82, 10, "gloom", 0, 0.1)
@@ -308,6 +332,16 @@ def bits():
         s.box(3, 98, 15, 106, 7, "stone", 0.04)
         rust(s, ["tin"], 53, 0.5, 16)
     thing("pond_post", 18, 106, post, 53, 0.3, 5)
+
+    def pillar(s):  # A feeding post in the middle of the water.
+        s.box(13, 10, 27, 128, 4, "stone", -0.06)
+        s.box(13, 10, 15, 128, 2, "stone", -0.2)
+        s.box(24, 10, 27, 128, 5, "stone", 0.04)
+        for y in (56, 29):
+            s.box(9, y + 2, 31, y + 6, 3, "stone", -0.16)
+        s.box(4, 0, 36, 5, 7, "stone", 0.08)
+        s.box(7, 5, 33, 11, 5, "stone", -0.06)
+    thing("pond_pillar", 40, 128, pillar, 64, 0.5, 16)
 
     def rail(s):
         s.box(0, 0, 64, 2, 8, "tin", 0.16)
@@ -591,7 +625,7 @@ def photo():
     save(Image.fromarray(img), "note_catch")
 
 
-STEPS = {"hut": hut, "shed": shed, "tower": tower, "pump": pump, "bits": bits, "room": room, "rows": rows, "fore": fore, "photo": photo}
+STEPS = {"hut": hut, "boat": boat, "shed": shed, "tower": tower, "pump": pump, "bits": bits, "room": room, "rows": rows, "fore": fore, "photo": photo}
 
 if __name__ == "__main__":
     for step in sys.argv[1:] or STEPS:

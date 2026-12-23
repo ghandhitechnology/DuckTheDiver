@@ -168,7 +168,7 @@ func _walk_to(x: float, speed: float, dt: float) -> bool:
 
 func _rest(dt: float) -> void:
 	_stand(dt)
-	if whim_t > 1.5 and randf() < dt * 0.25:
+	if whim_t > 1.5 and dice.randf() < dt * 0.25:
 		Game.sfx_at("crab_tap", center(), -20.0, 0.1, 0.8)
 
 
@@ -197,7 +197,7 @@ func _something_new() -> Node2D:
 		for n: Node2D in get_tree().get_nodes_in_group(g):
 			if n != self and n.is_visible_in_tree() and n.global_position.distance_to(global_position) < 200.0:
 				all.append(n)
-	return all.pick_random() if not all.is_empty() else null
+	return all[dice.randi() % all.size()] if not all.is_empty() else null
 
 
 func _in_reach(what: Node2D) -> bool:
@@ -290,9 +290,9 @@ func _fish(dt: float) -> void:
 			var tip := lure()
 			_noise -= dt
 			if _noise < 0.0:
-				_noise = randf_range(0.5, 0.9)
+				_noise = dice.randf_range(0.5, 0.9)
 				if fish.water:
-					fish.water.poke(tip.x, randf_range(6, 14))
+					fish.water.poke(tip.x, dice.randf_range(6, 14))
 				Game.sfx_at("drip", tip, -17.0, 0.2, 1.3)
 			if not fish.can_be_hunted():
 				_lost_it()
@@ -352,7 +352,7 @@ func _guard(dt: float) -> void:
 			_whim(W.NONE)
 		return
 	if signf(gap) == facing or absf(gap) < 5.0:
-		_slow = randf_range(0.3, 1.1)
+		_slow = dice.randf_range(0.3, 1.1)
 	else:
 		_slow -= dt
 		if _slow <= 0.0:
@@ -360,7 +360,7 @@ func _guard(dt: float) -> void:
 			Game.sfx_at("crab_tap", center(), -13.0, 0.1)
 	_noise -= dt
 	if _noise < 0.0:
-		_noise = randf_range(0.5, 0.8)
+		_noise = dice.randf_range(0.5, 0.8)
 		Game.sfx_at("crab_snip", center(), -15.0, 0.1, 1.2)
 
 
@@ -445,7 +445,7 @@ func _sit_out(dt: float) -> void:
 		_stand(dt)
 		_noise -= dt
 		if _noise < 0.0:
-			_noise = randf_range(1.6, 3.2)
+			_noise = dice.randf_range(1.6, 3.2)
 			Game.sfx_at("crab_rattle", center(), -14.0, 0.1)
 
 

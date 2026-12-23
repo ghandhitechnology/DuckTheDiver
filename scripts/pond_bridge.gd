@@ -2,6 +2,9 @@ class_name PondBridge
 extends Node2D
 ## A footbridge of planks on two ropes. It sags under whoever stands on it, and it shakes when somebody lands.
 ## Its position is one end, `to` is the other, seen from there.
+##
+## What carries the duck is one small piece of floor that stays right under its feet. Real planks would have
+## edges, and edges have gaps to fall through.
 
 const GAP := 14.0
 const TIGHT := 3000.0
@@ -18,7 +21,8 @@ const POST := preload("res://art/pond_bridge_post.png")
 var _n := 0
 var _y: PackedFloat32Array = []
 var _v: PackedFloat32Array = []
-var _bodies: Array[StaticBody2D] = []
+var _floor := StaticBody2D.new()
+var _shape := CollisionShape2D.new()
 var _on := false
 var _creak := 0.0
 var _time := 0.0
@@ -35,23 +39,17 @@ func _ready() -> void:
 	r.seed = int(global_position.x)
 	for i in _n:
 		_look.append(-1 if i in lost else (3 if (i + 1) in lost or (i - 1) in lost else r.randi() % 3))
-		if _look[i] < 0:
-			_bodies.append(null)
-			continue
-		var b := StaticBody2D.new()
-		b.add_to_group("one_way")
-		var shape := CollisionShape2D.new()
-		var box := RectangleShape2D.new()
-		box.size = Vector2(GAP + 3.0, 5.0)
-		shape.shape = box
-		shape.position.y = 2.5
-		shape.one_way_collision = true
-		b.add_child(shape)
-		add_child(b)
-		_bodies.append(b)
+	process_physics_priority = 10  # After the duck.
+	_floor.add_to_group("one_way")
+	var box := RectangleShape2D.new()
+	box.size = Vector2(26, 6)
+	_shape.shape = box
+	_shape.position.y = 3.0
+	_shape.one_way_collision = true
+	_floor.add_child(_shape)
+	add_child(_floor)
 	for k in 900:  # It has been hanging there for a while.
 		_step(1.0 / 120.0, -1.0, 0.0)
-	_place()
 
 
 ## Height of the planks at x, both seen from the first end.
@@ -103,22 +101,14 @@ func _physics_process(dt: float) -> void:
 	for i in range(1, _n):
 		_v[i] += wind * sin(i * 0.5 + _time * 1.3) * dt
 	_step(dt, at.x if on else -1.0, DUCK * (0.35 if absf(duck.velocity.x) > 30.0 and sin(duck.body.walk * 2.0) > 0.0 else 1.0) if on else 0.0)
-	_place()
+	_floor.position = Vector2(at.x, top(at.x))
+	_shape.disabled = not has_plank(at.x)
 	if on:
 		YardThing.carry(duck, Vector2(0, top(at.x) - at.y))
 		if _creak < 0.0 and absf(duck.velocity.x) > 20.0:
 			_creak = randf_range(0.5, 1.1)
 			Game.sfx_at("pond_plank", duck.global_position, -13.0, 0.2, randf_range(0.8, 1.2))
 	queue_redraw()
-
-
-func _place() -> void:
-	for i in _n:
-		if _bodies[i]:
-			var a := top(i * GAP)
-			var b := top((i + 1) * GAP - 0.01)
-			_bodies[i].position = Vector2((i + 0.5) * GAP, (a + b) * 0.5)
-			_bodies[i].rotation = atan2(b - a, GAP)
 
 
 func _draw() -> void:

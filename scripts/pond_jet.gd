@@ -17,13 +17,13 @@ var _over := false
 var _patter := 0.0  ## Seconds that it still drums on the umbrella.
 
 
-## How to spit at something that keeps moving the way it does now.
-static func aim(mouth: Vector2, at: Vector2, moving := Vector2.ZERO) -> Vector2:
+## How to spit at something that keeps moving the way it does now, if it is still `wait` seconds until you spit.
+static func aim(mouth: Vector2, at: Vector2, moving := Vector2.ZERO, wait := 0.0) -> Vector2:
 	var goal := at
 	var time := 0.0
 	for i in 3:
 		time = maxf(0.05, mouth.distance_to(goal) / SPEED)
-		goal = at + moving * time
+		goal = at + moving * (time + wait)
 	return (goal - mouth) / time - Vector2(0, DROP * time * 0.5)
 
 

@@ -153,7 +153,7 @@ func _take_off() -> void:
 func slip_away(from: Mob) -> void:
 	rival = from
 	_take_off()
-	velocity = Vector2(randf_range(-60, 60), -190.0)
+	velocity = Vector2(dice.randf_range(-60, 60), -190.0)
 	go(M.HOVER)
 	_whim(W.FLEE)
 	Game.sfx_at("wasp_angry", center(), -7.0, 0.08, 1.2)
@@ -208,7 +208,7 @@ func _rest(dt: float) -> void:
 	if _sitting:
 		velocity = Vector2.ZERO
 		global_position = _seat
-		if randf() < dt * 0.3:
+		if dice.randf() < dt * 0.3:
 			Game.sfx_at("wasp_hum", center(), -20.0, 0.1)
 	elif _fly_to(_seat, 78.0, dt) < 6.0:
 		_sitting = true
@@ -219,8 +219,8 @@ func _rest(dt: float) -> void:
 ## The top of something near home that isn't water.
 func _find_seat() -> Vector2:
 	var space := get_world_2d().direct_space_state
-	for i in 5:
-		var x := _home.x + randf_range(-1.0, 1.0) * (roam + 40.0)
+	for i in 9:  # If there is only water around, it looks further away.
+		var x := _home.x + dice.randf_range(-1.0, 1.0) * (roam + 40.0 + i * 20.0)
 		var ray := PhysicsRayQueryParameters2D.create(Vector2(x, _home.y - 30.0), Vector2(x, _home.y + 150.0), 1)
 		var hit := space.intersect_ray(ray)
 		if hit.is_empty() or hit.normal.y > -0.5:
@@ -245,7 +245,7 @@ func _look_about(dt: float) -> void:
 				if n is Node2D and n != self and n.is_visible_in_tree() and not n is MarshWater and not n is Fx and n.global_position.distance_to(global_position) < 170.0:
 					all.append(n)
 		if not all.is_empty():
-			_subject = all.pick_random()
+			_subject = all[dice.randi() % all.size()]
 	if _subject == null or not is_instance_valid(_subject):
 		_fly_to(_home + Vector2(sin(_time * 0.8) * roam * 0.6, sin(_time * 1.9) * 7.0), 60.0, dt)
 		return
@@ -357,7 +357,7 @@ func _guard(dt: float) -> void:
 	_fly_to(goal, 96.0, dt)
 	facing = 1 if rival.global_position.x > global_position.x else -1
 	if rival.quarry != self and whim_t > 0.8:
-		if randf() < 0.45 and is_instance_valid(rival) and not rival.dead:  # And now it is angry.
+		if dice.randf() < 0.45 and is_instance_valid(rival) and not rival.dead:  # And now it is angry.
 			var enemy := rival
 			_whim(W.HUNT)
 			quarry = enemy
@@ -433,7 +433,7 @@ func _sit_out(dt: float) -> void:
 		global_position = _seat
 		_hum -= dt
 		if _hum < 0.0:
-			_hum = randf_range(1.4, 3.0)
+			_hum = dice.randf_range(1.4, 3.0)
 			Game.sfx_at("wasp_hum", center(), -18.0, 0.1, 0.8)
 		return
 	if _hangs and _part_t < 3.0 and _way_blocked():  # In through the side, not through the roof.

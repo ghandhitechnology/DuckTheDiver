@@ -13,6 +13,9 @@ const EYES_OUT := 9.0  ## How far its feet are below the surface in each case.
 const FACE_OUT := 4.0
 const HIDDEN := 27.0
 const TOO_CLOSE := 54.0
+const SETTLED := 0.44  ## From here on it won't change its aim any more,
+const SPITS := 0.68  ## and here it spits.
+const STARTLE := 0.26  ## How long it takes to notice that you are that close.
 const FALL := 760.0
 
 const SKIN := Color("#4b8474")
@@ -31,6 +34,7 @@ var wet := true  ## In the water. Out of it, it is helpless.
 var _depth := HIDDEN
 var _goal_x := 0.0
 var _wait := 1.5
+var _near := 0.0
 var _hop := 0.0
 var _flying := 0.0  ## Seconds left of being thrown through the air.
 var _landed := false
@@ -53,6 +57,10 @@ var _drift := 0.0
 var _ripples: Array[Vector2] = []  ## Place and age.
 var _ripple_wait := 0.0
 var _over := Node2D.new()
+
+
+func _init() -> void:
+	sight = 190.0
 
 
 func _ready() -> void:
@@ -188,9 +196,9 @@ func on_burst(at: Vector2, radius: float, power: float, dir: Vector2) -> void:
 			velocity += (d.normalized() + dir + Vector2(0, -0.5)) * power * (1.0 - d.length() / radius) * 110.0
 		return
 	var d := center() - at
-	if is_under() or mood == M.BELLY or d.length() > radius:
+	if is_under() or mood == M.BELLY:
 		return
-	if power * (1.0 - d.length() / radius) > 0.3:
+	if power > 0.5 and d.length() < radius * 0.85:
 		throw_out(signf(Game.player.global_position.x - global_position.x) if Game.player else 1.0)
 
 
@@ -322,8 +330,9 @@ func _alone_or_not(dt: float) -> float:
 			if not seen:
 				return _idle(dt)
 			_both_eyes(duck.center())
+			_near = _near + dt if d.length() < TOO_CLOSE else 0.0
 			if d.length() < TOO_CLOSE:
-				if t > 0.16 or _depth > EYES_OUT + 6.0:
+				if _near > STARTLE or _depth > EYES_OUT + 6.0:
 					_dive()
 				return HIDDEN if _depth > EYES_OUT + 6.0 else EYES_OUT
 			look()
@@ -357,7 +366,7 @@ func _alone_or_not(dt: float) -> float:
 				if t > 1.5 and right_side() - left_side() > 130.0:
 					_dive()
 				return HIDDEN
-			_wait = randf_range(0.7, 1.3)
+			_wait = dice.randf_range(0.7, 1.3)
 			go(M.LURK)
 		M.BELLY:
 			_mouth = 0.6
@@ -378,13 +387,13 @@ func _slowed(v: Vector2) -> Vector2:
 func _puff_up(dt: float, at: Vector2, moving := Vector2.ZERO) -> bool:
 	_swell = smoothstep(0.05, 0.5, t if mood == M.AIM else _part_t)
 	var now := t if mood == M.AIM else _part_t
-	if now > 0.44 and now - dt <= 0.44:
-		_spit = PondJet.aim(mouth(), at, moving)
+	if now > SETTLED and now - dt <= SETTLED:
+		_spit = PondJet.aim(mouth(), at, moving, SPITS - SETTLED)
 		if mood == M.AIM:
 			glint()
 		else:
 			_tell = 0.2
-	return now > 0.68
+	return now > SPITS
 
 
 func _spit_now() -> void:
@@ -419,12 +428,13 @@ func _dive() -> void:
 	var a := left_side()
 	var b := right_side()
 	var duck := Game.player
-	_goal_x = randf_range(a, b)
-	if duck:  # The longer way round is usually the better one.
-		for i in 5:
-			if absf(_goal_x - duck.global_position.x) > 74.0 and absf(_goal_x - global_position.x) > minf(60.0, (b - a) * 0.3):
-				break
-			_goal_x = randf_range(a, b)
+	var best := -1.0
+	for i in 6:  # Far from the duck, and not where it just was.
+		var x := dice.randf_range(a, b)
+		var good := minf(absf(x - global_position.x), 90.0) + (minf(absf(x - duck.global_position.x), 110.0) if duck else 0.0)
+		if good > best:
+			best = good
+			_goal_x = x
 
 
 ## Nobody about. It swims a little, looks a little, and never does either for long.
@@ -432,7 +442,7 @@ func _idle(_dt: float) -> float:
 	var beat := fmod(_time + _home.x * 0.37, 9.5)
 	if beat < 1.7:
 		if absf(_goal_x - global_position.x) < 6.0 and beat < 0.2 and water:
-			_goal_x = randf_range(left_side(), right_side())
+			_goal_x = dice.randf_range(left_side(), right_side())
 		return HIDDEN
 	_goal_x = lerpf(_goal_x, global_position.x, 0.02)
 	return EYES_OUT
@@ -467,20 +477,20 @@ func _flop(dt: float) -> void:
 	_hop -= dt
 	if _hop > 0.0:
 		return
-	_hop = randf_range(0.36, 0.62)
-	Game.sfx_at("spit_flop", global_position, -4.0, 0.15, randf_range(0.95, 1.2))
+	_hop = dice.randf_range(0.36, 0.62)
+	Game.sfx_at("spit_flop", global_position, -4.0, 0.15, dice.randf_range(0.95, 1.2))
 	Game.fx.drops(global_position, 3, 0.4)
 	_squash = Vector2(0.75, 1.3)
-	facing = -facing if randf() < 0.6 else facing
+	facing = -facing if dice.randf() < 0.6 else facing
 	var home := signf(_middle_of_water() - global_position.x)
 	if t < 2.7:  # It has no idea where it is.
-		velocity = Vector2(randf_range(-34, 34) + home * 6.0, randf_range(-150, -100))
+		velocity = Vector2(dice.randf_range(-34, 34) + home * 6.0, dice.randf_range(-150, -100))
 	else:
-		velocity = Vector2(home * randf_range(62, 92), randf_range(-190, -150))
+		velocity = Vector2(home * dice.randf_range(62, 92), dice.randf_range(-190, -150))
 	for i in range(1, _spine.size()):
-		_spine_was[i] = _spine[i] - Vector2(randf_range(-1.5, 1.5), -2.4 if i % 2 else 1.8)
+		_spine_was[i] = _spine[i] - Vector2(dice.randf_range(-1.5, 1.5), -2.4 if i % 2 else 1.8)
 	for r in _toes:
-		r.push(r.points.size() - 1, Vector2(randf_range(-3, 3), -2.5))
+		r.push(r.points.size() - 1, Vector2(dice.randf_range(-3, 3), -2.5))
 
 
 func _middle_of_water() -> float:
@@ -519,7 +529,7 @@ func _look_about(_dt: float) -> void:
 	if _part == 0:
 		_next_step(1)
 		if water:
-			_goal_x = randf_range(left_side(), right_side())
+			_goal_x = dice.randf_range(left_side(), right_side())
 	if whim_t < 1.2 and absf(_goal_x - global_position.x) > 30.0:
 		_depth_now = HIDDEN
 
@@ -654,7 +664,7 @@ func shot_down(what: Critter) -> void:
 func _in_danger() -> bool:
 	if not super():
 		return false
-	_tempted = randf() < 0.55
+	_tempted = dice.randf() < 0.55
 	return true
 
 
@@ -772,7 +782,7 @@ func _move_body(dt: float) -> void:
 func _move_eyes(dt: float) -> void:
 	_blink -= dt
 	if _blink < -0.13:
-		_blink = randf_range(1.4, 4.5)
+		_blink = dice.randf_range(1.4, 4.5)
 	var shut := 0.0
 	if whim == W.REST:
 		shut = 0.55
@@ -785,7 +795,7 @@ func _move_eyes(dt: float) -> void:
 		if not wet:  # All over the place.
 			_eye_at[i] = _eye_place(i) + Vector2.from_angle(_time * (7.0 + i * 3.1) + i * 2.0) * 40.0
 		elif not busy and _eye_wait[i] < 0.0:
-			_eye_wait[i] = randf_range(0.7, 2.4)
+			_eye_wait[i] = dice.randf_range(0.7, 2.4)
 			_eye_at[i] = _something_to_see(i)
 		var to := _eye_at[i] - _eye_place(i) if _eye_at[i] != Vector2.INF else Vector2(facing, 0)
 		if to.length() > 1.0:
@@ -801,9 +811,9 @@ func _something_to_see(i: int) -> Vector2:
 	for c: Critter in get_tree().get_nodes_in_group("small"):
 		if c.there() and c.global_position.distance_to(global_position) < 130.0:
 			all.append(c.global_position)
-	if all.is_empty() or randf() < 0.35:
-		return _eye_place(i) + Vector2((1.0 if randf() < 0.5 else -1.0) * 40.0, randf_range(-34, 8))
-	return all.pick_random()
+	if all.is_empty() or dice.randf() < 0.35:
+		return _eye_place(i) + Vector2((1.0 if dice.randf() < 0.5 else -1.0) * 40.0, dice.randf_range(-34, 8))
+	return all[dice.randi() % all.size()]
 
 
 func _eye_place(i: int) -> Vector2:
@@ -822,11 +832,11 @@ func _make_ripples(dt: float) -> void:
 	var fast := absf(velocity.x)
 	if _ripple_wait > 0.0:
 		return
-	_ripple_wait = 0.13 if fast > 40.0 else randf_range(0.9, 1.5)
+	_ripple_wait = 0.13 if fast > 40.0 else dice.randf_range(0.9, 1.5)
 	_ripples.append(Vector2(global_position.x + signf(velocity.x) * (4.0 if fast > 40.0 else 0.0), 0.0))
 	water.poke(global_position.x, -clampf(fast * 0.09, 4.0, 13.0))
-	if is_under() and fast < 40.0 and randf() < 0.5:
-		Game.fx.bubble(Vector2(global_position.x + randf_range(-3, 3), surface() - 0.5), Color("#bfe8dc"))
+	if is_under() and fast < 40.0 and dice.randf() < 0.5:
+		Game.fx.bubble(Vector2(global_position.x + dice.randf_range(-3, 3), surface() - 0.5), Color("#bfe8dc"))
 
 
 func _draw_ripples() -> void:

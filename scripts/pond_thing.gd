@@ -8,13 +8,14 @@ extends Node2D
 const KINDS := {
 	"hut": [preload("res://art/pond_hut.png"), -5, [[6, 208, 104], [24, 66, 32], [66, 108, 27], [108, 150, 23], [150, 192, 19]]],
 	"shed": [preload("res://art/pond_shed.png"), -5, [[0, 168, 8]]],
+	"boat": [preload("res://art/pond_boat.png"), -5, [[22, 90, 7]]],
 	"tank": [preload("res://art/pond_tank.png"), -6, [[3, 65, 6]]],
 	"table": [preload("res://art/pond_table.png"), -4, [[0, 90, 27]]],
 	"drums": [preload("res://art/pond_drums.png"), -3, []],
 	"tower": [preload("res://art/pond_tower_foot.png"), -6, []],
 	"pump": [preload("res://art/pond_pump.png"), -6, []],
 	"post": [preload("res://art/pond_post.png"), -7, []],
-	"inlet": [preload("res://art/pond_inlet.png"), -4, []],
+	"pillar": [preload("res://art/pond_pillar.png"), -4, [[4, 36, 0]]],
 }
 const FRONTS := {"hut": [preload("res://art/pond_hut_front.png"), Rect2(34, 36, 144, 70)]}
 const TOWER := preload("res://art/pond_tower_mid.png")

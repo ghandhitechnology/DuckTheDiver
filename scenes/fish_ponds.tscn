@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
 [ext_resource type="Script" path="res://scripts/pond_rows.gd" id="pond_rows"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/pond_thing.gd" id="pond_thing"]
+[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
 [ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
 [ext_resource type="Script" path="res://scripts/pond_water.gd" id="pond_water"]
@@ -12,14 +14,12 @@
 [ext_resource type="Script" path="res://scripts/spitfish.gd" id="spitfish"]
 [ext_resource type="Script" path="res://scripts/wasp.gd" id="wasp"]
 [ext_resource type="Script" path="res://scripts/tin_crab.gd" id="tin_crab"]
-[ext_resource type="Script" path="res://scripts/pond_thing.gd" id="pond_thing"]
 [ext_resource type="Script" path="res://scripts/pond_cart.gd" id="pond_cart"]
 [ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
 [ext_resource type="Script" path="res://scripts/pond_float.gd" id="pond_float"]
 [ext_resource type="Script" path="res://scripts/pond_culvert.gd" id="pond_culvert"]
 [ext_resource type="Texture2D" path="res://art/note_catch.png" id="note_catch"]
 [ext_resource type="Script" path="res://scripts/note.gd" id="note"]
-[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://scripts/pond_pour.gd" id="pond_pour"]
 [ext_resource type="Script" path="res://scripts/pond_sluice.gd" id="pond_sluice"]
 [ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
@@ -86,6 +86,16 @@ scene = "res://scenes/reeds.tscn"
 leads_to = "Ponds"
 text = ""
 edge = -1
+
+[node name="PondBoat" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(92, 300)
+kind = "boat"
+
+[node name="Shelter" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(44, 252)
+size = Vector2(96, 48)
 
 [node name="Reeds2" type="Node2D" parent="."]
 script = ExtResource("grass")
@@ -381,7 +391,7 @@ script = ExtResource("pond_thing")
 position = Vector2(1150, 300)
 kind = "tank"
 
-[node name="Shelter" type="Node2D" parent="."]
+[node name="Shelter2" type="Node2D" parent="."]
 script = ExtResource("shelter")
 position = Vector2(1032, 244)
 size = Vector2(98, 56)
@@ -429,11 +439,24 @@ size = Vector2(22, 7)
 look = "iron"
 one_way = true
 
-[node name="Pillar" type="StaticBody2D" parent="Ground"]
+[node name="PondPillar" type="Node2D" parent="."]
+script = ExtResource("pond_thing")
+position = Vector2(1331, 412)
+kind = "pillar"
+
+[node name="Step8" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1316, 284)
-size = Vector2(30, 200)
-look = "concrete"
+position = Vector2(1310, 340)
+size = Vector2(42, 7)
+look = "iron"
+one_way = true
+
+[node name="Step9" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1310, 313)
+size = Vector2(42, 7)
+look = "iron"
+one_way = true
 
 [node name="Floating4" type="Node2D" parent="."]
 script = ExtResource("pond_float")
@@ -480,6 +503,20 @@ position = Vector2(1480, 380)
 size = Vector2(28, 120)
 look = "concrete"
 
+[node name="Step10" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1456, 338)
+size = Vector2(24, 7)
+look = "iron"
+one_way = true
+
+[node name="Step11" type="StaticBody2D" parent="Ground"]
+script = ExtResource("solid")
+position = Vector2(1508, 338)
+size = Vector2(24, 7)
+look = "iron"
+one_way = true
+
 [node name="Sluice" type="Node2D" parent="."]
 script = ExtResource("pond_sluice")
 position = Vector2(1494, 300)
@@ -496,28 +533,28 @@ script = ExtResource("pond_thing")
 position = Vector2(1640, 386)
 kind = "hut"
 
-[node name="Step8" type="StaticBody2D" parent="Ground"]
+[node name="Step12" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(1512, 278)
 size = Vector2(26, 7)
 look = "iron"
 one_way = true
 
-[node name="Step9" type="StaticBody2D" parent="Ground"]
+[node name="Step13" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(1754, 278)
 size = Vector2(26, 7)
 look = "iron"
 one_way = true
 
-[node name="Step10" type="StaticBody2D" parent="Ground"]
+[node name="Step14" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
-position = Vector2(1778, 326)
+position = Vector2(1778, 336)
 size = Vector2(22, 7)
 look = "iron"
 one_way = true
 
-[node name="Shelter2" type="Node2D" parent="."]
+[node name="Shelter3" type="Node2D" parent="."]
 script = ExtResource("shelter")
 position = Vector2(1567, 188)
 size = Vector2(146, 70)
@@ -568,7 +605,7 @@ script = ExtResource("pond_thing")
 position = Vector2(1936, 300)
 kind = "pump"
 
-[node name="Shelter3" type="Node2D" parent="."]
+[node name="Shelter4" type="Node2D" parent="."]
 script = ExtResource("shelter")
 position = Vector2(1900, 216)
 size = Vector2(72, 84)
@@ -668,7 +705,7 @@ script = ExtResource("pond_thing")
 position = Vector2(2392, 300)
 kind = "shed"
 
-[node name="Shelter4" type="Node2D" parent="."]
+[node name="Shelter5" type="Node2D" parent="."]
 script = ExtResource("shelter")
 position = Vector2(2310, 216)
 size = Vector2(166, 84)
@@ -735,14 +772,14 @@ width = 250.0
 depth = 120.0
 falls = 46.0
 
-[node name="Step11" type="StaticBody2D" parent="Ground"]
+[node name="Step15" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(2680, 338)
 size = Vector2(22, 7)
 look = "iron"
 one_way = true
 
-[node name="Step12" type="StaticBody2D" parent="Ground"]
+[node name="Step16" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(2908, 338)
 size = Vector2(22, 7)
@@ -811,7 +848,7 @@ position = Vector2(2930, 300)
 size = Vector2(300, 200)
 look = "mud"
 
-[node name="Step13" type="StaticBody2D" parent="Ground"]
+[node name="Step17" type="StaticBody2D" parent="Ground"]
 script = ExtResource("solid")
 position = Vector2(2942, 281)
 size = Vector2(24, 19)
