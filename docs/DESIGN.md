@@ -169,7 +169,7 @@ One full combo beats a mob. The food it drops flies to you, and all mobs return 
 
 ## Growing up
 
-Each stage changes how you look, how heavy you feel and where you can go.
+Each stage changes how you look, how heavy you feel and where you can go. The first growth is in the game.
 
 | Stage | Body | Umbrella |
 |---|---|---|
@@ -186,6 +186,7 @@ Each stage changes how you look, how heavy you feel and where you can go.
 | Turtle | Shelter from falling debris | Longer parry, sturdier shield |
 | Otter | Dive underwater | Underwater spin |
 | Hawk | Better glide, then flight | Stronger dive |
+| Dog (in the game) | **Tug:** hook the handle on something and pull | Pull the shield away from an enemy |
 
 ## World
 
@@ -337,12 +338,16 @@ still need a yes.
 - **The factory's hum is faintly under every area** and fades with distance. If you shut the factory
   off, the game goes truly silent for the first time.
 - **The flock's song** is a short tune. Each area gives you one more note of it.
+- **The orchestra.** Every place has a piece that starts almost empty and opens up once. They all grow out of
+  the flock's song, the waltz on the radio and the duckling's own small melody. The scores are in `tools/music/`.
+- **Boss music** follows the fight: an entrance, a piece for each half, the change between them, and an ending.
+  Changes happen on the beat, and drums and voices join when the fight gets hot.
 
 ## Build order
 
-1. **Test room:** the duckling, the umbrella and one heron. Get the feel right first.
-2. **The Quiet Mud:** siren, smog, food, sleeping, and three animals that hunt each other.
-3. **Second stage of growth** and the first underwater area.
+1. **Done:** the duckling, the umbrella, the heron, The Long Throat, all of Empty Windows and the first growth.
+2. **The rest of The Quiet Mud:** the siren outdoors, smog, and three animals that hunt each other.
+3. **Diving** and the first underwater area.
 4. The rest of the world.
 
 ## Open questions
