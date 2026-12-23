@@ -1307,7 +1307,7 @@ class Iron(Paint):
         q = np.hypot(xs - x0 - u * dx, ys - y0 - u * dy)
         side = ((xs - x0) * dy - (ys - y0) * dx) / long  # Below zero on one side of the middle.
         on = q < half
-        rust = self.n[a:b, c:d] + 0.5 > 0.62
+        rust = self.n[a:b, c:d] + 0.5 > 0.55
         self.z[a:b, c:d] = np.where(on, z + (np.abs(side) > half - 1.4) * 0.9, self.z[a:b, c:d])
         self.m[a:b, c:d] = np.where(on, np.where(rust & (mat == "iron"), ID["rust"], ID[mat]), self.m[a:b, c:d])
         self.s[a:b, c:d] = np.where(on, shade + self.n[a:b, c:d] * 0.3, self.s[a:b, c:d])
@@ -1349,6 +1349,15 @@ def lattice():
                     ya, yb = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
                     s.beam(leg(side, ya), ya - top, leg(side, yb), yb - top, 5.4 * k, z + 1, shade=dark + 0.02, rivets=9)
                 s.beam(leg(side, a) - 9 * k, a - top - 4, leg(side, a) + 9 * k, a - top - 4, 4 * k, z + 2, shade=dark + 0.05)
+        if part == "back":  # The ladder that you see from the ponds. Up here you see what thirty winters did to it.
+            y = 292
+            while y > top + 30:
+                hold = noise(64, 1, 9, 1, 5, 2)[0][int(-(y - 300) / 19) % 64] < 0.65
+                if hold:
+                    for q in (-9, 8):
+                        s.box(CX + q - x0, y - 8 - top, CX + q + 2 - x0, y + 2 - top, 5, "iron", -0.24)
+                    s.box(CX - 9 - x0, y - top, CX + 10 - x0, y + 2 - top, 5.4, "iron", -0.2)
+                y -= 9.5
         if part == "front":
             decks(s, x0, top)
             s.box(0, 300 - top - 9, w, 300 - top - 9, 0, "stone")

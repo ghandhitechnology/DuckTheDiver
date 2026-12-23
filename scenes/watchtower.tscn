@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="door"]
 [ext_resource type="Script" path="res://scripts/tower_thing.gd" id="tower_thing"]
+[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://scripts/siren_counter.gd" id="siren_counter"]
 [ext_resource type="Script" path="res://scripts/note.gd" id="note"]
-[ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
 [ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
 [ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
 [ext_resource type="Script" path="res://scripts/hot_spot.gd" id="hot_spot"]
@@ -79,8 +79,13 @@ text = "{up}  BACK TO THE PONDS"
 [node name="Thing" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(80, 300)
-kind = "gate"
+kind = "house"
 flip = false
+
+[node name="Shelter" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(38, 248)
+size = Vector2(86, 52)
 
 [node name="Thing2" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
@@ -90,23 +95,29 @@ flip = false
 
 [node name="Thing3" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
-position = Vector2(780, 300)
-kind = "fence"
+position = Vector2(846, 300)
+kind = "gate"
 flip = false
 
 [node name="Thing4" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
-position = Vector2(914, 300)
+position = Vector2(744, 300)
+kind = "fence"
+flip = false
+
+[node name="Thing5" type="Node2D" parent="."]
+script = ExtResource("tower_thing")
+position = Vector2(950, 300)
 kind = "fence"
 flip = true
 
-[node name="Thing5" type="Node2D" parent="."]
+[node name="Thing6" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(224, 300)
 kind = "guard"
 flip = false
 
-[node name="Thing6" type="Node2D" parent="."]
+[node name="Thing7" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(288, 300)
 kind = "helmet"
@@ -122,24 +133,24 @@ position = Vector2(268, 300)
 text = "They said one hour.\nNobody came to relieve me.\nThe counter still works. Take it."
 signed_by = "Post 9"
 
-[node name="Thing7" type="Node2D" parent="."]
+[node name="Thing8" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
-position = Vector2(150, 300)
+position = Vector2(156, 300)
 kind = "sentry"
 flip = false
 
-[node name="Shelter" type="Node2D" parent="."]
+[node name="Shelter2" type="Node2D" parent="."]
 script = ExtResource("shelter")
-position = Vector2(130, 222)
+position = Vector2(136, 222)
 size = Vector2(40, 78)
 
-[node name="Thing8" type="Node2D" parent="."]
+[node name="Thing9" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(566, 300)
 kind = "sandbags"
 flip = false
 
-[node name="Thing9" type="Node2D" parent="."]
+[node name="Thing10" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(640, 300)
 kind = "boxes"
@@ -238,13 +249,13 @@ script = ExtResource("tower_frame")
 position = Vector2(500, 300)
 ledges = PackedVector3Array(398, 262, 30, 398, 224, 30, 478, 188, 76, 596, 112, 60, 648, 76, 40, 560, 38, 60, 640, -428, 72, 424, -508, 34, 486, -546, 60, 556, -584, 34, 560, -818, 32, 560, -858, 32, 500, 150, 292, 500, 0, 268, 500, -210, 238, 500, -470, 205, 500, -620, 189, 500, -780, 175)
 
-[node name="Thing10" type="Node2D" parent="."]
+[node name="Thing11" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(600, 150)
 kind = "light"
 flip = false
 
-[node name="Thing11" type="Node2D" parent="."]
+[node name="Thing12" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(500, 150)
 kind = "boxes"
@@ -286,7 +297,7 @@ length = 82.0
 color = "green"
 torn = 0.7
 
-[node name="Thing12" type="Node2D" parent="."]
+[node name="Thing13" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(560, 0)
 kind = "sandbags"
@@ -305,25 +316,25 @@ kind = "moth"
 roam = 26.0
 regrow = 22.0
 
-[node name="Thing13" type="Node2D" parent="."]
+[node name="Thing14" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(456, -210)
 kind = "birdboxes"
 flip = false
 
-[node name="Thing14" type="Node2D" parent="."]
+[node name="Thing15" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(560, -210)
 kind = "boxes"
 flip = true
 
-[node name="Thing15" type="Node2D" parent="."]
+[node name="Thing16" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(818, 320)
 kind = "stack"
 flip = false
 
-[node name="Thing16" type="Node2D" parent="."]
+[node name="Thing17" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(818, -38)
 kind = "ring"
@@ -427,13 +438,13 @@ phase = 0.0
 push = 0.0
 fade_at_end = 0.2
 
-[node name="Thing17" type="Node2D" parent="."]
+[node name="Thing18" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(398, -596)
 kind = "sheet"
 flip = true
 
-[node name="Thing18" type="Node2D" parent="."]
+[node name="Thing19" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(540, -780)
 kind = "stool"
@@ -451,7 +462,7 @@ position = Vector2(418.69454141808285, -810)
 long = 30.0
 strips = 2
 
-[node name="Thing19" type="Node2D" parent="."]
+[node name="Thing20" type="Node2D" parent="."]
 script = ExtResource("tower_thing")
 position = Vector2(556, -620)
 kind = "birdboxes"

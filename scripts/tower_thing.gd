@@ -6,6 +6,7 @@ extends Node2D
 
 ## Picture, how far in front it is, and the parts you can stand on: from, to, height.
 const KINDS := {
+	"house": [preload("res://art/pond_tower_foot.png"), -4, [[-36, 38, 55]]],
 	"gate": [preload("res://art/tw_gate.png"), -4, []],
 	"fence": [preload("res://art/tw_fence.png"), -4, []],
 	"sentry": [preload("res://art/tw_sentry.png"), -4, []],
@@ -44,4 +45,7 @@ func _draw() -> void:
 	var tex: Texture2D = KINDS[kind][0]
 	if flip:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
+	if kind == "house":  # The little house that you see at the foot of the tower from the ponds, without the tower.
+		draw_texture_rect_region(tex, Rect2(-39, -60, 78, 60), Rect2(20, 90, 78, 60))
+		return
 	draw_texture(tex, Vector2(-roundf(tex.get_width() * 0.5), -tex.get_height()))

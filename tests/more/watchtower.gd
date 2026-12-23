@@ -275,7 +275,7 @@ func test_watchtower_is_dry_where_it_should_be() -> void:
 	await _go(60, 298)
 	var dry := func(p: Vector2) -> bool: return t.get_nodes_in_group("shelter").any(func(s): return s.covers(p))
 	t.check("in the hide", dry.call(Vector2(500, -915)))
-	t.check("in the sentry box", dry.call(Vector2(150, 288)))
+	t.check("in the sentry box", dry.call(Vector2(156, 288)))
 	t.check("but not on the roof", not dry.call(Vector2(500, ROOF - 12.0)))
 	t.check("the first floor is above the smog", t.room.flood > 150.0 and t.room.flood < 262.0, t.room.flood)
 
