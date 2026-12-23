@@ -135,4 +135,6 @@ door("Belly", 2080, CELLAR, "", "", "TOO DARK TO GO DOWN", reach=(40, 26))
 
 # The radio is outside, up and to the left, and the howl far away to the right. Both come through the wall.
 node("Song", "Node2D", "song", position=(-600, -600), howl_from=(6000, 1020), radio_db=4.0, howl_db=-1.0, muffle=0.45)
+hot(2080, 500, 190, 0.7)  # Whatever lies under the grating, on the way down to The Belly, is still hot.
+
 finish("supermarket", start=(148, 298), bounds=(0, -420, W, 990), room="shop_room", track="empty_inside")
