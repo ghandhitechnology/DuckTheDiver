@@ -169,7 +169,7 @@ func take_hit(hit: Dictionary) -> void:
 	if state in [S.STAGGER, S.CAUGHT]:
 		damage *= 1.35
 	hp -= damage
-	_flash = 1.0
+	_flash = 0.62 if damage > 9.0 else 0.4
 	_jolt += hit.dir * 3.5 * hit.power
 	_head_vel += hit.dir * 70.0 * hit.power
 	if hit.kind != "finish":
@@ -784,7 +784,7 @@ func _leave(dt: float) -> void:
 func _pose(dt: float) -> void:
 	_tell -= dt
 	_beak_gap -= dt
-	_flash = maxf(0.0, _flash - dt * 9.0)
+	_flash = maxf(0.0, _flash - dt * 7.0)
 	_hip_vel += ((_hip_goal + sin(_time * 2.0) * 0.8 - _hip_h) * 210.0 - _hip_vel * 19.0) * dt
 	_hip_h += _hip_vel * dt
 	_lean = lerpf(_lean, _lean_goal, 1.0 - pow(0.001, dt * 1.7))

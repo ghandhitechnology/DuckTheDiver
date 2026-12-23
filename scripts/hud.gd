@@ -169,6 +169,10 @@ func _draw_boss() -> void:
 func _draw_use(duck: Duckling) -> void:
 	if room == null or duck.state != Duckling.S.FREE:
 		return
+	if duck.umbrella.flipped:
+		var at: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, -52))
+		label(view, at, keys("{attack}  WHIP IT BACK"), Color("#ffcf7a"))
+		return
 	for thing in get_tree().get_nodes_in_group("usable"):
 		if thing.in_reach(duck.global_position):
 			var p: Vector2 = view.get_viewport().get_canvas_transform() * (duck.global_position + Vector2(0, -44))

@@ -340,6 +340,7 @@ func test_gust_carries_an_open_umbrella() -> void:
 		await physics_frame
 		top = minf(top, duck.global_position.y)
 	check("the heron's own wind lifts you", top < 215.0, top)
+	check("without turning the umbrella inside out", not duck.umbrella.flipped)
 
 
 func test_stagger_and_finish() -> void:

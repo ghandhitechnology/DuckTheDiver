@@ -911,7 +911,7 @@ func _parry(attack: Dictionary) -> void:
 	bloom_jump = true
 	if not on_floor:
 		velocity.y = minf(velocity.y, -120.0)
-	_flash = 1.0
+	_flash = 0.6
 	Game.sfx("parry", 2.0, 0.02)
 	Game.hitstop(0.12)
 	Game.slow(0.24, 0.4)

@@ -18,6 +18,11 @@ var _sounds := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Keeps several loud hits at once from distorting.
+	AudioServer.set_bus_volume_db(0, -4.0)
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limiter)
 	for i in 14:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
