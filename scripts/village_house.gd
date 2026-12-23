@@ -30,7 +30,11 @@ const THICK := 12.0  ## How thick the roof is, straight down.
 ## Openings in the walls at the water: 0 left or 1 right, how far down and how far up from the water.
 @export var ways: PackedVector3Array = []
 
+## The attic's back window, seen from the left end of the attic floor. The evening falls in through it.
+@export var pane := Rect2()
+
 var shown := 1.0  ## How much of the gable you see.
+var _light := Node2D.new()
 var _front := Node2D.new()
 var _roof := Node2D.new()
 var _cut := ShaderMaterial.new()
@@ -46,6 +50,10 @@ func _ready() -> void:
 		add_child(n[0])
 	if attic:
 		_front.material = _cut
+		_light.z_as_relative = false
+		_light.z_index = 9
+		_light.draw.connect(_draw_light)
+		add_child(_light)
 		var roofed := VillageDry.new()
 		roofed.house = self
 		add_child(roofed)
@@ -139,6 +147,8 @@ func _process(dt: float) -> void:
 	if Engine.is_editor_hint() or not attic:
 		return
 	var duck := Game.player
+	if shown < 1.0 and pane.has_area():
+		_light.queue_redraw()
 	var goal := 0.0 if duck and inside(duck.center()) else 1.0
 	if goal != shown:
 		shown = move_toward(shown, goal, dt * (3.4 if goal < shown else 2.2))
@@ -149,3 +159,19 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if ART[look][2]:
 		draw_texture(ART[look][2], corner())
+
+
+## Dust hangs in it.
+func _draw_light() -> void:
+	if not pane.has_area() or shown >= 1.0:
+		return
+	var a := pane.position + Vector2(0, -eaves)
+	var much := (1.0 - shown) * (0.0 if Game.siren else 1.0)
+	for i in 3:
+		var e := i * 5.0
+		_light.draw_colored_polygon(PackedVector2Array([a + Vector2(e, e), a + Vector2(pane.size.x - e, e), Vector2(a.x + pane.size.x * 1.9 + 34.0 - e, -eaves), Vector2(a.x + pane.size.x * 0.7 + 30.0 + e, -eaves)]),
+				Color(1.0, 0.8, 0.5, 0.055 * much))
+	for i in 9:
+		var f := fposmod(i * 0.377 + Game.time * 0.02 * (1.0 + i % 3), 1.0)
+		var p := a + Vector2(pane.size.x * (0.3 + 0.9 * fposmod(i * 0.61, 1.0)) + f * 40.0 + sin(Game.time * 0.6 + i) * 4.0, f * -a.y - f * eaves)
+		_light.draw_rect(Rect2(p.round(), Vector2.ONE), Color(1.0, 0.92, 0.7, 0.55 * much * sin(f * PI)))

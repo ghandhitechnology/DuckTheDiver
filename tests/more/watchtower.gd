@@ -253,6 +253,24 @@ func test_watchtower_view_opens() -> void:
 	t.check("jump off and it closes behind you", v.open < 0.5, v.open)
 
 
+func test_watchtower_sees_the_smog_crawl_and_go() -> void:
+	t.game.done["heard_siren"] = true
+	await _go(500, -902)
+	t.room.siren = true
+	t.room.start_siren()
+	await t.wait(5.0)
+	var early: float = t.room.view.smog
+	await t.wait(11.0)
+	t.check("it creeps over the land", early < 0.4 and t.room.view.smog > 0.7, [early, t.room.view.smog])
+	t.check("and never into the hide", t.duck.hp == 5 and t.duck.food >= 6, [t.duck.hp, t.duck.food])
+	SirenClock.event = SwampRoom.OVER
+	SirenClock.t = 0.0
+	t.room._begin()
+	await t.wait(9.0)
+	t.check("and it goes again", t.room.view.smog < 0.1, t.room.view.smog)
+	SirenClock.rest()
+
+
 func test_watchtower_is_dry_where_it_should_be() -> void:
 	await _go(60, 298)
 	var dry := func(p: Vector2) -> bool: return t.get_nodes_in_group("shelter").any(func(s): return s.covers(p))

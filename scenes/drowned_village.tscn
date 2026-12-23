@@ -617,6 +617,7 @@ rise = 118.0
 over = 16.0
 attic = true
 holes = PackedVector2Array(226, 266)
+pane = Rect2(72, -52, 50, 42)
 
 [node name="Shingles3" type="Node2D" parent="."]
 script = ExtResource("village_shingles")
@@ -691,6 +692,7 @@ rise = 84.0
 over = 16.0
 attic = true
 holes = PackedVector2Array(176, 212)
+pane = Rect2(80, -45, 28, 26)
 
 [node name="Shingles4" type="Node2D" parent="."]
 script = ExtResource("village_shingles")

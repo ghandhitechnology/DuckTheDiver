@@ -143,7 +143,7 @@ spitfish(2100, W), wasp(2330, h(110), 60.0)
 # --- Number 4
 thing("pier", 2564), thing("barrel", 2622, 14)
 node("BellRight", "Node2D", "village_bell", position=(2578, h(14)), side=1)
-village_house("four")
+village_house("four", pane=Raw("Rect2(72, -52, 50, 42)"))
 f = plan.HOUSES["four"]["x"]
 node("Number4", "Node2D", "village_her", position=(f + 164, h(62)))
 thing("bowl", f + 56, 62)
@@ -157,7 +157,7 @@ warm(s["x"] + 55, 62, 8, 300, True)
 spitfish(3086, W)
 
 # --- the last house, with a nest that nobody finds
-village_house("last")
+village_house("last", pane=Raw("Rect2(80, -45, 28, 26)"))
 l = plan.HOUSES["last"]["x"]
 thing("bindweed", l + 196, 82)
 thing("crate", l + 204, 58)
