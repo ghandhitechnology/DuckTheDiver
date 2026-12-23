@@ -84,7 +84,7 @@ func bulb() -> Vector2:
 func on_burst(at: Vector2, radius: float, strength: float, dir: Vector2) -> void:
 	var to := global_position + bulb() - at
 	if to.length() < radius * 1.5:
-		turn += signf(to.x + dir.x * 40.0) * strength * 1.7
+		turn += signf(to.x + dir.x * 40.0) * strength * 0.9
 	for m in _moths:
 		if (global_position + m.at - at).length() < radius * 1.6:
 			m.fear = 1.0
@@ -94,7 +94,7 @@ func on_burst(at: Vector2, radius: float, strength: float, dir: Vector2) -> void
 
 ## Loose bits of the nest.
 func _straws(count: int) -> void:
-	if Game.fx:
+	if Game.fx and not fine:
 		Game.fx.leaves(global_position + Vector2(randf_range(-16, 16), -6), Vector2(0, -60), count, Color("#c19750"))
 
 
@@ -154,9 +154,9 @@ func shine(on: Node2D, seen: Rect2) -> void:
 	if not lamp_on or power <= 0.0 or not seen.grow(160.0).has_point(global_position):
 		return
 	var at := global_position + bulb()
-	Dark.glow(on, at, 30.0 + 26.0 * power, Color("#ffd896"), 1.5 * power)
-	Dark.beam(on, at + Vector2(0, 2), Vector2(global_position.x - lamp_x * 0.1, global_position.y + 4.0), 12.0, 62.0 + 20.0 * power, Color("#ffb768"), 1.25 * power, 0.95 * power)
-	Dark.glow(on, global_position + Vector2(0, -12), 58.0 + 40.0 * power, Color("#ffb060"), 0.75 * power)
+	Dark.glow(on, at, 24.0 + 22.0 * power, Color("#ffd896"), 1.2 * power)
+	Dark.beam(on, at + Vector2(0, 2), Vector2(global_position.x + angle * 60.0, global_position.y + 4.0), 9.0, 58.0 + 14.0 * power, Color("#ffd0a0"), 0.6 * power, 0.5 * power)
+	Dark.glow(on, global_position + Vector2(0, -12), 52.0 + 44.0 * power, Color("#ffcb9c"), 0.6 * power)
 
 
 func _flicker() -> float:
@@ -173,11 +173,11 @@ func _draw() -> void:
 	var f := _flicker()
 	draw_line(hook, lamp, Color("#1b2830"), 1.0)
 	draw_line(hook + Vector2(0.5, 0), lamp + Vector2(0.5, 0), Color("#5a5a4c", 0.5), 0.5)
-	# A cone of warm light in flat steps, down to the nest.
-	for i in 4:
+	# A cone of warm light in flat steps, down to the nest. From close by, the light map does this.
+	for i in 0 if fine else 4:
 		var w := 56.0 - i * 11.0
 		draw_colored_polygon(PackedVector2Array([lamp + Vector2(-5, 9), lamp + Vector2(5, 9), Vector2(w + angle * 40.0, -1), Vector2(-w + angle * 40.0, -1)]), Color(1.0, 0.74, 0.36, 0.1 * f))
-	draw_texture_rect(GLOW, Rect2(-76, -48, 152, 76), false, Color(1.0, 0.6, 0.25, 0.5 * f))
+	draw_texture_rect(GLOW, Rect2(-76, -48, 152, 76), false, Color(1.0, 0.6, 0.25, (0.12 if fine else 0.5) * f))
 	if shells:
 		_draw_shells()
 	_nest(self, BACK)
@@ -210,7 +210,11 @@ func _draw_shells() -> void:
 func _draw_light() -> void:
 	var lamp := Vector2(lamp_x, -HOOK) + Vector2(sin(angle), cos(angle)) * CORD
 	var f := _flicker()
-	_light.draw_texture_rect(GLOW, Rect2(lamp + Vector2(-48, -38), Vector2(96, 96)), false, Color(WARM, 0.8 * f))
+	_light.draw_texture_rect(GLOW, Rect2(lamp + Vector2(-48, -38), Vector2(96, 96)), false, Color(WARM, (0.4 if fine else 0.8) * f))
+	if fine:  # A shaft of light in front of everything, so thin that you only see where it is.
+		for i in 3:
+			var w := 27.0 - i * 6.0
+			_light.draw_colored_polygon(PackedVector2Array([lamp + Vector2(-3, 9), lamp + Vector2(3, 9), Vector2(w - 2.0 + angle * 60.0, 3), Vector2(-w - 2.0 + angle * 60.0, 3)]), Color(1.0, 0.86, 0.6, 0.05 * f))
 	_light.draw_set_transform(lamp, -angle)
 	if fine:
 		_light.draw_texture_rect(LAMP_FINE, Rect2(-7.83, -1, 16, 13.33), false, Color(1, 1, 1).lerp(Color(0.45, 0.42, 0.45), clampf(1.0 - power, 0.0, 1.0)))

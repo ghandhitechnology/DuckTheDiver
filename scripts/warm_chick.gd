@@ -12,8 +12,8 @@ const PULL: Array[float] = [420.0, 480.0, 300.0, 200.0]
 const DRAG: Array[float] = [19.0, 21.0, 13.0, 9.0]
 const SKIN := DuckBody.SKIN
 const SHADE := DuckBody.SHADE
-const WET := Color("#d8cba6")
-const WET_SHADE := Color("#9a8b6d")
+const WET := Color("#c4bba8")
+const WET_SHADE := Color("#877d6c")
 const WARM := DuckBody.WARM
 const WARM_FAR := DuckBody.WARM_FAR
 const EYE := DuckBody.EYE
@@ -23,6 +23,7 @@ const POSES := {
 	"weak": [Vector2(-2.0, -5.2), Vector2(0.0, -7.0), Vector2(1.6, -13.0), Vector2(-7.0, -5.0)],
 	"up": [Vector2(-2.0, -6.4), Vector2(-0.4, -8.8), Vector2(0.6, -16.0), Vector2(-8.0, -8.0)],
 	"low": [Vector2(-2.0, -5.0), Vector2(0.4, -6.8), Vector2(1.0, -12.0), Vector2(-7.6, -6.4)],
+	"hat": [Vector2(-1.4, -6.2), Vector2(0.2, -8.2), Vector2(0.8, -12.6), Vector2(-6.4, -6.6)],  # With an umbrella on its head.
 	"fallen": [Vector2(-1.6, -6.4), Vector2(3.0, -4.4), Vector2(9.6, -4.6), Vector2(-7.0, -10.4)],
 	"sit": [Vector2(-2.4, -3.9), Vector2(-0.4, -6.4), Vector2(1.4, -12.8), Vector2(-8.0, -4.6)],
 }
@@ -162,7 +163,7 @@ func _draw() -> void:
 		DuckBody.limb(self, rump + up, r, chest + up, c, color)
 		DuckBody.limb(self, chest + up, n, top, n, color)
 	draw_circle(top, h, skin)
-	if wet > 0.05 or fluff > 0.03:
+	if (wet > 0.05 or fluff > 0.03) and not hidden_head:
 		_hair(rump, r, 3, skin, shade, 0.4, TAU - 0.6)
 		_hair(chest, c, 5, skin, shade, -0.5, PI * 0.75)
 		if not hidden_head:
@@ -207,13 +208,14 @@ func _leg(side: int, rump: Vector2) -> void:
 	if legs_up > 0.0:
 		var air := rump + Vector2(-4.4 - side * 1.8, -1.2 + side * 1.2) + Vector2.from_angle(_time * 17.0 + side * PI) * 1.5
 		foot = foot.lerp(air, legs_up)
-	var wide := maxf(1.0 / fine, 0.75)
+	var wide := maxf(1.0 / fine, 0.9)
 	draw_line(hip, foot, color, wide)
 	if pose == "sit" or legs_up > 0.5:  # You see the soles.
 		for k in 3:
 			draw_line(foot, foot + Vector2(1.6, 0).rotated(-1.2 + k * 0.55 - legs_up * 1.4), color, wide)
 	else:
-		draw_colored_polygon(PackedVector2Array([foot + Vector2(-0.4, -0.5), foot + Vector2(1.2, -0.6), foot + Vector2(3.0, 0.4), foot + Vector2(-0.6, 0.4)]), color)
+		var up := maxf(0.0, sin(ph)) * minf(1.0, absf(speed) / 14.0) * 0.5  # Toes up while it steps.
+		draw_colored_polygon(PackedVector2Array([foot + Vector2(-0.5, -0.6), foot + Vector2(1.2, -0.75), foot + Vector2(3.1, 0.35 - up * 2.0), foot + Vector2(2.9, 0.75 - up * 2.0), foot + Vector2(-0.6, 0.7)]), color)
 
 
 func _face(top: Vector2) -> void:
@@ -239,7 +241,7 @@ func _face(top: Vector2) -> void:
 	for i in 14:
 		var a := TAU * i / 14.0
 		var y := sin(a) * 1.75
-		pts.append(eye + Vector2(cos(a) * 1.3, y if y > 0.0 else maxf(y, -1.75 * (open * 2.0 - 1.0))))
+		pts.append(eye + Vector2(cos(a) * 1.3, y * (1.0 if y > 0.0 else open)))
 	draw_colored_polygon(pts, EYE)
 	if open > 0.55:
 		draw_rect(Rect2(eye + Vector2(-0.8, -1.1), Vector2(0.9, 0.9)), Color("#fffdf2"))

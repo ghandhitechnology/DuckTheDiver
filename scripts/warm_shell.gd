@@ -67,7 +67,7 @@ static func _moved(shape: PackedVector2Array, by: Vector2) -> PackedVector2Array
 ## Flat steps of light on some part of the egg. `sun` is where the light comes from, seen from the egg itself.
 static func _paint(on: CanvasItem, parts: Callable, sun: Vector2, warm: float) -> void:
 	var tones: Array[Color] = [SHADE, SKIN, LIGHT]
-	var glow: Array[Color] = [Color("#c9622b"), Color("#f39a45"), Color("#ffd08a")]
+	var glow: Array[Color] = [Color("#a8512c"), Color("#d98448"), Color("#f2b87c")]
 	for k in 3:
 		var shape := _moved(outline([1.0, 0.9, 0.6][k]), sun * [0.0, 0.8, 2.5][k])
 		if k > 0:
@@ -103,7 +103,7 @@ static func cracks(on: CanvasItem, crack: float, light: float, wide := 0.4) -> v
 				break
 			var a: Vector2 = b[i]
 			var z: Vector2 = a.lerp(b[i + 1], minf(1.0, left))
-			_line(on, a, z, light, wide * 0.8)
+			_line(on, a, z, light, wide * 0.85)
 			left -= 1.0
 
 
@@ -115,9 +115,9 @@ static func _crack(on: CanvasItem, a: Vector2, b: Vector2, from: float, reach: f
 
 
 static func _line(on: CanvasItem, a: Vector2, b: Vector2, light: float, wide: float) -> void:
-	on.draw_line(a, b, Color("#4d3b30"), wide * (1.0 + 0.7 * light))
+	on.draw_line(a, b, Color("#3b2119"), wide)
 	if light > 0.0:
-		on.draw_line(a, b, Color("#ffe9ac", light), wide * (0.4 + 0.8 * light))
+		on.draw_line(a, b, Color("#ffe9ac", light), wide * 0.42)
 
 
 ## One half after it broke, standing or lying at the middle of the egg it came from. Turn it with a transform.

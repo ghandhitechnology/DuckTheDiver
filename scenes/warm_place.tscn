@@ -1,11 +1,20 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://scripts/solid.gd" id="solid"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/warm_thing.gd" id="warm_thing"]
 [ext_resource type="Script" path="res://scripts/nest.gd" id="nest"]
 [ext_resource type="Script" path="res://scripts/warm_hatch.gd" id="warm_hatch"]
+[ext_resource type="Script" path="res://scripts/warm_loose.gd" id="warm_loose"]
 [ext_resource type="Script" path="res://scripts/shelter.gd" id="shelter"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="door"]
+[ext_resource type="Script" path="res://scripts/warm_plant.gd" id="warm_plant"]
+[ext_resource type="Script" path="res://scripts/hint.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/grass.gd" id="grass"]
+[ext_resource type="Script" path="res://scripts/note.gd" id="note"]
+[ext_resource type="Script" path="res://scripts/critter.gd" id="critter"]
+[ext_resource type="Script" path="res://scripts/warm_bud.gd" id="warm_bud"]
+[ext_resource type="Script" path="res://scripts/water.gd" id="water"]
 [ext_resource type="PackedScene" path="res://scenes/duckling.tscn" id="duckling"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="post"]
 [ext_resource type="Script" path="res://scripts/fx.gd" id="fx"]
@@ -49,21 +58,6 @@ position = Vector2(-80, 300)
 size = Vector2(1340, 200)
 look = "mud"
 
-[node name="Nest" type="Node2D" parent="."]
-script = ExtResource("nest")
-position = Vector2(122, 300)
-lamp_on = true
-lamp_x = -22.0
-
-[node name="Hatch" type="Node2D" parent="."]
-script = ExtResource("warm_hatch")
-position = Vector2(122, 300)
-
-[node name="Shelter" type="Node2D" parent="."]
-script = ExtResource("shelter")
-position = Vector2(20, 40)
-size = Vector2(760, 262)
-
 [node name="Reeds" type="Node2D" parent="."]
 script = ExtResource("door")
 position = Vector2(1168, 300)
@@ -72,8 +66,414 @@ leads_to = "Nest"
 text = ""
 edge = 1
 
+[node name="House" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(394, 300)
+kind = "house"
+
+[node name="Nest" type="Node2D" parent="."]
+script = ExtResource("nest")
+position = Vector2(112, 300)
+lamp_on = true
+lamp_x = -22
+
+[node name="Hatch" type="Node2D" parent="."]
+script = ExtResource("warm_hatch")
+position = Vector2(112, 300)
+
+[node name="Loose" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(157, 300)
+kind = "feather"
+
+[node name="Shelter" type="Node2D" parent="."]
+script = ExtResource("shelter")
+position = Vector2(16, 60)
+size = Vector2(748, 242)
+
+[node name="Butt" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(40, 300)
+kind = "butt"
+
+[node name="Sunflower" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(66, 300)
+kind = "sunflower"
+tall = 96.0
+lamp_x = 90.0
+pick = 1
+
+[node name="Weed" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(24, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 0
+
+[node name="Sunflower2" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(166, 300)
+kind = "sunflower"
+tall = 112.0
+lamp_x = 90.0
+
+[node name="Sunflower3" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(186, 300)
+kind = "sunflower"
+tall = 78.0
+lamp_x = 90.0
+pick = 2
+
+[node name="Weed2" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(178, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 2
+
+[node name="Vine" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(134, 118)
+kind = "vine"
+tall = 60.0
+lamp_x = 90.0
+
+[node name="Vine2" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(150, 128)
+kind = "vine"
+tall = 84.0
+lamp_x = 90.0
+
+[node name="Vine3" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(176, 150)
+kind = "vine"
+tall = 52.0
+lamp_x = 90.0
+
+[node name="Vine4" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(34, 132)
+kind = "vine"
+tall = 66.0
+lamp_x = 90.0
+
+[node name="Hint" type="Node2D" parent="."]
+script = ExtResource("hint")
+position = Vector2(196, 192)
+text = "{move} MOVE    {jump} JUMP"
+reach = 62.0
+
+[node name="Reeds2" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(140, 300)
+width = 60.0
+tall = 9.0
+per_pixel = 0.3
+random_seed = 52
+z_index = 2
+
+[node name="Reeds3" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(20, 300)
+width = 60.0
+tall = 9.0
+per_pixel = 0.3
+random_seed = 21
+z_index = 2
+
+[node name="Crate" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(226, 300)
+kind = "crate"
+
+[node name="TableA" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(330, 300)
+kind = "table_a"
+
+[node name="Note" type="Node2D" parent="."]
+script = ExtResource("note")
+position = Vector2(312, 226)
+text = "Day 9 with no birds.
+Turned off everything they told me to.
+Left one lamp on by the greenhouse.
+It is only a lamp. Nobody will check."
+signed_by = "- M., night shift"
+
+[node name="Beetle" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(282, 299)
+kind = "beetle"
+roam = 26.0
+
+[node name="Bud" type="Node2D" parent="."]
+script = ExtResource("warm_bud")
+position = Vector2(424, 300)
+lamp_x = 90.0
+
+[node name="Loose2" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(390, 226)
+kind = "can"
+flower = NodePath("../Bud")
+
+[node name="Basket" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(295, 150)
+kind = "basket"
+tall = 34.0
+lamp_x = 90.0
+
+[node name="Reeds4" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(254, 300)
+width = 150.0
+tall = 8.0
+per_pixel = 0.22
+random_seed = 77
+z_index = 2
+
+[node name="TableB" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(502, 300)
+kind = "table_b"
+
+[node name="Loose3" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(448, 300)
+kind = "pot"
+pick = 2
+
+[node name="Loose4" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(556, 300)
+kind = "pot"
+pick = 1
+
+[node name="Loose5" type="Node2D" parent="."]
+script = ExtResource("warm_loose")
+position = Vector2(572, 300)
+kind = "pot"
+pick = 0
+
+[node name="Sunflower4" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(590, 300)
+kind = "sunflower"
+tall = 122.0
+lamp_x = 90.0
+pick = 1
+
+[node name="Weed3" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(600, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 1
+
+[node name="Sunflower5" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(606, 300)
+kind = "sunflower"
+tall = 88.0
+lamp_x = 90.0
+
+[node name="Vine5" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(392, 150)
+kind = "vine"
+tall = 70.0
+lamp_x = 90.0
+
+[node name="Vine6" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(408, 138)
+kind = "vine"
+tall = 46.0
+lamp_x = 90.0
+
+[node name="Vine7" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(466, 150)
+kind = "vine"
+tall = 40.0
+lamp_x = 90.0
+
+[node name="Vine8" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(570, 150)
+kind = "vine"
+tall = 88.0
+lamp_x = 90.0
+
+[node name="Vine9" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(584, 140)
+kind = "vine"
+tall = 58.0
+lamp_x = 90.0
+
+[node name="Basket2" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(545, 150)
+kind = "basket"
+tall = 26.0
+lamp_x = 90.0
+
+[node name="Moth" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(500, 176)
+kind = "moth"
+roam = 26.0
+regrow = 22.0
+
+[node name="Reeds5" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(420, 300)
+width = 160.0
+tall = 8.0
+per_pixel = 0.22
+random_seed = 65
+z_index = 2
+
+[node name="TableC" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(650, 300)
+kind = "table_c"
+
+[node name="Weed4" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(700, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 2
+
+[node name="Weed5" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(566, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 0
+
+[node name="Door" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(790, 300)
+kind = "door"
+
+[node name="Weed6" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(816, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 0
+
+[node name="Weed7" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(772, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 1
+
+[node name="Barrow" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(888, 300)
+kind = "barrow"
+
+[node name="Pumpkin" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(846, 300)
+kind = "pumpkin"
+
+[node name="Pumpkin2" type="Node2D" parent="."]
+script = ExtResource("warm_thing")
+position = Vector2(948, 300)
+kind = "pumpkin"
+flip = true
+
+[node name="Weed8" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(940, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 1
+
+[node name="Weed9" type="Node2D" parent="."]
+script = ExtResource("warm_plant")
+position = Vector2(976, 300)
+kind = "weed"
+tall = 70.0
+lamp_x = 90.0
+pick = 2
+
+[node name="Reeds6" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(764, 300)
+width = 230.0
+tall = 13.0
+per_pixel = 0.26
+random_seed = 53
+z_index = 2
+
+[node name="Reeds7" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(780, 302)
+width = 200.0
+tall = 9.0
+per_pixel = 0.16
+random_seed = 69
+z_index = 12
+
+[node name="Beetle2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(930, 299)
+kind = "beetle"
+roam = 40.0
+
+[node name="Moth2" type="Node2D" parent="."]
+script = ExtResource("critter")
+position = Vector2(1010, 250)
+kind = "moth"
+roam = 30.0
+regrow = 22.0
+
+[node name="Water" type="Node2D" parent="."]
+script = ExtResource("water")
+position = Vector2(972, 297)
+width = 76.0
+depth = 16.0
+
+[node name="Reeds8" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(990, 300)
+width = 190.0
+tall = 24.0
+per_pixel = 0.16
+random_seed = 12
+z_index = 2
+
+[node name="Reeds9" type="Node2D" parent="."]
+script = ExtResource("grass")
+position = Vector2(1048, 302)
+width = 130.0
+tall = 13.0
+per_pixel = 0.2
+random_seed = 70
+z_index = 12
+
 [node name="Duckling" parent="." instance=ExtResource("duckling")]
-position = Vector2(122, 298)
+position = Vector2(112, 298)
 
 [node name="Fx" type="Node2D" parent="."]
 script = ExtResource("fx")
