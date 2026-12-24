@@ -183,6 +183,7 @@ var _ghosts: Array[Dictionary] = []
 @onready var umbrella: Umbrella = $Rig/Umbrella
 
 var trail := Trail.new()
+var aura := FriendGlow.new(func() -> Array: return [[center(), 46.0 if grown else 40.0]])
 var box := CounterBox.new()  ## Feels radiation, and clicks once the duck has found the counter.
 
 
@@ -195,6 +196,7 @@ func _ready() -> void:
 	add_child(trail)
 	box.duck = self
 	add_child(box)
+	add_child(aura)
 	var inside := Node2D.new()
 	rig.add_child(inside)
 	rig.move_child(inside, 0)
@@ -1799,6 +1801,7 @@ func _process(dt: float) -> void:
 	body.tick(dt)
 
 	umbrella.position = _hand
+	aura.strength = lerpf(0.45, 1.0, float(hp) / max_hp()) * (0.55 if rained_on else 1.0) if hp > 0 else 0.0  # In the rain its dry circle is light enough.
 
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	var m: ShaderMaterial = rig.material

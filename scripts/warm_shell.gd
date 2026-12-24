@@ -1,22 +1,22 @@
 class_name WarmShell
 extends RefCounted
-## Your own eggshell. It is drawn in flat steps of light and not from a picture, because the hatching
-## shows it from very close. The halves that lie beside the nest for the rest of the game are the same shapes.
+## Your own eggshell, as plain as you are: one colour, a shade of it underneath, and one more for the inside.
+## It is not a picture, because the hatching shows it from very close. The halves that lie beside the nest for the rest of the game are the same shapes.
 ##
 ## Everything is measured from the middle of the egg.
 
 const HALF := Vector2(6.3, 7.9)
-const SKIN := Color("#efe6cf")
-const LIGHT := Color("#fffaec")
-const SHADE := Color("#b9ab8e")
-const DEEP := Color("#8d7f6b")
-const INSIDE := Color("#d3bd96")
-const INSIDE_DARK := Color("#94805f")
+const SKIN := Color("#d9c09c")
+const SHADE := Color("#a68a68")
+const INSIDE := Color("#7d6249")
 ## Where it breaks in two, from left to right.
 const SEAM: Array[Vector2] = [Vector2(-6.4, -1.2), Vector2(-4.9, -3.4), Vector2(-3.4, -1.1), Vector2(-1.7, -3.9), Vector2(0.1, -1.5),
 	Vector2(1.7, -3.8), Vector2(3.2, -1.2), Vector2(4.8, -3.0), Vector2(6.4, -1.6)]
+## The edge of the piece on its head. It ends in short sides instead of thin points.
+const WORN: Array[Vector2] = [Vector2(-6.6, -3.5), Vector2(-4.9, -1.5), Vector2(-3.2, -3.6), Vector2(-1.6, -1.3), Vector2(0.1, -3.6),
+	Vector2(1.8, -1.3), Vector2(3.4, -3.6), Vector2(5.0, -1.5), Vector2(6.6, -3.5)]
 ## The first pieces that fall out, from left to right. They leave the hole that the beak finds.
-const CHIPS: Array[PackedVector2Array] = [
+const CHIPS: Array[Array] = [
 	[Vector2(0.1, -1.5), Vector2(1.7, -3.8), Vector2(3.2, -1.2), Vector2(1.5, 0.4)],
 	[Vector2(3.2, -1.2), Vector2(4.8, -3.0), Vector2(5.5, -0.4), Vector2(3.9, 1.0), Vector2(1.5, 0.4)],
 	[Vector2(1.7, -3.8), Vector2(2.7, -5.2), Vector2(4.6, -4.7), Vector2(4.8, -3.0), Vector2(3.2, -1.2)],
@@ -47,13 +47,13 @@ static func _fill(on: CanvasItem, pts: PackedVector2Array, color: Color) -> void
 
 
 ## The part of `shape` above the seam (top) or below it.
-static func _cut(shape: PackedVector2Array, top: bool) -> Array[PackedVector2Array]:
-	var knife := PackedVector2Array(SEAM)
+static func _cut(shape: PackedVector2Array, top: bool, seam := SEAM) -> Array[PackedVector2Array]:
+	var knife := PackedVector2Array(seam)
 	var far := -30.0 if top else 30.0
-	knife.append(Vector2(30.0, SEAM[-1].y))
+	knife.append(Vector2(30.0, seam[-1].y))
 	knife.append(Vector2(30.0, far))
 	knife.append(Vector2(-30.0, far))
-	knife.append(Vector2(-30.0, SEAM[0].y))
+	knife.append(Vector2(-30.0, seam[0].y))
 	return Geometry2D.intersect_polygons(shape, knife)
 
 
@@ -66,10 +66,10 @@ static func _moved(shape: PackedVector2Array, by: Vector2) -> PackedVector2Array
 
 ## Flat steps of light on some part of the egg. `sun` is where the light comes from, seen from the egg itself.
 static func _paint(on: CanvasItem, parts: Callable, sun: Vector2, warm: float) -> void:
-	var tones: Array[Color] = [SHADE, SKIN, LIGHT]
-	var glow: Array[Color] = [Color("#a8512c"), Color("#d98448"), Color("#f2b87c")]
-	for k in 3:
-		var shape := _moved(outline([1.0, 0.9, 0.6][k]), sun * [0.0, 0.8, 2.5][k])
+	var tones: Array[Color] = [SHADE, SKIN]
+	var glow: Array[Color] = [Color("#c06a38"), Color("#efa968")]
+	for k in 2:
+		var shape := _moved(outline([1.0, 0.94][k]), sun * [0.0, 0.9][k])
 		if k > 0:
 			var inside := Geometry2D.intersect_polygons(shape, outline())
 			if inside.is_empty():
@@ -82,9 +82,6 @@ static func _paint(on: CanvasItem, parts: Callable, sun: Vector2, warm: float) -
 ## The whole egg. crack: 0 to 1. warm: how much light shines through it from behind.
 static func whole(on: CanvasItem, sun: Vector2, crack: float, warm: float) -> void:
 	_paint(on, func(s: PackedVector2Array) -> Array: return [s], sun, warm)
-	for i in 9:  # A few pale freckles.
-		var p := Vector2.from_angle(i * 2.4) * Vector2(1.6 + fmod(i * 1.7, 3.2), 2.4 + fmod(i * 2.3, 4.0))
-		on.draw_rect(Rect2(p, Vector2(0.67, 0.67)), Color(DEEP, 0.4 * (1.0 - warm * 0.6)))
 
 
 ## Dark hairlines that run out from the middle of the seam. `light` is what shines out of them.
@@ -121,17 +118,14 @@ static func _line(on: CanvasItem, a: Vector2, b: Vector2, light: float, wide: fl
 
 
 ## One half after it broke, standing or lying at the middle of the egg it came from. Turn it with a transform.
-static func half(on: CanvasItem, top: bool, sun: Vector2) -> void:
-	# The hollow side first: you look into it over the broken edge.
-	var y := -2.4
-	var rim := PackedVector2Array()
-	for i in 20:
-		var a := TAU * i / 20.0
-		rim.append(Vector2(6.3 * cos(a), y + 1.9 * sin(a)))
-	_fill(on, rim, INSIDE_DARK)
-	var lit := PackedVector2Array()
-	for i in 20:
-		var a := TAU * i / 20.0
-		lit.append(Vector2(0.8 + 5.0 * cos(a), y + (0.5 if top else -0.4) + 1.3 * sin(a)))
-	_fill(on, lit, INSIDE)
-	_paint(on, func(s: PackedVector2Array) -> Array: return _cut(s, top), sun, 0.0)
+## hollow is false while there is a head in it.
+static func half(on: CanvasItem, top: bool, sun: Vector2, hollow := true) -> void:
+	if hollow:  # You look into it over the broken edge.
+		var rim := PackedVector2Array()
+		for i in 20:
+			var a := TAU * i / 20.0
+			rim.append(Vector2(6.3 * cos(a), -2.4 + 1.9 * sin(a)))
+		_fill(on, rim, INSIDE)
+	_paint(on, func(s: PackedVector2Array) -> Array: return _cut(s, top, SEAM if hollow else WORN), sun, 0.0)
+	if not hollow:  # The broken edge, so that nobody takes it for hair.
+		on.draw_polyline(PackedVector2Array(WORN.slice(1, -1)), INSIDE, 0.75)

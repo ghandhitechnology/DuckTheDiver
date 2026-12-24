@@ -12,8 +12,8 @@ const PULL: Array[float] = [420.0, 480.0, 300.0, 200.0]
 const DRAG: Array[float] = [19.0, 21.0, 13.0, 9.0]
 const SKIN := DuckBody.SKIN
 const SHADE := DuckBody.SHADE
-const WET := Color("#c4bba8")
-const WET_SHADE := Color("#877d6c")
+const WET := Color("#dcd3bd")
+const WET_SHADE := Color("#9c917b")
 const WARM := DuckBody.WARM
 const WARM_FAR := DuckBody.WARM_FAR
 const EYE := DuckBody.EYE
@@ -31,7 +31,7 @@ const POSES := {
 var facing := 1
 var pose := "weak"
 var wet := 1.0  ## 1 is just hatched, 0 is dry.
-var fluff := 0.0  ## Above 0 every feather stands on end.
+var fluff := 0.0  ## Above 0 it is as round as a ball.
 var look := 0.0  ## Where the head points.
 var eyes := 1.0  ## How far open. 0 is shut.
 var glance := 0.0  ## Where it looks without moving its head, -1 to 1.
@@ -45,7 +45,7 @@ var tremble := 0.0
 var legs_up := 0.0  ## Kicking the air.
 var sway := 0.0  ## Not used to having legs yet.
 var hidden_head := false  ## Under the umbrella.
-var fine := 3.0  ## How close the picture is. Hair is never thinner than a pixel.
+var fine := 3.0  ## How close the picture is. No line is ever thinner than a pixel.
 
 var _p: Array[Vector2] = []
 var _v: Array[Vector2] = []
@@ -113,43 +113,17 @@ func tick(dt: float) -> void:
 
 # --------------------------------------------------------------------------- drawing
 
-func _tri(root: Vector2, dir: Vector2, length: float, half: float, color: Color) -> void:
-	var s := dir.orthogonal() * half
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2]),
-			PackedVector2Array([root - s, root + dir * length, root + s]), PackedColorArray([color]))
-
-
-## Hair around one round part of the body. Wet, it hangs in a few pointed locks. Dry, it is a soft edge.
-func _hair(at: Vector2, r: float, seed_: int, color: Color, dark: Color, from := 0.0, to := TAU) -> void:
-	var count := 9 if wet > 0.5 else 17
-	for i in count:
-		var f := (i + 0.5) / count
-		var a := lerpf(from, to, f)
-		var out := Vector2.from_angle(a)
-		var luck := fposmod(sin(seed_ * 12.9 + i * 78.2) * 43758.5, 1.0)
-		var long: float
-		var dir: Vector2
-		if wet > 0.5:
-			dir = (out + Vector2(-0.35, 0.95)).normalized()  # It hangs down and back.
-			long = 1.1 + 1.7 * luck
-		else:
-			dir = out.rotated((luck - 0.5) * 0.9 + sin(_time * 9.0 + i) * 0.06)
-			long = 0.5 + (0.8 + 2.2 * luck) * fluff
-		if long * fine < 1.2:
-			continue
-		var under := out.y > 0.45
-		_tri(at + out * (r - 0.8), dir, long + 0.8, 0.75 if wet > 0.5 else 0.6 + 0.35 * fluff, dark if under else color)
-
-
+## The same few shapes as the duckling. Wet it is a little thinner and darker, and full of fluff it is rounder.
+## Nothing else changes, so it is you from the first moment.
 func _draw() -> void:
 	var skin := SKIN.lerp(WET, wet)
 	var shade := SHADE.lerp(WET_SHADE, wet)
-	var puff := 1.25 * fluff
-	var thin := 1.0 - 0.2 * wet
+	var puff := 1.7 * fluff
+	var thin := 1.0 - 0.1 * wet
 	var r := 4.6 * thin + puff
 	var c := 4.2 * thin + puff * 0.8
-	var n := 3.6 * (1.0 - 0.3 * wet) + puff * 0.6
-	var h := 5.5 * (1.0 - 0.1 * wet) + puff * 0.8
+	var n := 3.6 * thin + puff * 0.7
+	var h := 5.5 * thin + puff * 0.7
 	var rump := _p[RUMP]
 	var chest := _p[CHEST]
 	var tail := _p[TAIL]
@@ -163,25 +137,12 @@ func _draw() -> void:
 		DuckBody.limb(self, rump + up, r, chest + up, c, color)
 		DuckBody.limb(self, chest + up, n, top, n, color)
 	draw_circle(top, h, skin)
-	if (wet > 0.05 or fluff > 0.03) and not hidden_head:
-		_hair(rump, r, 3, skin, shade, 0.4, TAU - 0.6)
-		_hair(chest, c, 5, skin, shade, -0.5, PI * 0.75)
-		if not hidden_head:
-			_hair(top, h, 7, skin, shade, PI * 0.62, PI * 2.12)
-		_tri(tail, (tail - rump).normalized(), 1.6 + 1.2 * fluff, 0.9, skin)
-	if wet > 0.3:  # Dark, wet partings.
-		for i in 6:
-			var a := rump.lerp(chest, i / 5.0) + Vector2(-1.6 + sin(i * 2.7) * 0.8, -2.6 + 0.5 * sin(i * 5.1))
-			draw_line(a, a + Vector2(-0.9, 2.6 + sin(i * 3.3) * 0.7), Color(shade, 0.85 * wet), 0.5)
-		for i in 4:
-			var a := top + Vector2(-3.6 + i * 1.5, -3.2 - 0.9 * sin(i * 1.0 + 0.4))
-			draw_line(a, a + Vector2(-1.0, 2.0), Color(shade, 0.8 * wet), 0.5)
 	_wing(chest, skin, shade)
 	if not hidden_head:
 		_face(top)
-	if cap:
-		draw_set_transform(top + Vector2(-0.4, -3.0).rotated(cap_tilt), cap_tilt, Vector2(0.92, 0.92))
-		WarmShell.half(self, true, Vector2(-0.5, -0.8))
+	if cap:  # Like a hat that is much too big, just above its eyes.
+		draw_set_transform(top + Vector2(-0.6, -1.7).rotated(cap_tilt), cap_tilt, Vector2(1.08, 1.12))
+		WarmShell.half(self, true, Vector2(-0.4, -0.9), false)
 		draw_set_transform(Vector2.ZERO)
 
 
@@ -221,31 +182,19 @@ func _leg(side: int, rump: Vector2) -> void:
 func _face(top: Vector2) -> void:
 	var ahead := Vector2.from_angle(_look)
 	var down := Vector2(-ahead.y, ahead.x)
-	var root := top + ahead * (4.4 - 0.5 * wet) + down * 1.6
+	var root := top + ahead * 4.4 + down * 1.6
 	if beak > 0.0:
 		var gape := minf(1.0, beak * 14.0)
-		_wedge(root + down * 0.9, ahead.rotated(0.5 * gape), 1.0, 2.9, WARM_FAR)
-		_wedge(root - down * 0.7, ahead.rotated(-0.32 * gape), 1.3, 3.8, WARM)
+		_wedge(root + down * 0.9, ahead.rotated(0.4 * gape), 1.0, 3.0, WARM)
+		_wedge(root - down * 0.9, ahead.rotated(-0.3 * gape), 1.3, 3.8, WARM)
 	else:
 		_wedge(root, ahead, 1.5, 3.9, WARM)
-		draw_line(root + down * 0.3, root + ahead * 3.6 + down * 0.3, Color(WARM_FAR, 0.8), 0.34)
-	if wet > 0.4:  # What it opened the egg with. It is gone in a day.
-		draw_rect(Rect2(root + ahead * 2.6 - down * 1.5 - Vector2(0.35, 0.35), Vector2(0.8, 0.8)), Color("#fff6df"))
-	var eye := top + ahead * 2.1 - down * 0.4 + ahead * glance * 0.7
+	var eye := top + ahead * 2.1 - down * 0.2 + ahead * glance * 0.7
 	var open := eyes if _blink > 0.0 else 0.0
-	if open < 0.15:
-		draw_line(eye + Vector2(-1.5, 0.4), eye + Vector2(0.0, 0.8), EYE, 0.67)
-		draw_line(eye + Vector2(0.0, 0.8), eye + Vector2(1.5, 0.4), EYE, 0.67)
+	if open < 0.15:  # Closed, it is a short line.
+		draw_rect(Rect2(eye + Vector2(-1.5, 0.2), Vector2(3.0, 0.8)), EYE)
 		return
-	var pts := PackedVector2Array()
-	for i in 14:
-		var a := TAU * i / 14.0
-		var y := sin(a) * 1.75
-		pts.append(eye + Vector2(cos(a) * 1.3, y * (1.0 if y > 0.0 else open)))
-	draw_colored_polygon(pts, EYE)
-	if open > 0.55:
-		draw_rect(Rect2(eye + Vector2(-0.8, -1.1), Vector2(0.9, 0.9)), Color("#fffdf2"))
-		draw_rect(Rect2(eye + Vector2(0.3, 0.5), Vector2(0.4, 0.4)), Color("#c9a77a"))
+	DuckBody.limb(self, eye + Vector2(0, -0.6 * open), 1.0, eye + Vector2(0, 0.6), 1.0, EYE)
 
 
 func _wedge(root: Vector2, dir: Vector2, half: float, length: float, color: Color) -> void:

@@ -131,6 +131,7 @@ var _breath_wait := 0.0
 var _ghosts: Array[Dictionary] = []
 var _ghost_wait := 0.0
 
+var _warmth := 0.0  ## The light around him. It sinks when he is in pain and grows when he hopes.
 var rig := CanvasGroup.new()
 var art := Node2D.new()
 var over := Node2D.new()  ## Light on top of him.
@@ -140,8 +141,8 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/dog.gdshader")
 	rig.material = m
-	rig.fit_margin = 24.0
-	rig.clear_margin = 24.0
+	rig.fit_margin = 34.0
+	rig.clear_margin = 34.0
 	add_child(rig)
 	rig.add_child(art)
 	art.draw.connect(_draw_dog)
@@ -497,10 +498,12 @@ func _process(dt: float) -> void:
 			g.t -= dt
 			g.group.visible = g.t > 0.0
 			(g.group.material as ShaderMaterial).set_shader_parameter("tint", Color(light, 0.5 * maxf(0.0, g.t / GHOST_LIFE)))
+	_warmth = lerpf(_warmth, (1.0 - 0.5 * sad) * (1.0 - ink), 1.0 - pow(0.05, dt))
 	var m: ShaderMaterial = rig.material
 	m.set_shader_parameter("flash", Color("#fffbe6").lerp(Color("#1c2238"), ink))
 	m.set_shader_parameter("flash_amount", maxf(minf(0.5, _flash), ink))
 	m.set_shader_parameter("wet", wet)
+	m.set_shader_parameter("glow", _warmth * (1.0 + 0.07 * sin(_time * 1.7)))
 	m.set_shader_parameter("lamp", lamp)
 	rig.position = Game.rattle() if _flash > 0.0 else Vector2.ZERO
 	art.queue_redraw()

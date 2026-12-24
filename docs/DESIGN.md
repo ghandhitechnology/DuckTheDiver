@@ -370,8 +370,11 @@ still need a yes.
 
 - **The duck is as simple as possible:** one soft white shape, a dot for an eye, a small beak and
   two thin legs. No markings. Its personality comes from how it bends, leans and flops.
-- **Every other character follows the duck:** a few flat shapes, one shade underneath, a dot for an eye. No fur,
-  no feathers, no painted detail. Feelings show in how they hold themselves. The Good Boy is drawn this way.
+- **Friendly characters follow the duck** and glow softly: a few flat shapes, one shade underneath, a dot for an
+  eye, and a warm light around them. Feelings show in how they hold themselves. The light grows when they are glad
+  and sinks when they are in pain. So far these are the duck, the hatchling and The Good Boy, from the start.
+- **Wild animals stay wild.** They may have more detail, like the heron, and they never glow like that. An animal
+  you beat or help later on doesn't turn simple and doesn't start to glow.
 - It is the only white thing and the umbrella is the only strong red, both plain, so you can
   always find them against the layered, hazy backgrounds.
 - Animals and the umbrella move by physics, so nothing looks canned.

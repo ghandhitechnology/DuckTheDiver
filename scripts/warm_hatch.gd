@@ -80,6 +80,7 @@ var _own := false  ## The real duckling has taken over.
 var _rig := CanvasGroup.new()
 var _egg := Node2D.new()
 var _chick := WarmChick.new()
+var _aura: FriendGlow  ## It begins to glow when the shell breaks, and all at once when it is dry.
 var _front := Node2D.new()
 var _cap := Node2D.new()  ## The red side of the umbrella, while it is a hat.
 var _brolly := Umbrella.new()
@@ -154,6 +155,11 @@ func _build() -> void:
 	_halo.z_index = 7
 	_halo.draw.connect(_draw_halo)
 	add_child(_halo)
+	_aura = FriendGlow.new(func() -> Array: return [[_chick.to_global(Vector2(0, -10)), 40.0]])
+	_aura.strength = 0.0
+	_aura.z_as_relative = false
+	_aura.z_index = 7
+	add_child(_aura)
 	_brolly.angle = deg_to_rad(-80.0)
 	_brolly.aim = _brolly.angle
 	_brolly.open = 0.97
@@ -646,6 +652,7 @@ func _hand_over() -> void:
 		_duck.umbrella.wants_open = true
 	_chick.visible = false
 	_brolly.visible = false
+	_aura.visible = false  # The real one has its own.
 	Game.save_game()
 
 
@@ -664,6 +671,7 @@ func _finish() -> void:
 	_rig.queue_free()
 	_air.queue_free()
 	_halo.queue_free()
+	_aura.queue_free()
 	_hum.stop()
 	remove_from_group("lights")
 	if Music.playing != "hatch" or skipped:
@@ -847,6 +855,7 @@ func _look_around(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if on:
+		_aura.strength = 0.0 if phase < P.WET else 0.5 if phase < P.SHAKE else 1.4 if phase == P.FLUFF else 1.0
 		_egg.queue_redraw()
 		_front.queue_redraw()
 		_air.queue_redraw()
@@ -931,15 +940,17 @@ func _draw_hole() -> void:
 		var s := way.orthogonal()
 		var l := 4.6 * _peck
 		_egg.draw_colored_polygon(PackedVector2Array([root - s * 1.5, root + way * l - s * 0.5, root + way * l + s * 0.5, root + s * 1.5]), WarmChick.WARM)
-		_egg.draw_line(root, root + way * l * 0.9, WarmChick.WARM_FAR, 0.4)
-		_egg.draw_rect(Rect2(root + way * l * 0.7 - s * 1.3, Vector2(0.8, 0.8)), Color("#fff6df"))
-	if _eye > 0.02:  # Somebody is there.
-		var look := Vector2(2.9, -1.9)
-		_egg.draw_circle(look, 2.0, WarmChick.WET)
+	if _eye > 0.02:  # Somebody is there: white down, a dot of an eye, and the tip of a beak.
+		for k in open:
+			var piece: Array = WarmShell.CHIPS[k]
+			for n in piece.size():
+				_egg.draw_line(piece[n], piece[(n + 1) % piece.size()], WarmShell.INSIDE, 1.0)
+		for k in open:
+			_egg.draw_colored_polygon(WarmShell.CHIPS[k], Color(WarmChick.WET, minf(1.0, _eye * 1.6)))
+		if _peck <= 0.03:
+			_egg.draw_colored_polygon(PackedVector2Array([Vector2(3.9, -1.6), Vector2(6.9, -0.7), Vector2(6.8, -0.1), Vector2(3.9, 0.6)]), Color(WarmChick.WARM, minf(1.0, _eye * 1.6)))
 		var wide := 1.0 if fmod(_idle, 1.1) < 0.62 or fmod(_idle, 1.1) > 0.75 else 0.1
-		_egg.draw_colored_polygon(_oval(look, Vector2(1.15, 1.6 * wide * _eye)), DuckBody.EYE)
-		if wide > 0.5:
-			_egg.draw_rect(Rect2(look + Vector2(-0.6, -1.0), Vector2(0.8, 0.8)), Color("#fffdf2"))
+		_egg.draw_colored_polygon(_oval(Vector2(2.5, -2.3), Vector2(0.95, 1.4 * wide * _eye)), DuckBody.EYE)
 
 
 static func _oval(at: Vector2, r: Vector2) -> PackedVector2Array:
