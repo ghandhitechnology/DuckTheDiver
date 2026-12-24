@@ -27,7 +27,7 @@ COATS = {
     "tongue": ["#2c141c", "#4a2029", "#6f323a", "#95494d", "#b56563", "#cb837c", "#dfa59a", "#f0c8bb"],
     "rubber": ["#0b0d14", "#131720", "#1d232e", "#29313e", "#394352", "#4f5a68", "#6b7581", "#949ca2"],
 }
-GREY = ["#201d28", "#3a353f", "#5a535a", "#7e7575", "#a39991", "#c3b9ab", "#ddd4c4", "#efe8da"]
+GREY = ["#2a1d1f", "#4d3b33", "#75604d", "#9c8770", "#bfa98c", "#dbc9ab", "#efe3cb", "#fdf6e6"]  # The white of an old golden: cream, not ash.
 MATS = list(COATS)
 
 
@@ -231,89 +231,363 @@ def neck():
     return c.save("dog_neck")
 
 
+# --------------------------------------------------------------------------- his face
+
+class Portrait:
+    """His head is drawn by hand, not grown: flat planes of light with clean edges, each at one of the eight
+    steps of his palette. The rest of him may be shaggy, but a face has to be readable at a glance.
+
+    Shapes are smooth outlines through a few points. step is how light a plane is (0 to 7), old means the
+    white of his age instead of gold."""
+
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.step = np.zeros((h * SS, w * SS))
+        self.mat = np.zeros((h * SS, w * SS), int)
+        self.old = np.zeros((h * SS, w * SS))
+        self.on = np.zeros((h * SS, w * SS), bool)
+        self.ys, self.xs = (np.mgrid[0:h * SS, 0:w * SS] + 0.5) / SS
+
+    @staticmethod
+    def smooth(pts, closed=True, per=10):
+        n = len(pts)
+        out = []
+        for i in range(n if closed else n - 1):
+            p = [pts[(i + k) % n] if closed else pts[min(max(i + k, 0), n - 1)] for k in (-1, 0, 1, 2)]
+            for s in range(per):
+                f = s / per
+                out.append(tuple(0.5 * (2 * p[1][a] + (p[2][a] - p[0][a]) * f + (2 * p[0][a] - 5 * p[1][a] + 4 * p[2][a] - p[3][a]) * f * f
+                                        + (3 * p[1][a] - p[0][a] - 3 * p[2][a] + p[3][a]) * f ** 3) for a in (0, 1)))
+        return out if closed else out + [pts[-1]]
+
+    def area(self, pts, smooth=True):
+        m = Image.new("L", (self.w * SS, self.h * SS))
+        ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in (self.smooth(pts) if smooth else pts)], fill=255)
+        return np.array(m) > 0
+
+    def shape(self, pts, step, old=None, mat=None, grow=False, smooth=True):
+        """grow=True adds to his outline. Anything else stays inside it."""
+        a = self.area(pts, smooth)
+        if grow:
+            self.on |= a
+        self._put(a & self.on, step, old, mat)
+        return self
+
+    def _put(self, a, step, old=None, mat=None):
+        self.step[a] = step
+        if old is not None:
+            self.old[a] = old
+        self.mat[a] = 0 if mat is None else MATS.index(mat)
+
+    def add(self, pts, by):
+        """Makes a plane lighter or darker by a step, whatever colour it is."""
+        a = self.area(pts) & self.on & (self.mat == 0)
+        self.step[a] = np.clip(self.step[a] + by, 0, 7)
+        return self
+
+    def stroke(self, pts, wide, step=None, old=None, mat=None, by=None, grow=False, taper=False):
+        """A line of hair or a crease. taper makes it end in a point."""
+        m = Image.new("L", (self.w * SS, self.h * SS))
+        d = ImageDraw.Draw(m)
+        line = self.smooth(pts, False)
+        for i, (x, y) in enumerate(line):
+            r = wide * 0.5 * (1 - 0.85 * i / len(line) if taper else 1.0)
+            d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=255)
+        a = np.array(m) > 0
+        if grow:
+            self.on |= a
+        a &= self.on
+        if by is not None:
+            a &= self.mat == 0
+            self.step[a] = np.clip(self.step[a] + by, 0, 7)
+        else:
+            self._put(a, step, old, mat)
+        return self
+
+    def tufts(self, roots, angle, long, wide, **kw):
+        """A row of short locks. angle in degrees, or a function of x and y."""
+        for k, (x, y) in enumerate(roots):
+            a = math.radians(angle(x, y) if callable(angle) else angle) + (0.16 if k % 2 else -0.12)
+            ln = long * (1.0 if k % 2 else 0.72)
+            self.stroke([(x, y), (x + math.cos(a) * ln * 0.55, y + math.sin(a) * ln * 0.55), (x + math.cos(a + 0.25) * ln, y + math.sin(a + 0.25) * ln)], wide, taper=True, **kw)
+        return self
+
+    def image(self):
+        def small(a):
+            return a.reshape(self.h, SS, self.w, SS).mean((1, 3))
+        on = self.on.astype(float)
+        cover = small(on)
+        votes = np.stack([small((self.mat == i) * on) for i in range(len(MATS))])
+        mat = votes.argmax(0)
+        same = np.repeat(np.repeat(mat, SS, 0), SS, 1) == self.mat
+        w = np.maximum(small(on * same), 0.001)
+        step = np.rint(small(self.step * on * same) / w)
+        old = small(self.old * on * same) / w > 0.5
+        out = np.zeros((self.h, self.w, 4), np.uint8)
+        out[..., 0] = np.clip(np.rint(step / 7 * 200), 0, 255)
+        out[..., 1] = mat * 16
+        out[..., 2] = old * 255
+        out[..., 3] = (cover > 0.45) * 255
+        out[cover <= 0.45] = 0
+        return Image.fromarray(out)
+
+    def save(self, name):
+        img = self.image()
+        save(img, name)
+        return img
+
+
 def head():
-    """From the side, looking right. It hangs from (13, 22)."""
-    c = Coat(64, 52, 7)
-    c.blob(22, 20, 17, 15).blob(18, 27, 14, 13).limb(30, 24, 11, 48, 27, 7.6).blob(48, 25.5, 8.5, 6.4).blob(28, 14.5, 10, 7).blob(26, 30, 12, 9)
-    c.light(1.7, 0.24, 0.6, 0.12)
-    flow = lambda x, y: 180 - 10 - max(0, y - 22) * 2.2 + (12 if y < 14 else 0)
-    c.fur(330, flow, lambda x, y: 5.5 - max(0, x - 30) * 0.12, 2.2, 0.05, curl=-0.3)
-    c.fringe([(8, 34), (18, 39), (28, 39)], 116, 8, 3.2, 1.6, curl=0.5, rows=2, lift=0.12)
-    c.shade(0.1 * np.clip((c.ys - 34) / 6, 0, 1))
-    X, Y = c.xs, c.ys
-    # The frost of thirty years: his muzzle, his cheeks, and rings around his eyes.
-    frost = np.clip((X - 24) / 10, 0, 1) * np.clip((Y - 13) / 7, 0, 1)
-    frost = np.maximum(frost, 1.1 - np.hypot((X - 33) / 8, (Y - 17) / 6.5))
-    frost = np.maximum(frost, np.clip((Y - 28) / 8, 0, 1) * 0.9)
-    frost = np.maximum(frost, 0.62 * np.clip((25 - Y) / 14, 0, 1))
-    c.grey(np.clip(frost, 0, 1))
-    c.shade(0.07 * np.clip((X - 26) / 12, 0, 1) - 0.13 * np.exp(-((X - 30.5) / 3.4) ** 2 - ((Y - 21.5) / 2.4) ** 2))
-    c.shade(-0.12 * np.exp(-((X - 21 - (Y - 16) * 0.2) / 3) ** 2) * (Y > 12) * (Y < 30))  # Where the ear lies.
-    # His mouth: a long line that turns down at the back.
-    lip = 31.2 + np.where(X > 44, (X - 44) ** 2 * -0.05, 0) + np.where(X < 36, (36 - X) * 0.14, 0)
-    c.paint((np.abs(Y - lip) < 0.6) & (X > 31) & (X < 53), "nose", 0.2)
-    c.shade(-0.14 * ((Y > lip) & (Y < lip + 3) & (X > 30)))
-    for x, y in ((43, 26.6), (46.4, 28), (43.6, 29)):  # Whisker spots.
-        c.shade(-0.2 * (np.hypot(X - x, Y - y) < 0.55))
-    nose = (np.hypot((X - 54.2) / 4.3, (Y - 21.6) / 3.7) < 1)
-    c.paint(nose, "nose", 0.36 + (22.5 - Y) * 0.05)
-    c.paint(np.hypot((X - 53.2) / 1.7, (Y - 19.6) / 0.8) < 1, "nose", 0.86)
-    c.paint(np.hypot((X - 56) / 1.3, (Y - 22.6) / 0.9) < 1, "nose", 0.05)
-    return c.save("dog_head")
+    """From the side, looking right. It hangs from (15, 26). In the second picture the corner of his mouth goes up."""
+    sheet = Image.new("RGBA", (144, 60))
+    for k in range(2):
+        sheet.paste(_side_head(k == 1), (72 * k, 0))
+    save(sheet, "dog_head")
+    return sheet
+
+
+def _side_head(open_mouth):
+    p = Portrait(72, 60)
+    # A broad skull, nearly flat on top, a clear step down to the muzzle, and a deep, square snout.
+    p.shape([(3, 36), (2.4, 25), (5, 15.6), (12, 9.6), (21, 7.8), (29, 8.6), (35, 11.4), (39.6, 15.8), (46, 17.4), (53, 18), (58, 18.8), (61, 22),
+             (60.6, 27), (59.8, 31.4), (56, 35.4), (48, 37.4), (41, 39.4), (35, 43), (26, 46.6), (14, 47), (6, 43)], 5, 0, grow=True)
+    # Light on his forehead, shadow under his cheek and at the back of his skull.
+    p.shape([(8, 14.6), (14, 10), (22, 8.2), (29, 9), (35, 12.2), (30, 14), (20, 13)], 6)
+    p.shape([(2, 26), (8, 26), (12, 34), (20, 39), (30, 41.4), (37, 40), (30, 50), (4, 50)], 4)
+    p.shape([(2, 34), (8, 38), (17, 43), (30, 44.6), (24, 52), (2, 50)], 3)
+    # The white of thirty years: his muzzle, his cheek, and round his eye.
+    p.shape([(30, 13.4), (35.4, 12), (40, 15.6), (47, 17), (63, 17), (63, 40), (46, 39), (39, 40), (33.4, 41), (30, 36), (30.6, 30), (27, 25.6), (26, 19)], 6, 1)
+    p.tufts([(31, 30), (30.6, 33), (31.6, 36), (33.6, 39), (36.6, 40.4)], 158, 7, 3.0, step=6, old=1)
+    p.tufts([(28.6, 17), (27.4, 20.6), (28, 24.4)], 196, 5, 2.6, step=6, old=1)
+    # The top of his muzzle catches the light. Below, it rolls away to the lip.
+    p.shape([(39.6, 16), (47, 17), (57, 18), (57, 21.6), (47, 21.4), (40.6, 20.6)], 7)
+    p.shape([(35, 32), (42, 29.6), (50, 30), (60.8, 28.6), (60, 36), (50, 39), (40, 41), (34, 42)], 5)
+    p.shape([(38, 37), (46, 36.2), (54, 35), (60, 32), (56.4, 36.4), (48, 38.6), (40, 41.4)], 4)
+    # A soft hollow in front of his eye, down his cheek.
+    p.shape([(37, 24), (40, 22), (41.4, 25), (38.4, 30), (35.6, 29.4)], 5)
+    # His mouth is one long soft line. It ends in a fold under his cheek.
+    if open_mouth:
+        p.stroke([(59.8, 29.8), (56.4, 32.8), (51, 34.6), (45, 35.4), (39.6, 34.4), (36, 31.4)], 1.2, step=1, mat="nose")
+        p.stroke([(36.4, 29.4), (34, 31.4), (34, 34.4)], 1.0, step=4)
+    else:
+        p.stroke([(59.8, 29.8), (56.4, 32.6), (51, 33.8), (45, 34.3), (40.4, 35), (37.4, 36.2)], 1.05, step=2, mat="nose")
+        p.stroke([(38, 32.6), (35.8, 35), (35.4, 38.2)], 1.0, step=4)
+    for x, y in ((49.4, 26.6), (53, 28), (49.8, 30)):  # Where his whiskers grow.
+        p.stroke([(x, y), (x + 0.1, y)], 1.0, step=4)
+    # A big soft nose.
+    p.shape([(54.6, 17.8), (58.6, 17), (62.4, 18.8), (63, 22), (60.8, 25), (57.4, 25), (55, 22.4)], 1, mat="nose", grow=True)
+    p.shape([(56, 18.4), (58.8, 17.8), (61.4, 19.2), (58.6, 20)], 4, mat="nose")
+    p.shape([(59.4, 21.4), (61.8, 21), (61.4, 23), (59.6, 23.2)], 0, mat="nose")
+    p.stroke([(59.8, 25), (59.8, 29.6)], 1.0, step=2, mat="nose")
+    # Hair on his cheek, down to his throat.
+    p.tufts([(8, 44), (12, 45.6), (16, 46), (20, 46), (24, 45.6), (28, 44.6), (32, 43.6)], 112, 8, 4.0, step=4, old=0, grow=True)
+    p.tufts([(20, 42.6), (25, 42.4), (30, 41.4)], 118, 6, 2.6, step=5, old=0)
+    p.tufts([(14, 13.4), (20, 12), (26, 12.6)], 176, 6, 1.5, by=-1)
+    # The shadow his ear throws.
+    p.shape([(20, 18), (23.6, 23), (23.6, 31), (19, 38), (12, 39), (12, 20)], 4)
+    return p.image()
 
 
 def jaw():
     """Hinged at (4, 5)."""
-    c = Coat(36, 18, 8)
-    c.limb(5, 6, 5, 27, 6, 3.6)
-    c.light(1.2, 0.2, 0.5, 0.1)
-    c.fur(80, lambda x, y: 150, 5, 2.2, 0.05)
-    c.fringe([(6, 9), (16, 9), (26, 8)], 112, 6, 2.6, 1.5, curl=0.4)
-    c.grey(np.ones_like(c.xs))
-    c.paint((c.ys < 3.6) & (c.ys > 1.6) & (c.xs > 6) & (c.xs < 28), "tongue", 0.42 + (c.xs - 6) * 0.008)
-    c.paint((c.ys < 2.9) & (c.ys > 0.6) & (np.abs(c.xs - 27) < 0.8), "nose", 0.95)
-    return c.save("dog_jaw")
+    p = Portrait(38, 20)
+    p.shape([(2, 4), (8, 2.6), (20, 3), (27, 3.4), (28.6, 6), (26, 9), (17, 10.4), (6, 11.6), (1.6, 8.6)], 5, 1, grow=True)
+    p.shape([(2, 8), (12, 7.6), (24, 7), (27, 8), (18, 12), (4, 13)], 4, 1)
+    p.tufts([(5, 10), (9, 10.4), (13, 10), (17, 9.4)], 118, 6, 3.4, step=4, old=1, grow=True)
+    p.shape([(5, 1.8), (16, 2), (26, 2.6), (27, 4.4), (16, 4.6), (5, 4.6)], 2, mat="tongue", grow=True)
+    p.shape([(9, 1.6), (18, 1.2), (25, 2), (25, 3.6), (16, 3.6), (9, 3.4)], 5, mat="tongue", grow=True)
+    p.stroke([(26.4, 0.6), (26.6, 2.6)], 1.3, step=7, old=1, grow=True)
+    return p.save("dog_jaw")
 
 
 def ear():
-    """Hangs from (11, 4)."""
-    c = Coat(24, 38, 9)
-    c.blob(11, 12, 8.6, 10).blob(11.5, 21, 7.6, 10)
-    c.light(1.6, 0.16, 0.5, 0.2)
-    c.fur(120, lambda x, y: 96 - (x - 11) * 3, 8, 2.8, 0.07, curl=0.3)
-    c.fringe([(5, 24), (11, 29), (17, 24)], lambda x, y: 94 - (x - 11) * 2.4, 8, 3, 1.3, curl=0.4, rows=2)
-    c.shade(-0.05 * np.ones_like(c.xs))
-    c.grey(np.clip((c.ys - 22) / 26, 0, 0.35))
-    return c.save("dog_ear")
+    """Hangs from (12, 5): a soft triangle, folded where it grows, darker than the rest of him."""
+    p = Portrait(28, 42)
+    p.shape([(3.4, 7), (7, 3), (13, 1.8), (19, 3), (22.4, 7), (22, 14), (20.4, 21), (17.4, 28), (13.6, 32.4), (9.6, 30), (6.4, 24), (3.8, 16)], 3, 0, grow=True)
+    p.shape([(4, 8), (8, 3.4), (14, 2.4), (20, 4), (21.6, 7.6), (16, 7.4), (9, 8.4)], 5)
+    p.shape([(9, 8), (16, 7), (22, 7.4), (21.6, 15), (19.4, 22), (16, 25), (14, 18), (11, 12)], 4)
+    p.shape([(3, 8), (6, 11), (8, 18), (11, 25), (14, 31), (10, 34), (4, 24)], 2)
+    p.tufts([(10, 29), (12.4, 30.6), (15, 29), (17.4, 25.6)], lambda x, y: 100 - (x - 11) * 2.4, 8, 4.0, step=2, old=0, grow=True)
+    p.tufts([(13, 9), (16.6, 9), (19.6, 9)], 97, 11, 1.8, step=5)
+    p.tufts([(11, 14), (15, 18), (18, 18)], 92, 9, 1.8, step=3)
+    return p.save("dog_ear")
 
 
 def face():
-    """Looking at you. It hangs from (28, 24), and tilts."""
-    c = Coat(56, 56, 11)
-    c.blob(28, 21, 18, 16).blob(28, 30, 16.5, 12).blob(28, 12, 13, 7).blob(28, 33.5, 12, 9.6, tall=17)
-    c.light(1.7, 0.27, 0.58, 0.1)
-    c.fur(330, lambda x, y: 90 + (28 - x) * 5.0 if y > 16 else 90 + (28 - x) * 7.0, 5.2, 2.2, 0.05)
-    c.fringe([(12, 33), (17, 38), (24, 40)], lambda x, y: 108, 7, 3, 1.5, rows=2, lift=0.1)
-    c.fringe([(44, 33), (39, 38), (32, 40)], lambda x, y: 72, 7, 3, 1.5, rows=2, lift=0.1)
-    X, Y = np.abs(c.xs - 28), c.ys
-    c.shade(0.12 * np.clip((Y - 36) / 6, 0, 1))
-    frost = np.maximum(1.3 - np.hypot(X / 13, (Y - 34) / 11), 1.15 - np.hypot((X - 9) / 6, (Y - 20) / 6.5))
-    frost = np.maximum(frost, 0.9 - np.hypot(X / 4.5, (Y - 20) / 14))
-    frost = np.maximum(frost, 0.5 * (Y < 26))
-    c.grey(np.clip(frost, 0, 1))
-    # Hollows for his eyes, and a line down his forehead.
-    c.shade(-0.15 * np.exp(-((X - 9) / 4) ** 2 - ((Y - 23) / 3) ** 2) - 0.07 * np.exp(-(X / 1.6) ** 2) * (Y < 24) * (Y > 9))
-    # The muzzle comes towards you: bright on top, with soft cheeks either side of a split lip.
-    c.shade(0.13 * np.exp(-(X / 6) ** 2 - ((Y - 25) / 4) ** 2) + 0.1 * np.exp(-((X - 5) / 4.5) ** 2 - ((Y - 34) / 4) ** 2))
-    c.paint((X < 0.6) & (Y > 32) & (Y < 37.5), "nose", 0.16)
-    mouth = 38.2 - np.abs(X - 4.6) ** 1.5 * 0.22
-    c.paint((np.abs(Y - mouth) < 0.75) & (X < 9.4), "nose", 0.16)
-    for x, y in ((5.4, 33.6), (8, 32.8), (7, 35.4)):
-        c.shade(-0.2 * (np.hypot(X - x, Y - y) < 0.6))
-    c.paint(np.hypot(X / 5.8, (Y - 29) / 4) < 1, "nose", 0.32 + (30 - Y) * 0.05)
-    c.paint(np.hypot(X / 3, (Y - 26.6) / 0.9) < 1, "nose", 0.9)
-    c.paint(np.hypot((X - 2.5) / 1.4, (Y - 30) / 1) < 1, "nose", 0.03)
-    return c.save("dog_face")
+    """Looking at you. It hangs from (32, 27), and tilts. The second picture has his mouth open."""
+    sheet = Image.new("RGBA", (128, 64))
+    for k in range(2):
+        p = Portrait(64, 64)
+
+        def both(f):
+            f(lambda pts: pts)
+            f(lambda pts: [(64 - x, y) for x, y in pts])
+        # A broad skull, and cheeks that are wider still, with long hair on them.
+        p.shape([(32, 6.6), (40, 7.4), (47, 11), (50.4, 18), (50.6, 26), (52, 34), (49.6, 41), (43, 46), (32, 48), (21, 46), (14.4, 41), (12, 34), (13.4, 26), (13.6, 18), (17, 11), (24, 7.4)], 5, 0, grow=True)
+        both(lambda m: p.tufts(m([(51, 33), (50, 37.4), (47, 41.6), (43, 44.6), (39, 46)]), (lambda x, y: 118 - (x - 38) * 3.4) if m([(1, 0)])[0][0] == 1 else (lambda x, y: 62 + (26 - x) * 3.4), 8, 5.0, step=4, old=0, grow=True))
+        both(lambda m: p.shape(m([(47, 10), (52, 18), (53, 34), (50, 44), (42, 48), (45, 40), (47.4, 32), (47, 22), (45, 15)]), 4))
+        both(lambda m: p.shape(m([(53, 33), (49, 36), (46, 42), (40, 48), (50, 48)]), 3))
+        p.shape([(32, 7.4), (39, 8.2), (43.6, 11.4), (39, 13.4), (32, 11.4), (25, 13.4), (20.4, 11.4), (25, 8.2)], 6)
+        both(lambda m: p.tufts(m([(35, 12), (39, 12.6), (42.4, 14)]), 78 if m([(1, 0)])[0][0] == 1 else 102, 5, 2.2, step=6, old=0))
+        # White round his eyes, down his nose, and all over his muzzle.
+        both(lambda m: p.shape(m([(35, 20), (39, 17), (44, 18.4), (46.6, 23), (45.4, 28.4), (40, 31), (35, 29)]), 6, 1))
+        both(lambda m: p.tufts(m([(38, 20), (41, 19.4), (44, 20.6)]), -84 if m([(1, 0)])[0][0] == 1 else 264, 5.4, 2.8, step=6, old=1))
+        p.shape([(32, 13.6), (34, 18), (36.4, 24), (41, 29), (45.4, 34), (44.6, 41), (38, 46), (32, 47), (26, 46), (19.4, 41), (18.6, 34), (23, 29), (27.6, 24), (30, 18)], 6, 1)
+        both(lambda m: p.tufts(m([(45, 32), (45, 36), (43.4, 40)]), 34 if m([(1, 0)])[0][0] == 1 else 146, 5.4, 3.2, step=6, old=1))
+        p.shape([(32, 15), (33.8, 20), (36, 26), (38, 29), (32, 30), (26, 29), (28, 26), (30.2, 20)], 7)
+        both(lambda m: p.shape(m([(35.6, 23), (38, 27), (43, 30), (45, 35), (43, 31), (39, 28.4), (36.4, 27)]), 4))  # Beside the bridge of his nose.
+        # Two heavy lips. Light on top, dark where they meet the chin.
+        both(lambda m: p.shape(m([(33, 36), (38, 33), (42.4, 36), (42, 41), (38, 43.4), (33.6, 41)]), 7))
+        both(lambda m: p.shape(m([(34, 41), (38, 41.4), (42.4, 38.6), (42, 42), (38, 44.4), (33.4, 42.6)]), 5))
+        if k == 0:
+            p.shape([(27, 43), (32, 42.4), (37, 43), (36, 47.4), (32, 48.6), (28, 47.4)], 5, 1, grow=True)
+            both(lambda m: p.stroke(m([(32, 40.4), (34.6, 42.4), (38.4, 43.4), (42, 42.6), (43.6, 43.8)]), 1.2, step=1, mat="nose"))
+        else:
+            p.shape([(23, 42), (32, 41), (41, 42), (39.6, 48), (36, 52.4), (32, 53.6), (28, 52.4), (24.4, 48)], 4, 1, grow=True)
+            p.shape([(23.4, 42), (32, 41), (40.6, 42), (38.4, 47.6), (32, 51), (25.6, 47.6)], 0, mat="tongue")
+            p.shape([(27, 45.4), (32, 44.4), (37, 45.4), (36.6, 50), (32, 52), (27.4, 50)], 4, mat="tongue", grow=True)
+            p.stroke([(32, 45.4), (32, 50)], 1.0, step=3, mat="tongue")
+            both(lambda m: p.stroke(m([(32, 40.6), (34.6, 42.4), (38.4, 43), (42, 41.4), (43.6, 39.6)]), 1.2, step=1, mat="nose"))
+        p.stroke([(32, 36), (32, 41)], 1.0, step=2, mat="nose")
+        for x, y in ((37.2, 37), (40.4, 36.4), (39, 39.4)):
+            both(lambda m: p.stroke(m([(x, y), (x + 0.1, y)]), 1.0, step=4))
+        # A big soft nose.
+        p.shape([(32, 28.6), (37, 28.8), (38.8, 31.4), (36.6, 35), (32, 37), (27.4, 35), (25.2, 31.4), (27, 28.8)], 1, mat="nose")
+        p.shape([(32, 29.4), (36, 29.6), (36.4, 31), (32, 30.8), (27.6, 31), (28, 29.6)], 4, mat="nose")
+        both(lambda m: p.shape(m([(33.8, 32.4), (36.4, 32), (36.2, 34), (34.2, 34.4)]), 0, mat="nose"))
+        both(lambda m: p.stroke(m([(33.8, 9.4), (33.2, 13), (33, 17)]), 1.3, by=-1, taper=True))  # Two soft folds between his eyes.
+        sheet.paste(p.image(), (64 * k, 0))
+    save(sheet, "dog_face")
+    return sheet
+
+
+# His eyes, pixel by pixel. K black, k and n nearly black, b B A brown, W the light in them, w c the white fur
+# around them, d D golden fur in shadow. The side views look right. The front ones are his right eye, on the
+# left of the picture, so their inner corner is on the right. The other eye is made from it.
+EYE = {
+    "side": ["............",
+             "....KKKK....",
+             "...KKKKKK...",
+             "..KKKWWKKK..",
+             "..KbKKWKKK..",
+             "..KBbKKKKKK.",
+             "...KBBbKK...",
+             "....KKKK....",
+             "............",
+             "............"],
+    "side_sad": [".......dDd..",
+                 ".....dDwwwD.",
+                 "....wwwKKww.",
+                 "...wwKKKKKw.",
+                 "..wKKKWWKKw.",
+                 "..KKbKKWKKK.",
+                 "..KKBbKKKKKK",
+                 "...KKBBbKK..",
+                 "....KKKKK...",
+                 ".....WWWWc.."],
+    "side_half": ["............",
+                  "............",
+                  "....wwwww...",
+                  "..wwcccccw..",
+                  "..wcccccccw.",
+                  "..KcccccKKK.",
+                  "..KKKKKKKKK.",
+                  "...KBbKKK...",
+                  "....WWWW....",
+                  "............"],
+    "side_glad": ["............",
+                  "............",
+                  "....wwww....",
+                  "...KKKKKK...",
+                  "..KKccccKK..",
+                  "..KcccccccK.",
+                  "...ccccc....",
+                  "............",
+                  "............",
+                  "............"],
+    "side_shut": ["............",
+                  "............",
+                  "............",
+                  "...wcccccw..",
+                  "..Kccccccc..",
+                  "..KK....cK..",
+                  "...KKKKKK...",
+                  "....WWWW....",
+                  "............",
+                  "............"],
+    "front": ["............",
+              "......wwww..",
+              "....KKKKKw..",
+              "..KKKKKKKK..",
+              "..KKWWKKKK..",
+              "..KKWKKbKK..",
+              "..KKKKbBKK..",
+              "...KbBBbK...",
+              "....KKKK....",
+              "............"],
+    "front_sad": [".........dD.",
+                  "......dDDww.",
+                  "....dwwKKKw.",
+                  "...wwKKKKKK.",
+                  "..wKKWWKKKK.",
+                  "..KKKWKKbKK.",
+                  "..KKKKKbBKK.",
+                  "...KKbBBbK..",
+                  "....KKKKK...",
+                  ".....WWWc..."],
+    "front_half": ["........dD..",
+                   "......dDwww.",
+                   "....wwwcccw.",
+                   "...wccccKKK.",
+                   "..wccKKKKKK.",
+                   "..KKKKKKKKK.",
+                   "..KKWKKbBK..",
+                   "...KKbBBK...",
+                   "....KKKK....",
+                   ".....WWw...."],
+    "front_glad": ["............",
+                   "............",
+                   "............",
+                   "...KKKKKK...",
+                   "..KKwwwwKK..",
+                   "..KwwwwwwK..",
+                   "............",
+                   "............",
+                   "............",
+                   "............"],
+    "front_shut": ["............",
+                   "............",
+                   "............",
+                   "............",
+                   "..K......K..",
+                   "..KK....KK..",
+                   "...KKKKKK...",
+                   "............",
+                   "............",
+                   "............"],
+}
+INK = {"K": ("nose", 0, 0), "k": ("nose", 1, 0), "n": ("nose", 2, 0), "b": ("iron", 2, 0), "B": ("iron", 3, 0), "A": ("iron", 4, 0), "W": ("gold", 7, 1),
+       "w": ("gold", 6, 1), "c": ("gold", 5, 1), "d": ("gold", 3, 0), "D": ("gold", 2, 0)}
+LOOKS = ["", "_sad", "_half", "_shut", "_glad"]
+
+
+def eyes():
+    """One row for the side, one for each eye from the front. The columns are LOOKS."""
+    img = Image.new("RGBA", (12 * len(LOOKS), 30))
+    for col, look in enumerate(LOOKS):
+        for row, (kind, flip) in enumerate((("side", False), ("front", False), ("front", True))):
+            rows = EYE[kind + look]
+            for y, line in enumerate(rows):
+                for x in range(12):
+                    ch = line[11 - x] if flip else line[x]
+                    if flip:  # The light comes from the same side in both eyes.
+                        here = line[x - 1] if x > 0 else "."
+                        ch = "W" if here == "W" and y < 7 and ch != "." else "K" if ch == "W" and y < 7 else ch
+                    if ch != ".":
+                        mat, step, old = INK[ch]
+                        img.putpixel((col * 12 + x, row * 10 + y), (round(step / 7 * 200), MATS.index(mat) * 16, old * 255, 255))
+    save(img, "dog_eyes")
+    return img
 
 
 def legs():
@@ -675,7 +949,7 @@ def stop():
 
 if __name__ == "__main__":
     palette()
-    parts = {"torso": torso(), "neck": neck(), "head": head(), "jaw": jaw(), "ear": ear(), "face": face(), "tail": tail(), "collar": collar()}
+    parts = {"torso": torso(), "neck": neck(), "head": head(), "jaw": jaw(), "ear": ear(), "face": face(), "eyes": eyes(), "tail": tail(), "collar": collar()}
     parts["foreleg"], parts["hindleg"] = legs()
     parts["paw"] = Image.open(os.path.join(OUT, "dog_paw.png"))
     if os.environ.get("LOOK"):  # A sheet of everything, big enough to judge.

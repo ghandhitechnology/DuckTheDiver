@@ -12,6 +12,7 @@ const TORSO := preload("res://art/dog_torso.png")
 const NECK := preload("res://art/dog_neck.png")
 const HEAD := preload("res://art/dog_head.png")
 const FACE := preload("res://art/dog_face.png")
+const EYES := preload("res://art/dog_eyes.png")
 const JAW := preload("res://art/dog_jaw.png")
 const EAR := preload("res://art/dog_ear.png")
 const FORELEG := preload("res://art/dog_foreleg.png")
@@ -66,6 +67,7 @@ const GHOST_LIFE := 0.22
 const FORE_BONES := Vector2(30, 29)
 const HIND_BONES := Vector2(32, 30)
 const FAR := 0.7  ## His far legs are darker.
+const EAR_AT := Vector2(-2, -10)  ## Where his ear grows, seen from the head.
 
 # --- What good_boy.gd sets.
 var dir := 1
@@ -224,8 +226,8 @@ func muzzle() -> Vector2:
 
 func eye() -> Vector2:
 	if absf(_turned) < 0.45:
-		return _head + Vector2(ahead() * 9.0, -3.0).rotated(_tilt)
-	return _head + Vector2(ahead() * 18.0, -4.5).rotated(_look * ahead())
+		return _head + Vector2(ahead() * 9.0, -3.5).rotated(_tilt)
+	return _head + Vector2(ahead() * 17.5, -5.5).rotated(_look * ahead())
 
 
 func buckle() -> Vector2:
@@ -724,61 +726,53 @@ func _draw_head(s: float) -> void:
 	var look_scale := Vector2(w * squeeze, 1)
 	art.draw_set_transform(at, turn + (_tilt * 0.4), look_scale)
 	# The far ear.
-	_draw_ear(at, turn, look_scale, Vector2(13, -11), FAR, 0.12)
+	_draw_ear(at, turn, look_scale, EAR_AT + Vector2(6, -1), FAR, 0.12)
 	# The jaw hangs below everything.
 	var open := _jaw * 0.6
-	art.draw_set_transform(at + (Vector2(14, 9) * look_scale).rotated(turn), turn + open * w, look_scale)
+	art.draw_set_transform(at + (Vector2(20, 9) * look_scale).rotated(turn), turn + open * w, look_scale)
 	art.draw_texture(JAW, Vector2(-4, -5))
 	art.draw_set_transform(at, turn, look_scale)
-	art.draw_texture(HEAD, Vector2(-13, -22))
-	_draw_eye(Vector2(18.5, -4.0), true)
-	_draw_ear(at, turn, look_scale, Vector2(7, -9), 1.0, 0.0)
+	art.draw_texture_rect_region(HEAD, Rect2(-15, -26, 72, 60), Rect2(72 if smiles() else 0, 0, 72, 60))
+	_draw_eye(Vector2(17.5, -5.5), 0)
+	_draw_ear(at, turn, look_scale, EAR_AT, 1.0, 0.0)
 
 
 func _draw_ear(at: Vector2, turn: float, sc: Vector2, root_at: Vector2, tone: float, more: float) -> void:
 	# It always hangs down, whichever way his head points, unless he pricks it up.
-	var swing := -turn * 0.75 - (_ear * 0.7 + more) * signf(sc.x)
-	art.draw_set_transform(at + (root_at * sc).rotated(turn), turn + swing, Vector2(sc.x, 1.0 - 0.16 * maxf(0.0, _ear)))
-	art.draw_texture(EAR, Vector2(-11, -4), Color(tone, 1, 1))
+	var swing := -turn * 0.75 - (_ear * 0.42 + more) * signf(sc.x)
+	root_at.y -= 2.0 * clampf(_ear, 0.0, 1.0)
+	art.draw_set_transform(at + (root_at * sc).rotated(turn), turn + swing, Vector2(sc.x, 0.92 - 0.12 * maxf(0.0, _ear)))
+	art.draw_texture(EAR, Vector2(-12, -4), Color(tone, 1, 1))
 	art.draw_set_transform(at, turn, sc)
 
 
 func _draw_face(at: Vector2, s: float) -> void:
 	var off := clampf(_turned / 0.45, -1.0, 1.0)
 	var squeeze := 1.0 - 0.14 * absf(off)
+	var up := maxf(0.0, _ear)
 	for side: float in [-1.0, 1.0]:
-		var up := _ear * 0.58
-		art.draw_set_transform(at + Vector2(side * 14.0 * squeeze, -11.0 - 2.0 * maxf(0.0, _ear)).rotated(_tilt), _tilt - side * (0.28 + up), Vector2(side, 1.0 - 0.16 * maxf(0.0, _ear)))
-		art.draw_texture(EAR, Vector2(-11, -4), Color(0.92, 1, 1))
+		art.draw_set_transform(at + Vector2(side * 19.0 * squeeze, -13.0 - 2.0 * up).rotated(_tilt), _tilt * 0.6 - side * (0.16 + _ear * 0.42), Vector2(side * 0.9, 0.96 - 0.14 * up))
+		art.draw_texture(EAR, Vector2(-12, -4))
 	art.draw_set_transform(at, _tilt, Vector2(s * squeeze, 1))
-	art.draw_texture(FACE, Vector2(-28, -24))
-	for side: float in [-1.0, 1.0]:
-		_draw_eye(Vector2(side * 9.0, -2.5), false)
-	if _jaw > 0.15:  # Tongue out.
-		art.draw_rect(Rect2(-3, 15, 6, 4.0 + 6.0 * _jaw), _coat("tongue", 0.6))
-		art.draw_rect(Rect2(-0.5, 15, 1, 3.0 + 5.0 * _jaw), _coat("tongue", 0.4))
+	art.draw_texture_rect_region(FACE, Rect2(-32, -27, 64, 64), Rect2(64 if smiles() else 0, 0, 64, 64))
+	art.draw_set_transform(at, _tilt, Vector2(squeeze, 1))
+	for side: int in [-1, 1]:
+		_draw_eye(Vector2(side * 9.0, -3.5), 1 if side < 0 else 2)
 	art.draw_set_transform(Vector2.ZERO)
 
 
-## One of his palettes, as the numbers the shader reads.
-static func _coat(name: String, tone: float) -> Color:
-	return Color(tone * 200.0 / 255.0, ["gold", "nose", "leather", "iron", "tongue", "rubber"].find(name) * 16.0 / 255.0, 0.0)
+## The corners of his mouth only go up when he isn't sad. In pain he pants, but he never smiles.
+func smiles() -> bool:
+	return _jaw > 0.25 and sad < 0.35
 
 
-func _draw_eye(p: Vector2, side_on: bool) -> void:
+## row is 0 from the side, and 1 or 2 for the left and right eye when he looks at you.
+func _draw_eye(p: Vector2, row: int) -> void:
 	var closed := shut > 0.6 or (_blink < 0.12 and shut < 0.6)
-	if closed:  # A soft curve.
-		art.draw_line(p + Vector2(-2.6, 0.2), p + Vector2(0, 1.2), _coat("nose", 0.12), 1.2)
-		art.draw_line(p + Vector2(0, 1.2), p + Vector2(2.6, 0.2), _coat("nose", 0.12), 1.2)
-		return
-	var tall := 5.0 - 1.6 * shut
-	art.draw_rect(Rect2(p.x - 2.5, p.y - tall * 0.5 + 0.5, 5.0, tall - 1.0), _coat("nose", 0.05))
-	art.draw_rect(Rect2(p.x - 1.5, p.y - tall * 0.5, 3.0, tall), _coat("nose", 0.05))
-	art.draw_rect(Rect2(p.x - 0.8, p.y + 0.3, 2.4, 1.5), _coat("iron", 0.46))
-	art.draw_rect(Rect2(p.x - (0.4 if side_on else 1.4), p.y - 2.0, 2.0, 1.6), _coat("nose", 1.0))
-	if sad > 0.05:  # A brow that comes up in the middle.
-		var inner := 1.0 if side_on or p.x < 0.0 else -1.0
-		art.draw_line(p + Vector2(-3.4 * inner, -2.6), p + Vector2(2.0 * inner, -3.6 - 1.8 * sad), _coat("nose", 0.34), 1.2)
+	var look := 3 if closed else 1 if sad > 0.35 else 0
+	if shut > 0.25 and not closed:  # Tired, or glad.
+		look = 2 if sad > 0.2 else 4
+	art.draw_texture_rect_region(EYES, Rect2(p - Vector2(6, 5), Vector2(12, 10)), Rect2(look * 12, row * 10, 12, 10))
 
 
 func _draw_over() -> void:
