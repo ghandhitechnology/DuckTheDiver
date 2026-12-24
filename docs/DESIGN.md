@@ -375,7 +375,7 @@ from The Tall Lights into The Belly is agreed too. Everything else in this secti
 
 | New place | What it is | Boss |
 |---|---|---|
-| The Glass Garden | Greenhouses where people studied plants. The plants won. | The Mantis |
+| The Glass Garden | Greenhouses where people studied plants. The plants won. | The Mantis, grown together with the sprinklers |
 | The Still Wheel | A fairground that never opened | The Dancer, a bear |
 | The White Rooms | A hospital with a flooded cellar | The Mother, the first leech |
 | The Iron Road | Railway tunnels with one train that never stopped | The Boar |
@@ -386,6 +386,19 @@ from The Tall Lights into The Belly is agreed too. Everything else in this secti
 | The Singing Wall | A giant antenna that knocks | The Knocker, a woodpecker |
 | The Sleeping Giants | A field of trucks and helicopters | The Queen of the wasps |
 | The Warm Ground | Earth that has burned for thirty years | The Digger, a badger |
+
+### The Mantis
+
+![A first sketch](pictures/sprinkler-mantis.png)
+
+**Agreed:** the boss of The Glass Garden is a mantis that has merged with the sprinkler system. Half its head is
+metal, and it shoots water from everywhere.
+
+Suggested: the sprinklers never stopped, and it stood under one for so long that they grew into each other. A gauge
+in its chest shows the pressure, so you can see the big burst coming. An open umbrella stops the water, but every jet
+pushes you back, and the jets from the floor carry you up. Closing the valves on the walls takes its pressure away
+and leaves it open. In the second half its pipe tears off, water comes from everywhere, and the garden grows while
+you fight. To spare it, you turn off the last valve.
 
 ### The Black Duck
 
