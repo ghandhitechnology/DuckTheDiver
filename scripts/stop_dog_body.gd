@@ -2,25 +2,19 @@ class_name StopDogBody
 extends Node2D
 ## What The Good Boy looks like, and how he moves. good_boy.gd only says what he would like to do.
 ##
-## There are no animation frames. His hips and his chest are two weights on springs, his feet step
-## when they fall behind, and his painted parts bend along whatever line that makes. The ears, the
-## tail and the long hair on his belly come after everything else.
+## There are no animation frames and no pictures of him. His hips and his chest are two weights on
+## springs, his feet step when they fall behind, and he is drawn around whatever line that makes, as
+## plainly as the duck: one soft shape, a shade of it underneath, and a dot for an eye. Everything he
+## feels has to come from how he holds himself. The ears and the tail come after everything else.
 ##
 ## Poses are written in "facing space": x is forwards, y is down, and (0, 0) is the ground under him.
 
-const TORSO := preload("res://art/dog_torso.png")
-const NECK := preload("res://art/dog_neck.png")
-const HEAD := preload("res://art/dog_head.png")
-const FACE := preload("res://art/dog_face.png")
-const EYES := preload("res://art/dog_eyes.png")
-const JAW := preload("res://art/dog_jaw.png")
-const EAR := preload("res://art/dog_ear.png")
-const FORELEG := preload("res://art/dog_foreleg.png")
-const HINDLEG := preload("res://art/dog_hindleg.png")
-const PAW := preload("res://art/dog_paw.png")
-const TAIL := preload("res://art/dog_tail.png")
-const COLLAR := preload("res://art/dog_collar.png")
-const COATS := preload("res://art/dog_coats.png")
+const FUR := Color("#d9bb88")
+const SHADE := Color("#a67e52")  ## Under him, his far legs and his ears.
+const DARK := Color("#10181f")  ## His eye and his nose.
+const PINK := Color("#d98078")
+const LEATHER := Color("#3f7583")
+const BRASS := Color("#f0d9a0")
 const GLOW := preload("res://art/glow.png")
 
 ## Where everything wants to be.
@@ -66,8 +60,6 @@ const GHOSTS := 5
 const GHOST_LIFE := 0.22
 const FORE_BONES := Vector2(30, 29)
 const HIND_BONES := Vector2(32, 30)
-const FAR := 0.7  ## His far legs are darker.
-const EAR_AT := Vector2(-2, -10)  ## Where his ear grows, seen from the head.
 
 # --- What good_boy.gd sets.
 var dir := 1
@@ -147,7 +139,6 @@ var over := Node2D.new()  ## Light on top of him.
 func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/dog.gdshader")
-	m.set_shader_parameter("coats", COATS)
 	rig.material = m
 	rig.fit_margin = 24.0
 	rig.clear_margin = 24.0
@@ -509,7 +500,6 @@ func _process(dt: float) -> void:
 	var m: ShaderMaterial = rig.material
 	m.set_shader_parameter("flash", Color("#fffbe6").lerp(Color("#1c2238"), ink))
 	m.set_shader_parameter("flash_amount", maxf(minf(0.5, _flash), ink))
-	m.set_shader_parameter("anchor", get_global_transform_with_canvas().origin.round())
 	m.set_shader_parameter("wet", wet)
 	m.set_shader_parameter("lamp", lamp)
 	rig.position = Game.rattle() if _flash > 0.0 else Vector2.ZERO
@@ -517,41 +507,39 @@ func _process(dt: float) -> void:
 	over.queue_redraw()
 
 
-## Bends a painted part along a line of points. from and to say which stretch of the picture it is.
-##   down     the picture runs from top to bottom, like a leg, instead of from left to right
-##   line     where the bone lies across the picture
-##   sway     how far the hair at the far edge is dragged along
-## He never sinks into the ground. His fur spreads out on it instead.
-func _strip(tex: Texture2D, pts: PackedVector2Array, along: PackedFloat32Array, down: bool, line: float, tone := 1.0, sway := Vector2.ZERO, wide := 1.0, ground := true) -> void:
-	var size := tex.get_size()
-	var across := size.x if down else size.y
-	var side := signf(_fold) if _fold != 0.0 else 1.0
+## A soft limb around a line of points, as thick as radii says, with round ends. up lifts it a few pixels.
+## He never sinks into the ground. He spreads out on it instead.
+func _ribbon(pts: PackedVector2Array, radii: PackedFloat32Array, color: Color, up := 0.0) -> void:
 	var v := PackedVector2Array()
-	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
-	var col := PackedColorArray()
 	var n := pts.size()
 	for i in n:
 		var t := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
-		var out := (Vector2(t.y, -t.x) if down else Vector2(-t.y, t.x)) * side
-		var thin := lerpf(0.3, 1.0, absf(_fold)) if down else 1.0
-		for j in 3:
-			var q: float = [0.0, line, across][j]
-			var p := pts[i] + out * (q - line) * wide * thin
-			if j == 2 and not down or j == 0 and down:
-				p += sway * (0.6 + 0.4 * sin(i * 1.7 + _time * 3.0))
-			if ground:
-				p.y = minf(p.y, _here().y - lift)
-			v.append(p - _here())
-			uv.append(Vector2(q, along[i]) / size if down else Vector2(along[i], q) / size)
-			col.append(Color(tone, 1, 1))
+		var side := Vector2(-t.y, t.x) * radii[i]
+		v.append(pts[i] + side)
+		v.append(pts[i] - side)
 		if i > 0:
-			var b := i * 3
-			idx.append_array([b - 3, b - 2, b, b - 2, b + 1, b, b - 2, b - 1, b + 1, b - 1, b + 2, b + 1])
-	RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(), idx, v, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+			var b := i * 2
+			idx.append_array([b - 2, b - 1, b, b - 1, b + 1, b])
+	for end: int in [0, n - 1]:
+		var hub := v.size()
+		v.append(pts[end])
+		for k in 17:
+			v.append(pts[end] + Vector2.from_angle(k * TAU / 16.0) * radii[end])
+			if k > 0:
+				idx.append_array([hub, hub + k, hub + k + 1])
+	var low := _here().y - lift
+	for k in v.size():
+		v[k] = Vector2(v[k].x, minf(v[k].y, low) - up) - _here()
+	RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(), idx, v, PackedColorArray([color]))
 
 
-## A smooth line through a few joints, and where on the picture each of its points is.
+func _limb(joints: Array[Vector2], radii: Array[float], color: Color, up := 0.0) -> void:
+	var c := _curve(joints, radii)
+	_ribbon(c[0], c[1], color, up)
+
+
+## A smooth line through a few joints, and how thick it is at each of its points.
 static func _curve(joints: Array[Vector2], marks: Array[float], per := 4) -> Array:
 	var pts := PackedVector2Array()
 	var along := PackedFloat32Array()
@@ -580,30 +568,38 @@ func _side() -> float:
 
 func _draw_dog() -> void:
 	art.draw_set_transform(Vector2.ZERO)
-	var s := _side()
-	var along := (_chest - _hip).normalized()
-	if not _goal.has("curl"):
+	var curled: bool = _goal.has("curl")
+	if not curled:
 		_draw_tail()
-	_draw_hind(2, FAR)
-	_draw_fore(0, FAR)
-	# His body.
-	var a := _hip + _rump
-	var m := _hip.lerp(_chest, 0.5) + Vector2(-along.y, along.x) * 2.5
-	var b := _chest + _brisket
-	var joints: Array[Vector2] = [spot(a), hip(), spot(m), chest(), spot(b)]
-	var body := _curve(joints, [3.0, 24.0, 62.0, 98.0, 129.0], 4)
+	for limb: Array in [_hind(2), _fore(0)]:
+		for part: Array in limb:
+			_limb(part[0], part[1], SHADE)
+	# His body. The shake runs through it from his head to his tail.
+	var along := (_chest - _hip).normalized()
+	var mid := _hip.lerp(_chest, 0.5) + Vector2(-along.y, along.x) * 4.0
+	var back: Array[Vector2] = [spot(_hip + _rump * 0.35), hip(), spot(mid) + _lag * 0.5, chest(), spot(_chest + _brisket * 0.35)]
+	var body := _curve(back, [18.0, 22.0, 20.0, 24.0, 20.0])
 	var pts: PackedVector2Array = body[0]
-	if _wave > 0.02:  # The shake runs through him from his head to his tail.
+	if _wave > 0.02:
 		for i in pts.size():
 			pts[i] += Vector2(cos(_wave_t - i * 0.7) * 1.5, sin(_wave_t - i * 0.7) * 3.4) * _wave
-	_strip(TORSO, pts, body[1], false, 30.0, 1.0, _lag)
-	_draw_neck()
-	_draw_hind(3, 1.0)
-	if _goal.has("curl"):
+	var neck := _neck_line()
+	var near := _hind(3) + _fore(1)
+	# The same shapes twice. The second time a little higher, which leaves a thin shadow under him.
+	for pass_no in 2:
+		var color := SHADE if pass_no == 0 else FUR
+		var up := 3.0 * pass_no
+		_ribbon(pts, body[1], color, up)
+		_ribbon(neck[0], neck[1], color, up)
+		for part: Array in near:
+			_limb(part[0], part[1], color, up * 0.7)
+	if curled:
 		_draw_tail()
-	_draw_fore(1, 1.0)
 	_draw_collar()
-	_draw_head(s)
+	if absf(_turned) < 0.45:
+		_draw_face()
+	else:
+		_draw_head()
 
 
 func _neck_line() -> Array:
@@ -612,12 +608,7 @@ func _neck_line() -> Array:
 	var b := _head + Vector2(ahead() * 3.0, 3.0)
 	var mid := a.lerp(b, 0.5) + Vector2(_side() * 4.0, 1.0)
 	var joints: Array[Vector2] = [a - Vector2(d.x * _fold, d.y) * 10.0, a, mid, b]
-	return _curve(joints, [0.0, 12.0, 34.0, 58.0], 4)
-
-
-func _draw_neck() -> void:
-	var n := _neck_line()
-	_strip(NECK, n[0], n[1], false, 28.0, 1.0, _lag * 0.8)
+	return _curve(joints, [20.0, 18.0, 14.5, 12.0])
 
 
 func _collar_at() -> Vector2:
@@ -632,133 +623,141 @@ func _across() -> Vector2:
 	return Vector2(-t.y, t.x) * _side()
 
 
+## A box around p, turned so that its height runs along down.
+func _plate(p: Vector2, down: Vector2, size: Vector2, color: Color) -> void:
+	var x := down.orthogonal() * size.x * 0.5
+	var y := down * size.y * 0.5
+	art.draw_colored_polygon(PackedVector2Array([p - x - y, p + x - y, p + x + y, p - x + y]), color)
+
+
+## A strap that has become too small, and the buckle that holds it shut. It breaks a little more in each stage.
 func _draw_collar() -> void:
-	var at := _collar_at()
+	var at := _collar_at() - _here()
 	var down := _across()
-	var turn := down.angle() - PI / 2.0
-	if stage >= 4:  # A ring in his fur where it used to be.
-		art.draw_set_transform(at - _here(), turn, Vector2(_side(), 1))
-		art.draw_texture_rect_region(COLLAR, Rect2(-13, -24, 26, 56), Rect2(104, 0, 26, 56))
-		art.draw_set_transform(Vector2.ZERO)
-		return
-	art.draw_set_transform(at - _here(), turn, Vector2(_side(), 1))
-	if tug != Vector2.ZERO:
-		art.draw_texture_rect_region(COLLAR, Rect2(-13, -24, 26, 56), Rect2(104, 0, 26, 56))
-		art.draw_set_transform(at + tug - _here(), turn, Vector2(_side(), 1))
-	art.draw_texture_rect_region(COLLAR, Rect2(-13, -24, 26, 56), Rect2(mini(stage, 3) * 26, 0, 26, 56))
-	art.draw_set_transform(Vector2.ZERO)
+	if stage >= 4 or tug != Vector2.ZERO:  # The mark it left.
+		_plate(at - down * 1.5, down, Vector2(5, 29), SHADE)
+		if stage >= 4:
+			return
+	at += tug
+	_plate(at - down * 1.5, down, Vector2(6, 30), LEATHER)
+	for i in mini(stage, 3):  # Cracks.
+		_plate(at + down * [2.0, -5.0, 7.0][i], down.rotated(0.5), Vector2(8, [1.4, 1.4, 4.0][i]), SHADE)
+	var b := at + down * (13.0 + (4.0 if stage >= 3 else 0.0))
+	art.draw_circle(b, 6.6, DARK)
+	art.draw_circle(b, 5.4, BRASS)
+	art.draw_circle(b, 3.4, LEATHER)
+	var pin := down.rotated([0.0, 0.0, 0.5, 1.1][mini(stage, 3)])
+	_plate(b, pin, Vector2(2, 9), BRASS)
+	if stage >= 2:  # It has begun to open.
+		_plate(b + down.rotated(-0.9) * 4.6, down.rotated(-0.9), Vector2(3, 5), DARK)
 
 
-func _draw_fore(i: int, tone: float) -> void:
+## A leg is a few joints and how thick it is at each. The paw is just a rounder end.
+func _paw(at: Vector2) -> Array:
+	var up := clampf((_here().y - at.y) * 0.03, 0.0, 0.9) * _side()  # A lifted paw hangs.
+	var heel := at + Vector2(0, -5.0)
+	var toes: Array[Vector2] = [heel, heel + Vector2(6.5 * _side(), 0.8).rotated(up)]
+	return [toes, [5.4, 4.8] as Array[float]]
+
+
+func _fore(i: int) -> Array:
 	var d := (_chest - _hip).normalized()
-	var a := spot(_chest + d * 1.0 + Vector2(-d.y, d.x) * 13.0 + Vector2(4.0 if i == 0 else -2.0, 0))
+	var a := spot(_chest + d * 1.0 + Vector2(-d.y, d.x) * 11.0 + Vector2(5.0 if i == 0 else -2.0, 0))
 	var f := _feet[i]
 	var wrist := f + Vector2(-2.0 * _side(), -10.0)
 	var reach := FORE_BONES.x + FORE_BONES.y
 	if a.distance_to(wrist) > reach:  # Too far to reach: the whole leg stretches a little and the foot comes along.
 		wrist = a + (wrist - a).normalized() * minf(a.distance_to(wrist), reach * 1.12)
 	var elbow := _bend(a, wrist, FORE_BONES, 1.0 * _side())
-	var joints: Array[Vector2] = [a - (elbow - a).normalized() * 6.0, a, elbow, wrist, wrist + Vector2(0, 5)]
-	var leg := _curve(joints, [2.0, 8.0, 36.0, 64.0, 70.0], 4)
-	_strip(FORELEG, leg[0], leg[1], true, 19.0, tone, _lag * 0.5)
-	_draw_paw(wrist + Vector2(2.0 * _side(), 10.0), tone)
+	var foot_at := wrist + Vector2(2.0 * _side(), 10.0)
+	var leg: Array[Vector2] = [a, elbow, wrist, foot_at + Vector2(0, -5)]
+	return [[leg, [12.0, 7.4, 5.8, 5.4] as Array[float]], _paw(foot_at)]
 
 
-func _draw_hind(i: int, tone: float) -> void:
+func _hind(i: int) -> Array:
 	var d := (_chest - _hip).normalized()
-	var a := spot(_hip + Vector2(-d.y, d.x) * 6.0 + Vector2(5.0 if i == 2 else -1.0, 0))
+	var a := spot(_hip + Vector2(-d.y, d.x) * 4.0 + Vector2(6.0 if i == 2 else -1.0, 0))
 	var f := _feet[i]
 	var hock := f + Vector2(_hock.x * _side(), _hock.y)
 	var reach := HIND_BONES.x + HIND_BONES.y
 	if a.distance_to(hock) > reach:
 		hock = a + (hock - a).normalized() * minf(a.distance_to(hock), reach * 1.1)
-	var knee := _bend(a, hock, HIND_BONES, -1.0 * _side())
 	var toe := hock - Vector2(_hock.x * _side(), _hock.y)
-	if _hock.x < -18.0:  # Folded under him: the foot comes out from below the thigh.
-		var shin: Array[Vector2] = [hock + Vector2(4.0 * _side(), -3), toe + Vector2(-3.0 * _side(), -6)]
-		var low := _curve(shin, [62.0, 86.0], 4)
-		_strip(HINDLEG, low[0], low[1], true, 28.0, tone * 0.9)
-		_draw_paw(toe, tone)
-		knee = a + Vector2(27.0 * _side(), maxf(-4.0, minf(8.0, _here().y - 15.0 - a.y)))
-		var thigh: Array[Vector2] = [a - Vector2(12.0 * _side(), 0), a, knee, knee + Vector2(7.0 * _side(), 2)]
-		var top := _curve(thigh, [2.0, 14.0, 41.0, 48.0], 4)
-		_strip(HINDLEG, top[0], top[1], true, 28.0, tone)
-		return
-	var joints: Array[Vector2] = [a - (knee - a).normalized() * 9.0, a, knee, hock, toe + Vector2(-3.0 * _side(), -7.0)]
-	var leg := _curve(joints, [3.0, 13.0, 42.0, 68.0, 86.0], 4)
-	_strip(HINDLEG, leg[0], leg[1], true, 28.0, tone, _lag * 0.4)
-	_draw_paw(toe, tone)
-
-
-func _draw_paw(at: Vector2, tone: float) -> void:
-	var up := clampf((_here().y - at.y) * 0.03, 0.0, 0.9)  # A lifted paw hangs.
-	art.draw_set_transform(at - _here() + Vector2(0, -8), up * _side(), Vector2(_side(), 1))
-	art.draw_texture(PAW, Vector2(-11, -6), Color(tone, 1, 1))
-	art.draw_set_transform(Vector2.ZERO)
+	if _hock.x < -18.0:  # Folded under him: only his thigh and his foot are to be seen.
+		var knee := a + Vector2(20.0 * _side(), maxf(-4.0, minf(8.0, _here().y - 15.0 - a.y)))
+		var thigh: Array[Vector2] = [a, knee]
+		var shin: Array[Vector2] = [hock + Vector2(4.0 * _side(), 0), toe + Vector2(-2.0 * _side(), -5)]
+		return [[thigh, [18.0, 13.0] as Array[float]], [shin, [6.0, 5.4] as Array[float]], _paw(toe)]
+	var bend := _bend(a, hock, HIND_BONES, -1.0 * _side())
+	var leg: Array[Vector2] = [a, bend, hock, toe + Vector2(-1.0 * _side(), -5.0)]
+	return [[leg, [18.0, 11.0, 5.8, 5.4] as Array[float]], _paw(toe)]
 
 
 func _draw_tail() -> void:
 	var p := root()
-	var joints := PackedVector2Array([p + Vector2(6.0 * _side(), 2)])
-	var along := PackedFloat32Array([0.0])
+	var joints: Array[Vector2] = [p + Vector2(8.0 * _side(), 4)]
+	var radii: Array[float] = [6.0]
 	for i in _tail.size():
 		joints.append(p)
-		along.append(5.0 + i * 14.5)
+		radii.append([6.0, 6.6, 7.4, 7.6, 7.0, 5.4, 2.6][i])
 		var a := _tail[i]
-		p += Vector2(-cos(a) * _side() * lerpf(0.35, 1.0, absf(_fold)), sin(a)) * 11.0
-		p.y = minf(p.y, _here().y - lift - 4.0)  # It lies on the ground when he sits.
-	# It is painted running to the right, and it grows to the back.
-	_fold = -_fold
-	_strip(TAIL, joints, along, false, 12.0, 0.94, _lag * 0.6)
-	_fold = -_fold
+		p += Vector2(-cos(a) * _side() * lerpf(0.35, 1.0, absf(_fold)), sin(a)) * 10.0
+		p.y = minf(p.y, _here().y - lift - 5.0)  # It lies on the ground when he sits.
+	_limb(joints, radii, SHADE)
+	_limb(joints, radii, FUR, 2.0)
 
 
 # --------------------------------------------------------------------------- his face
 
-func _draw_head(s: float) -> void:
-	var at := _head - _here()
-	if absf(_turned) < 0.45:
-		_draw_face(at, s)
-		return
+## From the side: a round head, a snout, a nose and one ear.
+func _draw_head() -> void:
 	var w := ahead()
-	var turn := _look * w
+	var turn := _look * w + _tilt * 0.4
 	var squeeze := lerpf(0.72, 1.0, clampf((absf(_turned) - 0.45) / 0.3, 0.0, 1.0))
-	var look_scale := Vector2(w * squeeze, 1)
-	art.draw_set_transform(at, turn + (_tilt * 0.4), look_scale)
-	# The far ear.
-	_draw_ear(at, turn, look_scale, EAR_AT + Vector2(6, -1), FAR, 0.12)
-	# The jaw hangs below everything.
-	var open := _jaw * 0.6
-	art.draw_set_transform(at + (Vector2(20, 9) * look_scale).rotated(turn), turn + open * w, look_scale)
-	art.draw_texture(JAW, Vector2(-4, -5))
-	art.draw_set_transform(at, turn, look_scale)
-	art.draw_texture_rect_region(HEAD, Rect2(-15, -26, 72, 60), Rect2(72 if smiles() else 0, 0, 72, 60))
-	_draw_eye(Vector2(17.5, -5.5), 0)
-	_draw_ear(at, turn, look_scale, EAR_AT, 1.0, 0.0)
+	var on_head := func(v: Vector2) -> Vector2: return _head + Vector2(v.x * w * squeeze, v.y).rotated(turn)
+	if _jaw > 0.08:
+		var hinge: Vector2 = on_head.call(Vector2(13, 5))
+		var open := _look * w + _jaw * 0.75 * w
+		var jawline: Array[Vector2] = [hinge, hinge + Vector2(16.0 * w * squeeze, 2.0).rotated(open)]
+		_limb(jawline, [6.0, 4.2], SHADE)
+		if _jaw > 0.25:
+			var tongue: Array[Vector2] = [hinge + Vector2(4.0 * w, -2.0), hinge + Vector2(17.0 * w * squeeze, -1.0).rotated(open)]
+			_limb(tongue, [2.6, 2.6], PINK)
+	var skull: Array[Vector2] = [on_head.call(Vector2(3, -2)), on_head.call(Vector2(9, -3))]
+	var snout: Array[Vector2] = [on_head.call(Vector2(11, -0.5)), on_head.call(Vector2(30, 1.5))]
+	_limb(skull, [14.0, 13.0], SHADE)
+	_limb(snout, [10.0, 7.2], SHADE)
+	_limb(skull, [14.0, 13.0], FUR, 2.0)
+	_limb(snout, [10.0, 7.2], FUR, 2.0)
+	art.draw_circle((on_head.call(Vector2(36, -4.5)) - _here()).round(), 3.6, DARK)
+	_draw_eye(on_head.call(Vector2(18, -7)))
+	_draw_ear(on_head.call(Vector2(1, -10)), w)
 
 
-func _draw_ear(at: Vector2, turn: float, sc: Vector2, root_at: Vector2, tone: float, more: float) -> void:
-	# It always hangs down, whichever way his head points, unless he pricks it up.
-	var swing := -turn * 0.75 - (_ear * 0.42 + more) * signf(sc.x)
-	root_at.y -= 2.0 * clampf(_ear, 0.0, 1.0)
-	art.draw_set_transform(at + (root_at * sc).rotated(turn), turn + swing, Vector2(sc.x, 0.92 - 0.12 * maxf(0.0, _ear)))
-	art.draw_texture(EAR, Vector2(-12, -4), Color(tone, 1, 1))
-	art.draw_set_transform(at, turn, sc)
-
-
-func _draw_face(at: Vector2, s: float) -> void:
-	var off := clampf(_turned / 0.45, -1.0, 1.0)
-	var squeeze := 1.0 - 0.14 * absf(off)
-	var up := maxf(0.0, _ear)
+## Looking at you: the same round head, two dots, and an ear on each side.
+func _draw_face() -> void:
+	var squeeze := 1.0 - 0.14 * clampf(absf(_turned) / 0.45, 0.0, 1.0)
+	var on_head := func(v: Vector2) -> Vector2: return _head + Vector2(v.x * squeeze, v.y).rotated(_tilt)
+	var skull: Array[Vector2] = [on_head.call(Vector2(0, -5)), on_head.call(Vector2(0, 5))]
+	if smiles():
+		var tongue: Array[Vector2] = [on_head.call(Vector2(0, 14)), on_head.call(Vector2(0, 16 + 5.0 * _jaw))]
+		_limb(tongue, [4.0, 4.0], PINK)
+	_limb(skull, [17.0, 15.0], SHADE)
+	_limb(skull, [17.0, 15.0], FUR, 2.0)
+	var nose: Array[Vector2] = [on_head.call(Vector2(-2, 5)), on_head.call(Vector2(2, 5))]
+	_limb(nose, [3.4, 3.4], DARK)
 	for side: float in [-1.0, 1.0]:
-		art.draw_set_transform(at + Vector2(side * 19.0 * squeeze, -13.0 - 2.0 * up).rotated(_tilt), _tilt * 0.6 - side * (0.16 + _ear * 0.42), Vector2(side * 0.9, 0.96 - 0.14 * up))
-		art.draw_texture(EAR, Vector2(-12, -4))
-	art.draw_set_transform(at, _tilt, Vector2(s * squeeze, 1))
-	art.draw_texture_rect_region(FACE, Rect2(-32, -27, 64, 64), Rect2(64 if smiles() else 0, 0, 64, 64))
-	art.draw_set_transform(at, _tilt, Vector2(squeeze, 1))
-	for side: int in [-1, 1]:
-		_draw_eye(Vector2(side * 9.0, -3.5), 1 if side < 0 else 2)
-	art.draw_set_transform(Vector2.ZERO)
+		_draw_eye(on_head.call(Vector2(side * 7.0, -3)), -side)
+		_draw_ear(on_head.call(Vector2(side * 17.0, -11)), side, 0.2)
+
+
+## Hangs from p and flops about. way is forwards, or out to the side when he looks at you.
+func _draw_ear(p: Vector2, way: float, out := 0.0) -> void:
+	var a := PI / 2.0 - way * (_ear * 0.5 + out)
+	var tip := a - way * clampf(_ear_vel * 0.05, -0.7, 0.7) + way * out * 0.8
+	var mid := p + Vector2.from_angle(a) * 10.0
+	var flap: Array[Vector2] = [p + Vector2(0, -1.0 - 2.0 * clampf(_ear, 0.0, 1.0)), mid, mid + Vector2.from_angle(tip) * 9.0]
+	_limb(flap, [4.6, 7.0, 5.4], SHADE)
 
 
 ## The corners of his mouth only go up when he isn't sad. In pain he pants, but he never smiles.
@@ -766,13 +765,24 @@ func smiles() -> bool:
 	return _jaw > 0.25 and sad < 0.35
 
 
-## row is 0 from the side, and 1 or 2 for the left and right eye when he looks at you.
-func _draw_eye(p: Vector2, row: int) -> void:
-	var closed := shut > 0.6 or (_blink < 0.12 and shut < 0.6)
-	var look := 3 if closed else 1 if sad > 0.35 else 0
-	if shut > 0.25 and not closed:  # Tired, or glad.
-		look = 2 if sad > 0.2 else 4
-	art.draw_texture_rect_region(EYES, Rect2(p - Vector2(6, 5), Vector2(12, 10)), Rect2(look * 12, row * 10, 12, 10))
+## One dot, like the duck's. in_way is where his nose is, seen from this eye. When he is sad the dot
+## slopes down to the outside. Tired it is half as tall, glad it is a little arch, and shut it is a line.
+func _draw_eye(at: Vector2, in_way := 0.0) -> void:
+	var p := (at - _here()).round()
+	if in_way == 0.0:
+		in_way = ahead()
+	if shut > 0.6 or (_blink < 0.12 and shut < 0.6):
+		art.draw_rect(Rect2(p + Vector2(-3, 1), Vector2(6, 1)), DARK)
+	elif shut > 0.25 and sad < 0.2:
+		art.draw_rect(Rect2(p + Vector2(-2, -1), Vector2(4, 1)), DARK)
+		art.draw_rect(Rect2(p + Vector2(-3, 0), Vector2(1, 2)), DARK)
+		art.draw_rect(Rect2(p + Vector2(2, 0), Vector2(1, 2)), DARK)
+	else:
+		var top := -3.0 if shut < 0.25 else 0.0
+		art.draw_rect(Rect2(p + Vector2(-1, top), Vector2(2, 3.0 - top)), DARK)
+		art.draw_rect(Rect2(p + Vector2(-2, top + 1.0), Vector2(4, 1.0 - top)), DARK)
+		if sad > 0.35 and shut < 0.25:
+			art.draw_rect(Rect2(p + Vector2(0.0 if in_way > 0.0 else -2.0, top), Vector2(2, 1)), DARK)
 
 
 func _draw_over() -> void:

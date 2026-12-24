@@ -370,6 +370,8 @@ still need a yes.
 
 - **The duck is as simple as possible:** one soft white shape, a dot for an eye, a small beak and
   two thin legs. No markings. Its personality comes from how it bends, leans and flops.
+- **Every other character follows the duck:** a few flat shapes, one shade underneath, a dot for an eye. No fur,
+  no feathers, no painted detail. Feelings show in how they hold themselves. The Good Boy is drawn this way.
 - It is the only white thing and the umbrella is the only strong red, both plain, so you can
   always find them against the layered, hazy backgrounds.
 - Animals and the umbrella move by physics, so nothing looks canned.
