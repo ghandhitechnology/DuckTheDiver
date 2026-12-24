@@ -431,6 +431,12 @@ suggested. The buttons are the same as on land.
 | Water column | Shockwave, aimed down | Shoots you high out of the water | The Old Mouth |
 | Whirlpool | Attack with the umbrella open | Pulls small animals in and throws them away | The Shipwreck |
 
+**Agreed:** you run out of air under water, but slowly.
+
+Suggested: about 30 seconds, and 15 more from a bubble under the umbrella. There is no bar. The duck lets out fewer
+bubbles and its glow gets weaker. Without air you lose one egg every few seconds. Coming up or finding a pocket of
+air fills it at once, and in boss fights there is always air close by.
+
 ### The train
 
 **Agreed:** beat the Boar, then gather and forge some materials to start the train. Every station is broken when you
@@ -506,7 +512,6 @@ The Good Boy with seven things that belonged to his girl.
 - **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
   surge of power. The opening scene shows it this way.
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
-- **Air.** Do you run out of it under water? Suggested: yes, but slowly, and the umbrella carries a bubble of it.
 - **Kill or spare.** Can you choose this with every wild boss? Suggested: yes, but never with The Good Boy.
 - **The First Tree.** Suggested: it is the nest your egg came from, and somebody carried you down
   to the swamp to keep you warm.
