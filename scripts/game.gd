@@ -7,6 +7,13 @@ const FIRST_ROOM := "res://scenes/warm_place.tscn"
 ## The swamp was one room once. Games saved there go on in the rooms that took its place.
 const OLD_SWAMP := "res://scenes/test_room.tscn"
 
+## For a page that is only about one boss: where it sets you down, and what you would have done and
+## learned by then. The game starts there with  -- --boss=good_boy  and nothing is saved.
+const BOSSES := {
+	"good_boy": {"scene": "res://scenes/last_stop.tscn", "at": Vector2(1150, 298), "done": ["hatched", "heard_siren", "heron"],
+			"duck": {"hp": 5, "food": 8, "knows_long_thrust": true, "knows_tug": false, "grown": false}},
+}
+
 var player: Duckling
 var fx: Fx
 var trauma := 0.0
@@ -19,6 +26,7 @@ var _entered := {}  ## The same, as it was when you came into this room.
 var _wake_at := Vector2.INF  ## Set while a saved game loads.
 var saving := false  ## Only a game started from the title screen is saved.
 var minutes := 0.0
+var only_boss := ""  ## The boss this game is only about, or empty for the whole journey.
 var _arriving := ""
 var _travelling := false
 var time := 0.0  ## Seconds of game time. Slows down with everything else.
@@ -273,8 +281,34 @@ func settle_in(place: String) -> void:
 		Music.chime("place")
 
 
+## Which boss the game was asked to start with, if any.
+static func boss_in(args: PackedStringArray) -> String:
+	for a in args:
+		if a.begins_with("--boss=") and BOSSES.has(a.trim_prefix("--boss=")):
+			return a.trim_prefix("--boss=")
+	return ""
+
+
+## Sets you down right before a boss. Your own journey is neither read nor changed.
+func fight(id: String) -> void:
+	var b: Dictionary = BOSSES[id]
+	reset()
+	get_tree().paused = false
+	saving = false
+	only_boss = id
+	done = {}
+	for thing: String in b.done:
+		done[thing] = true
+	_carry = b.duck.duplicate()
+	_wake_at = b.at
+	get_tree().change_scene_to_file(b.scene)
+
+
 ## Starts this room again the way you came in, with every egg. What you have done stays done.
 func restart_room() -> void:
+	if only_boss != "":
+		fight(only_boss)
+		return
 	reset()
 	get_tree().paused = false
 	if not saving:  # Trying out one room in the editor: everything is new again.

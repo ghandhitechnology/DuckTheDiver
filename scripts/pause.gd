@@ -53,7 +53,7 @@ func _main(first := 0) -> void:
 	_page = "main"
 	_menu.middle.y = 158
 	var last := {"text": "SAVE AND LEAVE", "run": _leave} if Game.saving else {"text": "BACK TO THE TITLE", "run": _leave}
-	_menu.offer([{"text": "GO ON", "run": hide_menu}, {"text": "START THIS ROOM AGAIN", "run": _again},
+	_menu.offer([{"text": "GO ON", "run": hide_menu}, {"text": "FIGHT AGAIN" if Game.only_boss != "" else "START THIS ROOM AGAIN", "run": _again},
 			{"text": "SETTINGS", "run": _settings}, {"text": "CONTROLS", "run": _keys}, last], first)
 
 

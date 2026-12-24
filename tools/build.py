@@ -3,6 +3,8 @@
     python3 tools/build.py ../build            all of them
     python3 tools/build.py ../build web linux  only some: windows, linux, mac, web
 
+The browser version comes twice: the whole game in web, and only the dog's fight in web_good_boy.
+
 Needs Godot's export templates (Editor > Manage Export Templates), and ffmpeg for the browser version.
 """
 import json
@@ -17,6 +19,18 @@ OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "
 WANT = sys.argv[2:] or ["windows", "linux", "mac", "web"]
 PART = 30_000_000
 WEB_MUSIC = "0"  # Vorbis quality. 0 is about 64 kbit a second.
+PAGES = {
+    "web": {
+        "TITLE": "Last Migration", "WHERE": "50% 55%", "cover": "cover.png", "args": [], "HEAD": "", "TIPS": "",
+        "ABOUT": "A playable pixel art adventure game that runs in the browser. You are a small white duckling with a broken red umbrella in a valley that everyone left. Glide on warm air, fight with the umbrella, explore a flooded swamp and an empty city at dusk. A metroidvania for keyboard, gamepad or touch.",
+    },
+    "web_good_boy": {
+        "TITLE": "The Good Boy", "WHERE": "72% 60%", "cover": "cover_good_boy.png", "args": ["--", "--boss=good_boy"],
+        "HEAD": "<h1>The Good Boy<small>He has waited at this bus stop for thirty years.</small></h1>",
+        "TIPS": '<p id="tips">Open the umbrella just as he strikes, and he loses his balance. When he falls, hit the buckle of his collar. To fight again, pause the game.</p>',
+        "ABOUT": "A playable boss fight from a pixel art adventure game, in the browser. You are a small white duckling with a red umbrella, facing a giant golden retriever at an old bus stop at dusk. Parry with the umbrella, then break his collar. For keyboard, gamepad or touch.",
+    },
+}
 HOW = """LAST MIGRATION
 
 Move and aim    Arrows or WASD      Left stick
@@ -91,8 +105,17 @@ if "web" in WANT:
         parts.append("engine%d.data" % len(parts))
         open(os.path.join(web, parts[-1]), "wb").write(data[i:i + PART])
     sizes = {f: os.path.getsize(os.path.join(web, f)) for f in parts + ["game.data"]}
-    page = open(os.path.join(ROOT, "tools", "web", "index.html")).read()
-    open(os.path.join(web, "index.html"), "w").write(page.replace("/*PARTS*/[]", json.dumps(parts)).replace("/*SIZES*/{}", json.dumps(sizes)))
-    shutil.copy(os.path.join(ROOT, "tools", "web", "cover.png"), web)
     shutil.rmtree(os.path.join(OUT, "web_source"))
-    print("%s  %.0f MB" % (web, sum(os.path.getsize(os.path.join(web, f)) for f in os.listdir(web)) / 1e6))
+    for name, about in PAGES.items():
+        folder = os.path.join(OUT, name)
+        if folder != web:
+            shutil.rmtree(folder, ignore_errors=True)
+            shutil.copytree(web, folder)
+        page = open(os.path.join(ROOT, "tools", "web", "index.html")).read()
+        page = page.replace("/*PARTS*/[]", json.dumps(parts)).replace("/*SIZES*/{}", json.dumps(sizes)).replace("/*ARGS*/[]", json.dumps(about["args"]))
+        page = page.replace("/*WHERE*/50% 55%", about["WHERE"]).replace("/*TITLE*/", about["TITLE"]).replace("/*ABOUT*/", about["ABOUT"])
+        for part in ("HEAD", "TIPS"):
+            page = page.replace("<!--%s-->" % part, about[part])
+        open(os.path.join(folder, "index.html"), "w").write(page)
+        shutil.copy(os.path.join(ROOT, "tools", "web", about["cover"]), os.path.join(folder, "cover.png"))
+        print("%s  %.0f MB" % (folder, sum(os.path.getsize(os.path.join(folder, f)) for f in os.listdir(folder)) / 1e6))

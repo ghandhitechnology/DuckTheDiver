@@ -17,10 +17,22 @@ var _then := Callable()
 @onready var over: Control = $Over/View
 
 
+static var _asked := false  ## Coming back to the title later shows the title.
+
+
 func _ready() -> void:
 	Game.reset()
 	Game.echo(0.0)
 	Game.saving = false
+	Game.only_boss = ""
+	var boss := "" if _asked else Game.boss_in(OS.get_cmdline_user_args())
+	_asked = true
+	if boss != "":
+		visible = false
+		over.hide()
+		set_process(false)
+		Game.fight.call_deferred(boss)
+		return
 	over.draw.connect(_draw_over)
 	$Over.add_child(_menu)
 	_menu.middle = Vector2(168, 196)

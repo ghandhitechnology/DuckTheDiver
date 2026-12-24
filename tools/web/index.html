@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Last Migration</title>
-<meta name="claude:search" content="A playable pixel art adventure game that runs in the browser. You are a small white duckling with a broken red umbrella in a valley that everyone left. Glide on warm air, fight with the umbrella, explore a flooded swamp and an empty city at dusk. A metroidvania for keyboard, gamepad or touch.">
+<title>/*TITLE*/</title>
+<meta name="claude:search" content="/*ABOUT*/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
@@ -12,8 +12,11 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:#0b1a22;color:#f3efe2;font:20px/1.35 VT323,ui-monospace,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-#cover{position:fixed;inset:0;background:#12303b url(cover.png) 50% 55%/cover;image-rendering:pixelated;display:grid;align-content:end;transition:opacity .8s}
+#cover{position:fixed;inset:0;background:#12303b url(cover.png) /*WHERE*/50% 55%/cover;image-rendering:pixelated;display:grid;align-content:end;transition:opacity .8s}
 #cover.off{opacity:0;pointer-events:none}
+h1{position:fixed;left:clamp(16px,5vw,64px);top:clamp(16px,7vh,56px);margin:0;font:400 clamp(30px,5.4vw,52px)/1.05 Silkscreen,monospace;color:#fff6dc;text-shadow:3px 3px 0 #1a1430}
+h1 small{display:block;margin-top:10px;font:400 clamp(20px,2.4vw,26px)/1.2 VT323,monospace;text-shadow:2px 2px 0 #1a1430}
+#tips{flex-basis:100%;margin:0;color:#f3efe2}
 #panel{background:#0b1a22;padding:20px clamp(16px,5vw,64px) 24px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
 button{font:400 22px Silkscreen,monospace;color:#0b1a22;background:#ffd98a;border:0;padding:12px 30px 15px;min-height:52px;cursor:pointer;box-shadow:0 4px 0 #b8743a}
 button:hover{background:#ffe6ae}button:active{transform:translateY(3px);box-shadow:0 1px 0 #b8743a}
@@ -33,10 +36,12 @@ canvas{display:block;width:100%;height:100%;outline:0;image-rendering:pixelated}
 <body>
 <div id="game"><canvas id="canvas" tabindex="0">This browser cannot show the game.</canvas><div id="touch"></div></div>
 <main id="cover">
+  <!--HEAD-->
   <div id="panel">
     <button id="play">Play</button>
     <div id="load"><i></i></div>
     <p id="keys"><span><b>Arrows</b> move and aim</span><span><b>Z</b> jump</span><span><b>X</b> attack</span><span><b>C</b> umbrella</span><span><b>Shift</b> dash</span><span><b>V</b> eat to heal</span><span><b>Up</b> read, sleep, doors</span><span><b>Esc</b> pause</span></p>
+    <!--TIPS-->
     <p id="note" role="status"></p>
   </div>
 </main>
@@ -44,7 +49,7 @@ canvas{display:block;width:100%;height:100%;outline:0;image-rendering:pixelated}
 <script>
 {
   // The engine is one big file. It is stored in parts, because no single file may be larger than 32 MB.
-  const PARTS = /*PARTS*/[], SIZES = /*SIZES*/{};
+  const PARTS = /*PARTS*/[], SIZES = /*SIZES*/{}, ARGS = /*ARGS*/[];
   const $ = id => document.getElementById(id), total = Object.values(SIZES).reduce((a, b) => a + b, 0);
   let got = 0;
   const bytes = async name => {
@@ -67,7 +72,7 @@ canvas{display:block;width:100%;height:100%;outline:0;image-rendering:pixelated}
       const [engine, game] = await Promise.all([Promise.all(PARTS.map(bytes)), bytes('game.data')]);
       const wasm = new Blob(engine.flat()), pack = await new Blob(game).arrayBuffer();
       window.fetch = (url, o) => String(url.url || url).includes('game.wasm') ? Promise.resolve(new Response(wasm, {headers: {'Content-Type': 'application/wasm'}})) : real(url, o);
-      const run = new Engine({args: ['--main-pack', 'game.pck'], canvasResizePolicy: 2, executable: 'game', focusCanvas: true, fileSizes: {}, gdextensionLibs: [], canvas: $('canvas')});
+      const run = new Engine({args: ['--main-pack', 'game.pck', ...ARGS], canvasResizePolicy: 2, executable: 'game', focusCanvas: true, fileSizes: {}, gdextensionLibs: [], canvas: $('canvas')});
       $('game').style.display = 'block'; $('game').className = 'on';
       await run.init('game');
       await run.preloadFile(pack, 'game.pck');
