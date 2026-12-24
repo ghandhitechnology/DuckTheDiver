@@ -369,7 +369,8 @@ still need a yes.
 ## The bigger game
 
 **Agreed:** about 25 regions, more bosses, about five endings, and missions from friendly characters. Falling
-from The Tall Lights into The Belly is agreed too. Everything else in this section is suggested.
+from The Tall Lights into The Belly is agreed too. Everything else in this section is suggested unless it says
+**Agreed**.
 
 ![The map of all 25 places](pictures/the-big-map.png)
 
@@ -378,7 +379,7 @@ from The Tall Lights into The Belly is agreed too. Everything else in this secti
 | The Glass Garden | Greenhouses where people studied plants. The plants won. | The Mantis, grown together with the sprinklers |
 | The Still Wheel | A fairground that never opened | The Dancer, a bear |
 | The White Rooms | A hospital with a flooded cellar | The Mother, the first leech |
-| The Iron Road | Railway tunnels with one train that never stopped | The Boar |
+| The Iron Road | Railway tunnels, and a train you repair to travel fast | The Boar |
 | The Big Wall | The dam and what is left of its lake | The Old Mouth, a catfish |
 | The High Road | The way of the birds, above the clouds | The White One, a swan |
 | The Long Shore | A harbour and a dark lighthouse | The Shipwreck, a crab |
@@ -400,6 +401,50 @@ pushes you back, and the jets from the floor carry you up. Closing the valves on
 and leaves it open. In the second half its pipe tears off, water comes from everywhere, and the garden grows while
 you fight. To spare it, you turn off the last valve.
 
+### The Old Mouth
+
+**Agreed:** a full battle on land and in the water. Beating it unlocks a shockwave: hold Attack under water.
+
+Suggested: two gates in the dam make the lake rise and fall while you fight.
+
+1. **High water.** You stand on floating wrecks. It jumps over the dam and lands on them.
+2. **Under water.** It can't see you, but its whiskers feel you move. Stay still, then cut them.
+3. **Low water.** You tug a gate open and it thrashes around in the mud, until it breaks the other gate.
+4. **Inside.** It swallows you. There you hold Attack for the first time, and the shockwave throws you out.
+
+If you spare it, it swims down the river, and its shadow passes under you in The Far Blue.
+
+### Moves in the water
+
+**Agreed:** the duck gets its own moves for water, unlocked like skills. The shockwave is agreed, the rest is
+suggested. The buttons are the same as on land.
+
+| Move | How | What happens | From |
+|---|---|---|---|
+| Dive and swim | Down on the water | Swim in every direction, fastest with the umbrella closed | The Toad |
+| Umbrella stroke | Dash | It opens and snaps shut, and you shoot forward | The Toad |
+| Water thrust | Attack | One long thrust that pulls you along | The Toad |
+| Air bubble | Go under with the umbrella up | You take air with you | The Toad |
+| Jump out | Swim up fast | Out of the water, into a swing or a glide | The Toad |
+| Against the current | Umbrella stroke in a current | Up pipes and waterfalls | The Long One |
+| **Shockwave (agreed)** | Hold Attack, let go | A ring of pressure. Breaks cracked walls. Costs food. | The Old Mouth |
+| Water column | Shockwave, aimed down | Shoots you high out of the water | The Old Mouth |
+| Whirlpool | Attack with the umbrella open | Pulls small animals in and throws them away | The Shipwreck |
+
+### The train
+
+**Agreed:** beat the Boar, then gather and forge some materials to start the train. Every station is broken when you
+find it. Repair it once, and you can travel between all the stations you have repaired.
+
+Suggested: the train needs its lever, which is stuck in the Boar's back (killing or sparing it both work), a wheel
+of iron, and copper wires. In the train hall the umbrella is the bellows of an old smith's fire: open and close it in
+rhythm, then hit the glowing iron three times. Iron, copper and glass lie in fixed places, so nobody has to hunt
+animals for them. Each station needs one forged part and one small job. Then its lamps go on, its clock starts, and
+it has a nest to sleep in.
+
+Suggested stations: The Iron Road, The Quiet Mud, Empty Windows, The White Rooms, The Big Wall, The Red Wood, The
+Long Shore and Under the Hum.
+
 ### The Black Duck
 
 ![A first sketch](pictures/black-duck.png)
@@ -416,7 +461,7 @@ home, learned in The Glass Garden that sunflowers drink the poison, and let at l
 
 Friends are simple and glow. They don't talk. A small picture over their head shows what they need, and whoever you
 help moves into your greenhouse: the snail (map), the small crab without a can (helps once in a fight), the hedgehog
-(stronger umbrella), the moth (light), the stork (fast travel), the hare (races), the frogs (the flock's song), and
+(stronger umbrella, and the train's smith), the moth (light), the stork (carries you to the high places, where no train goes), the hare (races), the frogs (the flock's song), and
 The Good Boy with seven things that belonged to his girl.
 
 ### Five endings
@@ -461,6 +506,7 @@ The Good Boy with seven things that belonged to his girl.
 - **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
   surge of power. The opening scene shows it this way.
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
+- **Air.** Do you run out of it under water? Suggested: yes, but slowly, and the umbrella carries a bubble of it.
 - **Kill or spare.** Can you choose this with every wild boss? Suggested: yes, but never with The Good Boy.
 - **The First Tree.** Suggested: it is the nest your egg came from, and somebody carried you down
   to the swamp to keep you warm.
