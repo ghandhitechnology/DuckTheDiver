@@ -414,6 +414,49 @@ Suggested: two gates in the dam make the lake rise and fall while you fight.
 
 If you spare it, it swims down the river, and its shadow passes under you in The Far Blue.
 
+### Nine more fights
+
+All suggested. Each of these bosses has grown together with something people left behind.
+
+| Boss | Grown together with | The fight | Second half | If you spare it |
+|---|---|---|---|---|
+| The Dancer | A music box with a key in its back | On the turning wheel. Its steps follow the tune, and it bows at the end. Tug the key and it dances backwards. | The music breaks and the wheel spins too fast | You pull the key out and it sits down at last |
+| The Mother | A hospital bed and glowing bottles | A dark cellar. Break the bottles that heal her, tug the lamps on. She slides off an open umbrella. | Under water, while the lamps go out | She slides down the drain to her children |
+| The Boar | The front of an old engine | Three tracks in the dark. The rails sing before it comes. Tug the points and it gets stuck. | Its light breaks | It sometimes runs beside your train |
+| The White One | A small plane | All in the air. It never looks up. Its metal wing leaves sharp trails. | You both fall through the clouds | It lets you pass from then on |
+| The Shipwreck | A fishing boat | On the beach with the tide. Tug the planks off. | The boat floats, and you attack from below | It moves into the lighthouse, and the light goes on |
+| The Stag | The fence around the forest | It looks like a tree until its signs clatter. Its antlers get stuck. | The trees are gone and the wire whips around | Something green grows in its footprints |
+| The Knocker | The giant antenna | It knocks a rhythm, then attacks in it. The umbrella catches sound and sends it back. | No sound at all, only shaking wires | You pull the plug and the valley is quiet |
+| The Queen | A rescue helicopter | Stay out of her searchlight. The wind of the rotor carries you up. | The rotor breaks off | She builds a new nest far away |
+| The Digger | An excavator | It hunts from below, where the ground glows. Ride the hot air and dive on it. | You fall into burning caves | Water rises behind it and the fire goes out |
+
+### What each boss gives you
+
+The heron's thrust and the dog's tug are in the game, the shockwave is agreed, and the rest is suggested.
+
+| Boss | Skill |
+|---|---|
+| The Mantis | **The hook:** hang from pipes and ledges by the umbrella's handle, and swing |
+| The Dancer | **The twirl:** a second bloom jump |
+| The Many | A second dash in the air |
+| The Toad | Diving |
+| The Mother | **The sip:** a whole combo without being hit gives back a little food |
+| The Boar | **The ram:** dash with the umbrella open and break weak walls |
+| The Long One | Swimming against currents |
+| The Turtle | A longer parry |
+| The Old Mouth | **The shockwave** |
+| The Black Duck | Its robot arm, or its help |
+| The Hawk | Real flight |
+| The White One | **The gust:** hold Attack in the air |
+| The Fox | The charged leap |
+| The Shipwreck | **The whirlpool** |
+| The Stag | **The throw:** hook a parried animal and hurl it |
+| The Knocker | **The echo:** a hit on the beat strikes twice, and hollow walls answer |
+| The Queen | **The sting:** the first hit after a perfect dodge keeps hurting |
+| The Digger | **The dig:** travel under soft ground |
+
+Holding Attack does something else everywhere: a lunge on land, a shockwave under water, a gust in the air.
+
 ### Moves in the water
 
 **Agreed:** the duck gets its own moves for water, unlocked like skills. The shockwave is agreed, the rest is
