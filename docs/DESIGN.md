@@ -366,6 +366,55 @@ reach and one more egg. This ends the first chapter.
 The heron rules The Quiet Mud and the golden retriever rules Empty Windows. The animals of the other places
 still need a yes.
 
+## The bigger game
+
+**Agreed:** about 25 regions, more bosses, about five endings, and missions from friendly characters. Falling
+from The Tall Lights into The Belly is agreed too. Everything else in this section is suggested.
+
+![The map of all 25 places](pictures/the-big-map.png)
+
+| New place | What it is | Boss |
+|---|---|---|
+| The Glass Garden | Greenhouses where people studied plants. The plants won. | The Mantis |
+| The Still Wheel | A fairground that never opened | The Dancer, a bear |
+| The White Rooms | A hospital with a flooded cellar | The Mother, the first leech |
+| The Iron Road | Railway tunnels with one train that never stopped | The Boar |
+| The Big Wall | The dam and what is left of its lake | The Old Mouth, a catfish |
+| The High Road | The way of the birds, above the clouds | The White One, a swan |
+| The Long Shore | A harbour and a dark lighthouse | The Shipwreck, a crab |
+| The Red Wood | A forest that died in one day | The Stag |
+| The Singing Wall | A giant antenna that knocks | The Knocker, a woodpecker |
+| The Sleeping Giants | A field of trucks and helicopters | The Queen of the wasps |
+| The Warm Ground | Earth that has burned for thirty years | The Digger, a badger |
+
+### The Black Duck
+
+![A first sketch](pictures/black-duck.png)
+
+**Agreed:** a mutated black duck with three legs and a bone showing. It fights like you and holds up a robot arm.
+It is a fun boss for the middle of the game, once you are more grown, and not part of the ending. You can kill it,
+or cure it if you made the right choices before and learned something.
+
+Suggested: it hatched under the factory without a lamp. You meet it in the heron's water. Its claw takes your
+umbrella, and for a while you fight with swapped weapons. You can cure it if you watered the last sunflower at
+home, learned in The Glass Garden that sunflowers drink the poison, and let at least three beaten animals go.
+
+### Friends
+
+Friends are simple and glow. They don't talk. A small picture over their head shows what they need, and whoever you
+help moves into your greenhouse: the snail (map), the small crab without a can (helps once in a fight), the hedgehog
+(stronger umbrella), the moth (light), the stork (fast travel), the hare (races), the frogs (the flock's song), and
+The Good Boy with seven things that belonged to his girl.
+
+### Five endings
+
+1. **The Far Blue.** You fly after your flock.
+2. **The Lid.** You close the plant and your lamp goes out. In spring the birds come back.
+3. **Home (agreed).** You stay with your friends, and the sickness takes all of you together.
+4. **The Lamp (agreed).** You are dying, and give the last of your strength to keep the lamp burning.
+5. **The Cure.** Only if you cured the black duck. You plant sunflowers all over the valley and close the lid
+   together. Nobody dies, and forty-three birds cross the sun instead of forty-one.
+
 ## Look and sound
 
 - **The duck is as simple as possible:** one soft white shape, a dot for an eye, a small beak and
@@ -399,9 +448,7 @@ still need a yes.
 - **What made the egg sleep, and what woke it?** Suggested above: a lamp too weak to hatch it, and a last
   surge of power. The opening scene shows it this way.
 - **Was the 42nd duck your parent?** Suggested: yes. It turned back for you and never made it.
-- Does the duck ever meet another bird before the ending?
-- **The ending.** The story above ends at the chimney. Suggested instead: choose inside The Long
-  Throat. Right leads to the ocean and the flock, left leads up to the factory's off switch.
+- **Kill or spare.** Can you choose this with every wild boss? Suggested: yes, but never with The Good Boy.
 - **The First Tree.** Suggested: it is the nest your egg came from, and somebody carried you down
   to the swamp to keep you warm.
 - **A button to call out.** Suggested: nothing answers for the whole game, until the end.
