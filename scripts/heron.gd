@@ -2,8 +2,9 @@ class_name Heron
 extends Node2D
 ## The first real opponent. Patient, tall and very fast with its beak.
 ##
-## The body is posed by physics: feet step when they fall behind, the neck is a spring, and
+## The body is posed by physics: feet step when they fall behind, the head is on a spring, and
 ## every attack simply tells the head where to go. A yellow glint always comes before a strike.
+## The neck is a chain of bones that finds its own way from the breast to the head (heron_neck.gd).
 ##
 ## One thing wrong with it: a second pair of legs, thin and withered. They hang from its belly, never touch
 ## the ground, and twitch when it is hurt. They are only there to be seen. Nothing hits them.
@@ -24,7 +25,7 @@ const GHOSTS := 5
 const GHOST_LIFE := 0.2
 ## Everything that makes up a pose, so that afterimages can draw an older one.
 const POSE := ["dir", "lift", "_hip_h", "_lean", "_jolt", "_head", "_head_vel", "_beak_a", "_beak_gap", "_spread", "_flap",
-	"_flap_speed", "_turn", "_feet", "_tell", "_limp"]
+	"_beat", "_sag", "_turn", "_face", "_feet", "_tell", "_limp", "_bend"]
 const CALM := Color("#bfe9ff")
 const FURY := Color("#ff5c38")
 const GOLD := Color("#ffdf8a")
@@ -91,6 +92,11 @@ var _spread := 0.0
 var _spread_goal := 0.0
 var _flap := 0.0
 var _flap_speed := 0.0
+var _beat := 0.0  ## How wide the wings swing, from 0 to 1.
+var _sag := 0.0  ## Off balance, its wings hang down into the mud.
+var _bend := PackedFloat32Array()  ## The shape of the neck. See HeronNeck.
+var _face := -1.0  ## Which side of its head you see.
+var _perch := INF  ## Walking, the head waits here until the body has caught up.
 var _feet: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _foot_from: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _foot_to: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
@@ -123,7 +129,7 @@ var _glow: Texture2D = preload("res://art/glow.png")
 
 var _body: Texture2D = preload("res://art/heron_body.png")
 var _wing: Texture2D = preload("res://art/heron_wing.png")
-var _face: Texture2D = preload("res://art/heron_head.png")
+var _face_art: Texture2D = preload("res://art/heron_head.png")
 
 
 func _ready() -> void:
@@ -143,7 +149,10 @@ func _ready() -> void:
 		_foot_to[i] = _feet[i]
 	_head = neck_base() + Vector2(dir * 8, -36)
 	_prev_tip = beak_tip()
+	_turn = dir
+	_face = dir
 	_hang_limp()
+	_bend = HeronNeck.settle(_neck_from(), _skull(), dir, _lean, _beak_a)
 
 
 # --------------------------------------------------------------------------- geometry
@@ -560,6 +569,23 @@ func _idle_head() -> void:
 	_head_goal = neck_base() + Vector2(dir * (9.0 + sin(_time * 1.6) * 2.0), -37.0 + sin(_time * 2.3) * 1.5)
 
 
+## Its head keeps level whatever the body does. Walking, it stays where it is until the body has
+## passed underneath, and then goes ahead to the next place in one quick push.
+func _bob() -> void:
+	var level := global_position.y - HIP - 48.0 + sin(_time * 1.9) * 1.2
+	_head_goal.y = lerpf(_head_goal.y, level, 0.8)
+	var pace := smoothstep(25.0, 60.0, absf(vx))
+	if pace <= 0.0:
+		_perch = INF
+		return
+	var middle := global_position.x + dir * 27.0
+	var way := signf(vx)
+	if _perch == INF or absf(_perch - middle) > 17.0 or (_perch - middle) * way < -9.0:
+		_perch = middle + way * 11.0
+	# Quicker than its spring: there at once, and then really still.
+	_head_goal.x = lerpf(_head_goal.x, _head.x + (_perch - _head.x) * 4.7 - _head_vel.x * 0.19, pace)
+
+
 ## Head on its back, asleep on its feet.
 func _tucked() -> void:
 	_hip_goal = HIP - 5.0
@@ -592,6 +618,7 @@ func _walk(dt: float) -> void:
 	if phase_two():
 		want *= 1.35
 	vx = move_toward(vx, want, 340.0 * dt)
+	_bob()
 	_rest -= dt
 	if _spread > 0.3 and t < 0.6:
 		_spread_goal = 1.0
@@ -1014,6 +1041,7 @@ func _leap(dt: float) -> void:
 			var goal := clampf(_player_at().x + Game.player.velocity.x * 0.12, arena_left, arena_right)
 			if t < 0.62:
 				global_position.x = lerpf(global_position.x, goal, 1.0 - pow(0.002, dt * 1.6))
+				_head = neck_base() + (_head - neck_base()).limit_length(NECK)
 			if randf() < dt * 14.0:
 				Game.fx.feathers(global_position + Vector2(randf_range(-18, 18), -190), Vector2(0, 20), 1)
 			if t > 0.5 and not _head_locked:
@@ -1187,7 +1215,8 @@ func _pose(dt: float) -> void:
 	_jolt = _jolt.lerp(Vector2.ZERO, 1.0 - pow(0.001, dt * 2.0))
 	_spread = lerpf(_spread, _spread_goal, 1.0 - pow(0.001, dt * 1.6))
 	_flap += _flap_speed * dt
-	_turn = move_toward(_turn, dir, dt * 9.0)
+	_sag = lerpf(_sag, 1.0 if state == S.STAGGER else 0.0, 1.0 - exp(-dt * 6.0))
+	_beat = lerpf(_beat, 1.0 if _flap_speed > 0.0 else 0.12, 1.0 - exp(-dt * 7.0))
 	if not (_head_locked and phase > 0):
 		_head_vel += ((_head_goal - _head) * 190.0 - _head_vel * 17.0) * dt
 		_head += _head_vel * dt
@@ -1196,6 +1225,15 @@ func _pose(dt: float) -> void:
 	if reach.length() > NECK + 10.0 and not _head_locked:
 		_head = neck_base() + reach.limit_length(NECK + 10.0)
 
+	# It turns round head first. The body comes after, once the head has crossed over.
+	var over := smoothstep(-14.0, 12.0, (_head.x - hip().x) * dir)
+	_turn = move_toward(_turn, dir, dt * (2.5 + 7.5 * over))
+	var ahead := cos(_beak_a) * dir
+	_face = move_toward(_face, dir if ahead > -0.05 else -dir, dt * 16.0)
+	var coil := 0.0
+	if state in [S.PECK, S.TRIPLE, S.SWEEP] and phase < 3:  # It folds up, and then it is as straight as a spear.
+		coil = smoothstep(0.0, 0.3, t) if phase == 0 else -1.0 if phase == 1 or state != S.SWEEP else 0.0
+	_bend = HeronNeck.step(_bend, dt, _neck_from(), _skull(), dir, _lean, _beak_a, coil)
 	_swing_limp(dt)
 
 	# A foot steps when the body has moved too far from it.
@@ -1229,7 +1267,7 @@ const LIMP_BONES: Array[float] = [10.0, 8.5, 3.5]
 
 ## Where each of them grows out of the breast, too far forward to be of any use.
 func _limp_root(i: int) -> Vector2:
-	return hip() + Vector2(dir * (15.0 - i * 6.0), 6.0 + i * 2.0).rotated(_lean * dir)
+	return hip() + Vector2(_yaw() * (15.0 - i * 6.0), 6.0 + i * 2.0).rotated(_lean * dir)
 
 
 func _hang_limp() -> void:
@@ -1275,15 +1313,15 @@ func _swing_limp(dt: float) -> void:
 func _draw_limp(i: int, color: Color) -> void:
 	var at := i * 4
 	var knee := _limp[at + 1]
-	art.draw_line(_limp[at], knee, color.darkened(0.15), 2.0)
-	art.draw_line(knee, _limp[at + 2], color, 1.0)
-	art.draw_line(_limp[at + 2], _limp[at + 3], color, 1.0)
-	art.draw_rect(Rect2((knee - Vector2(1, 1)).round(), Vector2(3, 3)), color)
-	var toes := (_limp[at + 3] - _limp[at + 2]).normalized()
+	var heel := _limp[at + 2]
+	var foot := _limp[at + 3]
+	art.draw_polyline(PackedVector2Array([_limp[at], knee.lerp(_limp[at], 0.25), knee.lerp(heel, 0.15)]), color, 2.0)
+	art.draw_polyline(PackedVector2Array([knee, heel.lerp(knee, 0.3), heel.lerp(foot, 0.4), foot]), color, 1.0)
+	art.draw_circle(knee, 1.5, color)
+	var toes := (foot - heel).normalized()
 	for a: float in [-0.9, 0.1, 1.0]:  # Curled up, like the feet of something that died in its egg.
-		var mid := _limp[at + 3] + toes.rotated(a) * 2.5
-		art.draw_line(_limp[at + 3], mid, color, 1.0)
-		art.draw_line(mid, mid + toes.rotated(a + 1.4 * dir) * 2.0, color, 1.0)
+		var mid := foot + toes.rotated(a) * 2.5
+		art.draw_polyline(PackedVector2Array([foot, mid, mid + toes.rotated(a + 1.4 * dir) * 2.0]), color, 1.0)
 
 
 # --------------------------------------------------------------------------- light
@@ -1304,7 +1342,7 @@ func storm() -> float:
 
 func _eye_at() -> Vector2:
 	var along := Vector2.from_angle(_beak_a)
-	return _head + along + Vector2(along.y, -along.x) * dir
+	return _head + along + Vector2(along.y, -along.x) * _face
 
 
 func _add_ghost() -> void:
@@ -1466,8 +1504,10 @@ func _draw() -> void:
 		draw_rect(Rect2(-w, -8, w * 2, 2), Color("#ffd34d"))
 
 
-## How hurt it must be for each long feather of a wing to be gone. Above 1 it stays.
-const LOST: Array[float] = [2.0, 2.0, 0.78, 2.0, 0.55, 2.0, 0.34, 0.9, 0.66, 2.0]
+# --------------------------------------------------------------------------- drawing
+
+## How hurt it must be for each long feather of a wing to be broken off. Above 1 it stays.
+const LOST: Array[float] = [2.0, 2.0, 0.78, 2.0, 0.55, 2.0, 0.34, 2.0, 0.9, 0.66, 0.46, 2.0]
 const LEG := Color("#c08a4a")
 const LEG_BACK := Color("#7d5a3c")
 const LIMP := Color("#b9a996")
@@ -1475,104 +1515,164 @@ const LIMP_BACK := Color("#857a78")
 const NECK_LIT := Color("#a4bcc2")
 const NECK_MID := Color("#7793a2")
 const NECK_DARK := Color("#547084")
+const NIGHT := Color("#1c2836")
+const SLATE := Color("#2a3b4c")
+const DUSK := Color("#3c5265")
+## Its body as you see it from the front: circles from the tail to the breast. Along it, down, and how thick.
+const ROUND: Array[Vector3] = [Vector3(-24, 3.5, 4.0), Vector3(-17, 1.5, 8.0), Vector3(-9, -0.5, 11.5), Vector3(0, -1.5, 14.0), Vector3(8, -2.5, 14.5), Vector3(14, -3.0, 12.0)]
+
+var _ink := HeronInk.new()
+
+
+## How much of its side you see: 1 facing right, -1 facing left, and near 0 on the way round.
+func _yaw() -> float:
+	return sin(_turn * PI / 2.0)
+
+
+## Where the neck comes out of the breast. It goes round with the body, a little after the head.
+func _neck_from() -> Vector2:
+	return hip() + Vector2(_yaw() * 16.0, -8.5).rotated(_lean * dir)
+
+
+## Where the neck meets the skull.
+func _skull() -> Vector2:
+	return _head - Vector2.from_angle(_beak_a) * 5.0
 
 
 func _draw_heron() -> void:
 	art.draw_set_transform(-_here())
-	var h := hip()
-	var fl := _turn if absf(_turn) > 0.25 else 0.25 * signf(_turn + 0.001)
+	var yaw := _yaw()
+	var open := smoothstep(0.02, 0.98, _spread)
 	_draw_leg(0, LEG_BACK)
-	if _spread > 0.12:
-		_draw_open_wing(h + Vector2(dir * 5, -9), true)
+	for side: float in [-1.0, 1.0]:
+		if side * yaw > 0.0 or yaw == 0.0:
+			_draw_wing(side, open)
 	_draw_limp(1, LIMP_BACK)
 	_draw_leg(1, LEG)
 	_draw_limp(0, LIMP)
-	# Body. The sprite looks right.
-	art.draw_set_transform(h - _here(), _lean * dir, Vector2(fl, 1))
-	art.draw_texture(_body, Vector2(-31, -18))
-	if _spread <= 0.35:
-		art.draw_texture(_wing, Vector2(-32, -13))
-	_draw_wounds()
-	art.draw_set_transform(-_here())
+	_draw_body(yaw, open)
 	_draw_neck()
 	_draw_head()
-	if _spread > 0.12:
-		_draw_open_wing(h + Vector2(dir * 2, -9), false)
+	for side: float in [-1.0, 1.0]:
+		if side * yaw < 0.0:
+			_draw_wing(side, open)
+
+
+## Seen from the side it is painted. On its way round it is as round as a bird really is.
+func _draw_body(yaw: float, open: float) -> void:
+	var h := hip()
+	var side := signf(yaw) if yaw != 0.0 else 1.0
+	if absf(yaw) < 0.985:
+		var deep := sqrt(1.0 - yaw * yaw)
+		for tone: Array in [[DUSK, 0.0, 1.0], [NECK_DARK, -2.0, 0.88], [NECK_MID, -5.0, 0.62]]:
+			for k in ROUND.size():
+				var b: Vector3 = ROUND[k]
+				var wide: float = b.z * (0.45 * absf(yaw) + 0.85 * deep) * tone[2]
+				HeronInk.spot(art, h + Vector2(b.x * yaw, b.y + tone[1]).rotated(_lean * dir), Vector2(wide, b.z * tone[2]), tone[0])
+	if absf(yaw) > 0.4:
+		art.draw_set_transform(h - _here(), _lean * dir, Vector2(yaw, 1))
+		var sure := smoothstep(0.4, 0.75, absf(yaw))
+		art.draw_texture(_body, Vector2(-31, -18), Color(1, 1, 1, sure))
+		if open < 0.3:
+			art.draw_texture(_wing, Vector2(-32, -13), Color(1, 1, 1, sure * (1.0 - smoothstep(0.03, 0.3, open))))
+		art.draw_set_transform(-_here())
+	_draw_wounds(yaw)
 
 
 ## Ruffled places where the duck got through.
-func _draw_wounds() -> void:
+func _draw_wounds(yaw: float) -> void:
 	var w := wear()
+	if absf(yaw) < 0.4:
+		return
 	for i in 6:
 		if w < 0.2 + i * 0.13:
-			return
+			break
 		var p: Vector2 = [Vector2(3, -9), Vector2(-9, -4), Vector2(11, -3), Vector2(-2, 3), Vector2(-17, 1), Vector2(6, 2)][i]
-		art.draw_line(p, p + Vector2(-5, 3), Color("#1c2836"), 2.0)
-		art.draw_line(p + Vector2(1, 1), p + Vector2(-3, 5), Color("#d3e0dc"), 1.0)
+		# A small feather that stands up, over a dark gap where others are missing.
+		var at := hip() + Vector2(p.x * yaw, p.y).rotated(_lean * dir)
+		var way := signf(yaw)
+		var back := (PI if yaw > 0.0 else 0.0) + _lean * dir
+		_ink.feather(at + Vector2(way * 1.5, 0.5), back - 0.1 * way, 7.5, 2.4 * way, SLATE, NIGHT)
+		_ink.feather(at, back + (0.5 + sin(_time * 3.0 + i * 2.0) * 0.1) * way, 6.0, 1.7 * way, NECK_DARK, NECK_LIT)
+	_ink.put(art)
 
 
 func _draw_leg(i: int, color: Color) -> void:
-	var a := hip() + Vector2(-dir * 1.0 + (i * 2 - 1) * 3.0, 7.0)
+	var yaw := _yaw()
+	var a := hip() + Vector2(-yaw * 1.0 + (i * 2 - 1) * 3.0, 7.0)
 	var b := _feet[i]
 	var d := b - a
-	var l := clampf(d.length(), 4.0, BONE * 2.0 - 0.5)
-	b = a + d.normalized() * l if d.length() > BONE * 2.0 else b
+	var side := signf(yaw) if yaw != 0.0 else 1.0
+	if lift > 3.0 and d.y < absf(d.x) * 0.25:  # Falling, they stream out behind it and never fold up through its back.
+		d = Vector2(-side, 0.25).normalized() * d.length()
+	var l := clampf(d.length(), 4.0, BONE * 2.0 - (0.5 if lift <= 3.0 else 3.0))  # In the air they hang a little bent.
+	b = a + d.normalized() * l
 	var bend := acos(clampf(l * 0.5 / BONE, -1.0, 1.0))
-	# Bird "knees" bend backwards.
-	var knee := a + d.normalized().rotated(bend * dir) * BONE
-	art.draw_line(a, knee, color.darkened(0.25), 3.0)
-	art.draw_line(knee, b, color, 2.0)
-	art.draw_rect(Rect2(knee - Vector2(2, 2), Vector2(4, 4)), color)
-	var toe := b.round()
-	art.draw_line(toe + Vector2(-dir * 4, 0), toe + Vector2(dir * 8, 0), color, 1.0)
-	art.draw_line(toe, toe + Vector2(dir * 6, -2), color, 1.0)
+	# Bird "knees" bend backwards. Seen from the front they don't bend at all.
+	var straight := a.lerp(b, 0.5)
+	var knee := straight + (a + d.normalized().rotated(bend * side) * BONE - straight) * absf(yaw)
+	var up := (a - knee).normalized()
+	var down := (b - knee).normalized()
+	var dark := color.darkened(0.25)
+	HeronInk.ribbon(art, PackedVector2Array([a - Vector2(0, 3), a.lerp(knee, 0.45), knee + up * 5.0, knee + up * 1.0 + down * 0.6]), PackedFloat32Array([3.4, 2.1, 1.6, 2.2]), dark)
+	HeronInk.ribbon(art, PackedVector2Array([knee + up * 1.6, knee + (up + down) * 0.3, knee + down * 1.8, knee + down * 5.0, b.lerp(knee, 0.4), b + Vector2(0, -0.5)]),
+			PackedFloat32Array([1.7, 2.2, 2.0, 1.4, 1.1, 1.3]), color)
+	# Long toes. Lifted, they hang.
+	var raised := 1.0 if lift > 3.0 else clampf((_here().y - b.y) / 9.0, 0.0, 1.0)
+	for toe: Array in [[8.5, 0.0, 0.7], [6.0, -1.6, 0.9], [-4.5, 0.0, 0.5]]:
+		var out: float = toe[0] * lerpf(0.45, 1.0, absf(yaw)) * side
+		var tip := Vector2(out, toe[1]).rotated(raised * toe[2] * (1.0 if out > 0.0 else -1.0))
+		art.draw_polyline(PackedVector2Array([b + Vector2(0, -0.6), b + tip * 0.3 + Vector2(0, -1.3), b + tip * 0.65 + Vector2(0, -0.9), b + tip]), color, 1.3)
 
 
 func _draw_neck() -> void:
-	var a := neck_base() + Vector2(-dir * 4, 3)
-	var b := _head + Vector2.from_angle(_beak_a) * -5.0
-	var slack := clampf(1.0 - a.distance_to(b) / (NECK + 6.0), 0.0, 1.0)
-	var c1 := a + Vector2(dir * (20.0 + 34.0 * slack), -8.0 + 4.0 * slack) * minf(1.0, slack * 1.8 + 0.15)
-	var c2 := b + Vector2(-dir * (12.0 + 34.0 * slack), 14.0 - 8.0 * slack) * minf(1.0, slack * 1.8 + 0.1)
-	var pts: Array[Vector2] = []
-	for i in 15:
-		pts.append(a.bezier_interpolate(c1, c2, b, i / 14.0))
-	for layer in 3:
-		for i in 14:
-			var f := i / 14.0
-			var w := lerpf(12.0, 5.0, sqrt(f))
-			if layer == 0:
-				art.draw_circle(pts[i], w * 0.5 + 0.5, NECK_DARK)
-				art.draw_line(pts[i], pts[i + 1], NECK_DARK, w)
-			elif layer == 1:
-				art.draw_line(pts[i] + Vector2(0.5, -0.8), pts[i + 1] + Vector2(0.5, -0.8), NECK_MID, w * 0.66)
-			else:
-				art.draw_line(pts[i] + Vector2(1.0, -1.5), pts[i + 1] + Vector2(1.0, -1.5), NECK_LIT, maxf(1.0, w * 0.26))
-	# Loose chest plumes.
-	for k in 3:
-		var p := pts[1 + k]
-		art.draw_line(p + Vector2(dir * 3, 2), p + Vector2(dir * (3 - k) + sin(_time * 3.0 + k) * 1.5, 12 + k), NECK_LIT, 1.0)
+	var line := HeronNeck.line(_bend, _neck_from(), _skull())
+	var radii := PackedFloat32Array()
+	var late := PackedFloat32Array()
+	var n := line.size() - 1
+	for i in n + 1:
+		var f := float(i) / n
+		radii.append(lerpf(6.2, 2.9, sqrt(f)) + 3.4 * (1.0 - smoothstep(0.0, 0.2, f)))  # It grows out of the breast.
+		late.append(radii[i] * minf(1.0, i / 3.0))
+	HeronInk.ribbon(art, line, radii, NECK_DARK)
+	HeronInk.ribbon(art, line, radii, NECK_MID, Vector2(0.5, -0.9), 0.66)
+	HeronInk.ribbon(art, line, late, NECK_LIT, Vector2(1.0, -1.6), 0.26)
+	# Loose plumes on its breast. They lie along the neck, and hang as far as they can.
+	var yaw := _yaw()
+	for k in 4:
+		var p := line[1].lerp(line[3], k * 0.25) + Vector2(yaw * (2.5 - k * 0.3), 1.5)
+		var back := (line[k / 2] - line[2 + k / 2]).normalized()
+		var hang := (back + Vector2(-vx * 0.0012 + sin(_time * 3.0 + k) * 0.1, 0.75)).normalized() * (8.0 + (k % 2) * 3.0 + k)
+		var color := NECK_MID if k % 2 else NECK_LIT
+		var bow := Vector2(yaw * 1.2, 0)
+		art.draw_polyline(PackedVector2Array([p, p + hang * 0.3 + bow * 0.8, p + hang * 0.65 + bow]), color, 2.0)
+		art.draw_polyline(PackedVector2Array([p + hang * 0.6 + bow, p + hang * 0.85 + bow * 0.5, p + hang]), color, 1.0)
 
 
 func _draw_head() -> void:
 	var along := Vector2.from_angle(_beak_a)
-	var up := Vector2(along.y, -along.x) * dir
+	var wide := signf(_face if _face != 0.0 else float(dir)) * maxf(0.6, absf(_face))
+	var up := Vector2(along.y, -along.x) * wide
 	# Crest feathers trail behind.
 	for k in 2:
-		var s := _head - along * 6.0 + up * (3.0 - k * 2.0)
-		var e := s - along * (15.0 - k * 4.0) + Vector2(-dir * 2.0 - _head_vel.x * 0.012, 3.0 + k * 3.0 + sin(_time * 4.0 + k) - _head_vel.y * 0.01)
-		art.draw_line(s, e, Color("#1c2836"), 1.0 + (1 - k))
+		var s := _head - along * 5.0 + up * (3.0 - k * 2.0)
+		var drag := Vector2(-dir * 2.0 - _head_vel.x * 0.012, 3.0 + k * 3.0 + sin(_time * 4.0 + k) - _head_vel.y * 0.01).limit_length(12.0)
+		var e := s - along * (15.0 - k * 4.0) + drag
+		var bow := up * 1.2 - drag * 0.22
+		art.draw_polyline(PackedVector2Array([s, s.lerp(e, 0.25) + bow * 0.7, s.lerp(e, 0.5) + bow]), NIGHT, 2.4 - k)
+		art.draw_polyline(PackedVector2Array([s.lerp(e, 0.45) + bow, s.lerp(e, 0.75) + bow * 0.7, e]), NIGHT, 1.0)
 	var gap := 0.34 if _beak_gap > 0.0 else 0.0
 	for half in 2:
 		var s := -1.0 if half == 0 else 1.0
-		var d := along.rotated(gap * 0.5 * s * dir)
-		var base := _head + along * 5.0
-		var pts := PackedVector2Array([base + up * (3.0 if half == 0 else 0.4), base + d * (BEAK - 5.0), base + up * (-0.2 if half == 0 else -2.4)])
-		var col := Color("#f0b04a") if half == 0 else Color("#b9762f")
-		RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(), PackedInt32Array([0, 1, 2]), pts, PackedColorArray([col]))
-		art.draw_line(base, base + d * (BEAK - 5.0), col, 1.0)
-	art.draw_set_transform(_head - _here(), _beak_a if dir > 0 else _beak_a - PI, Vector2(dir, 1))
-	art.draw_texture(_face, Vector2(-11, -6))
+		var d := along.rotated(gap * 0.5 * s * signf(wide))
+		var root := _head + along * 4.0 + up * (1.3 if half == 0 else -1.0)
+		var tip := _head + along * 5.0 + d * (BEAK - 5.6)
+		var color := Color("#f0b04a") if half == 0 else Color("#b9762f")
+		var bow := up * (0.35 if half == 0 else -0.1)
+		HeronInk.ribbon(art, PackedVector2Array([root, root.lerp(tip, 0.25) + bow * 0.75, root.lerp(tip, 0.6) + bow * 0.9, tip]),
+				PackedFloat32Array([2.0, 1.75, 1.15, 0.55] if half == 0 else [1.5, 1.35, 0.95, 0.55]), color)
+	art.draw_set_transform(_head - _here(), _beak_a if wide > 0.0 else _beak_a - PI, Vector2(wide, 1))
+	art.draw_texture(_face_art, Vector2(-11, -6))
 	if state in [S.STAGGER, S.CAUGHT]:
 		art.draw_rect(Rect2(-1, -2, 3, 1), Color("#1a1016"))
 	art.draw_set_transform(-_here())
@@ -1584,38 +1684,64 @@ func _draw_head() -> void:
 		art.draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ffffff"))
 
 
-func _draw_open_wing(shoulder: Vector2, far: bool) -> void:
-	var beat := sin(_flap) * (0.75 if _flap_speed > 0.0 else 0.1)
-	var back := -dir
-	var raise := lerpf(0.2, 1.05, _spread) + beat * 0.55
-	var elbow := shoulder + Vector2(back * 17.0, -20.0 * raise) * (0.45 + 0.55 * _spread)
-	var wrist := elbow + Vector2(back * 14.0, -23.0 * raise + 5.0) * (0.35 + 0.65 * _spread)
-	if far:
-		var o := Vector2(dir * 13.0, -2.0)
-		elbow = shoulder + (elbow - shoulder) * Vector2(-0.45, 1.05) + o * 0.4
-		wrist = elbow + Vector2(dir * 9.0, -23.0 * raise + 4.0) * (0.35 + 0.65 * _spread)
-	var tones: Array[Color] = [Color("#1c2836"), Color("#2a3b4c"), Color("#3c5265")]
-	if not far:
-		tones = [Color("#2a3b4c"), Color("#3c5265"), Color("#547084")]
-	var n := 10
+## A wing on one side of the picture. The one nearer to you lies folded along its back and opens upwards,
+## elbow first. The far one comes out from behind the breast. All of it is one arm with a fan of feathers
+## on it: long ones, a row that covers their roots, and small ones along the bone.
+func _draw_wing(side: float, open: float) -> void:
+	var yaw := _yaw()
+	var near := 0.5 - 0.5 * side * yaw  # 1 lies at its back, 0 is the far one in front.
+	if open < 0.02:
+		return
+	var beat := sin(_flap) * _beat
+	var lag := sin(_flap - 0.6) * _beat
+	var late := sin(_flap - 1.1) * _beat
+	# Angles go up from straight out, so the same numbers serve both sides.
+	var arm := lerpf(lerpf(0.5, 0.06, near), lerpf(0.98, 0.66, near) + beat * 0.42, open)
+	var fore := lerpf(lerpf(0.9, 2.95, near), lerpf(1.2, 1.12, near) + lag * 0.5, open)
+	var hand := lerpf(lerpf(0.1, -0.24, near), lerpf(0.9, 0.62, near) + late * 0.62, open)
+	var size := lerpf(lerpf(0.34, 0.9, near), 1.0, open)
+	arm -= _sag * lerpf(0.5, 0.1, near)
+	fore -= _sag * lerpf(0.9, 0.95, near)
+	hand -= _sag * 0.75
+	var root := hip() + Vector2(yaw * lerpf(5.0, 1.0, near) + side * 5.0 * sqrt(maxf(0.0, 1.0 - yaw * yaw)), -8.0).rotated(_lean * dir)
+	var out := func(a: float) -> Vector2: return Vector2(cos(a) * side, -sin(a))
+	var elbow: Vector2 = root + out.call(arm) * 21.0 * size
+	var wrist: Vector2 = elbow + out.call(fore) * 20.0 * size
+	var tip: Vector2 = wrist + out.call(hand) * 11.0 * size
+	var bone := HeronInk.curve([root, elbow, wrist, tip] as Array[Vector2], [6.0, 4.2, 3.4, 1.8] as Array[float], 3)
+	var line: PackedVector2Array = bone[0]
+	var low := lerpf(lerpf(-1.75, -0.36, near), -1.42 - beat * 0.1, open)
+	var high := lerpf(lerpf(-1.05, -0.2, near), lerpf(0.8, 0.74, near) + late * 0.75, open) - _sag * 0.65
 	var torn := wear()
-	for i in n:
-		if torn > LOST[i] + (0.08 if far else 0.0):  # Feathers it has lost in this fight.
-			continue
-		var f := float(i) / (n - 1)
-		var root := shoulder.lerp(elbow, f * 2.0) if f < 0.5 else elbow.lerp(wrist, f * 2.0 - 1.0)
-		var len := lerpf(19.0, 37.0, f) * (0.5 + 0.5 * _spread)
-		var hang := lerpf(1.35, -0.12 - raise * 0.55, f * f) - beat * 0.35 * f
-		var d := Vector2((dir if far else back) * cos(hang), sin(hang))
-		var s := d.orthogonal() * lerpf(4.4, 3.0, f)
-		var tip := root + d * len
-		var pts := PackedVector2Array([root + s, root + d * len * 0.82 + s * 0.8, tip, root + d * len * 0.82 - s * 0.8, root - s])
-		RenderingServer.canvas_item_add_triangle_array(art.get_canvas_item(),
-				PackedInt32Array([0, 1, 4, 1, 3, 4, 1, 2, 3]), pts, PackedColorArray([tones[i % 2]]))
-		art.draw_line(root, root + d * len * 0.8, tones[2], 1.0)
-		if i == n - 1 and _pose_at == Vector2.INF:
-			_wing_tips[0 if far else 1] = tip
-	art.draw_line(shoulder, elbow, tones[2], 6.0)
-	art.draw_line(elbow, wrist, tones[2], 5.0)
-	art.draw_line(shoulder + Vector2(0, -2), elbow + Vector2(0, -2), tones[2].lightened(0.25), 1.0)
-	art.draw_line(elbow + Vector2(0, -2), wrist + Vector2(0, -2), tones[2].lightened(0.25), 1.0)
+	var tones: Array[Color] = [NIGHT, SLATE, DUSK, NECK_DARK]
+	if near > 0.5 and open > 0.2:  # Closing, it goes into the shade.
+		tones = [SLATE, DUSK, NECK_DARK, NECK_MID]
+	var on := (line.size() - 1) as float
+	for i in 12:
+		var f := i / 11.0
+		var at := lerpf(0.26, 1.0, f) * on
+		var p := line[int(at)].lerp(line[mini(int(at) + 1, line.size() - 1)], fmod(at, 1.0))
+		var a := lerpf(low, high, pow(f, 1.45)) + sin(_time * 2.2 + i * 1.9) * 0.012
+		var long := lerpf(lerpf(9.0, 20.0, smoothstep(0.1, 0.8, open)), 38.0, smoothstep(0.0, 0.9, f)) * (1.0 - 0.1 * smoothstep(0.9, 1.0, f)) * size
+		if torn > LOST[i] + (0.08 if near < 0.5 else 0.0):  # Broken off in this fight.
+			long *= 0.5
+			a += 0.12
+		var angle := -a if side > 0.0 else PI + a
+		var wide := lerpf(5.4, 4.2, f) * lerpf(0.75, 1.0, open)
+		_ink.feather(p, angle, long, wide * side, tones[0], tones[0])
+		_ink.feather(p + Vector2(0, -0.9), angle, long * 0.955, wide * 0.74 * side, tones[1], tones[1 + i % 2] if f < 0.6 else tones[1])
+		if i == 11 and _pose_at == Vector2.INF:
+			_wing_tips[0 if near < 0.5 else 1] = p + Vector2.from_angle(angle) * long
+	for row in 2:  # The feathers that cover their roots, and the small ones above those.
+		for i in 9:
+			var f := (i + 0.5 * row) / 9.0
+			var at := lerpf(0.1, 0.97, f) * on
+			var p := line[int(at)].lerp(line[mini(int(at) + 1, line.size() - 1)], fmod(at, 1.0))
+			var a := lerpf(low, high, pow(f, 1.3)) + 0.1
+			var long := lerpf(13.0, 17.0, f) * (1.0 - 0.38 * row) * size
+			var angle := -a if side > 0.0 else PI + a
+			_ink.feather(p, angle, long, 4.6 * side, tones[1], tones[1 + row])
+			_ink.feather(p + Vector2(0, -0.8), angle, long * 0.9, 3.5 * side, tones[2], tones[2 + row])
+	_ink.put(art)
+	HeronInk.ribbon(art, line, bone[1], tones[2], Vector2.ZERO, lerpf(0.6, 0.86, open))
+	HeronInk.ribbon(art, line, bone[1], tones[3], Vector2(0.3, -1.3), lerpf(0.3, 0.42, open))
