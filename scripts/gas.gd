@@ -18,7 +18,9 @@ func _ready() -> void:
 	add_to_group("lights")
 	z_index = 16
 	for i in puffs:
-		var home := Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)) * size
+		# Like the seeds of a sunflower, a little shaken. Purely by chance there would sometimes be a hole in the middle.
+		var home := Vector2.from_angle(i * 2.4) * sqrt((i + 0.5) / puffs) * 0.5
+		home = (home + Vector2(randf_range(-0.07, 0.07), randf_range(-0.07, 0.07))) * size
 		_p.append({"home": home, "p": home, "v": Vector2.ZERO, "r": randf_range(15.0, 26.0), "a": 1.0, "w": randf() * TAU})
 
 

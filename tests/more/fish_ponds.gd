@@ -94,7 +94,7 @@ func leap(way: float, seconds := 0.3) -> void:
 ## Out of a basin and onto the rim, over the step on its wall if the water stands low.
 func climb_out(step_x: float, rim_x: float, high := RIM) -> void:
 	for tries in 3:
-		if absf(y() - high) < 8.0 and t.duck.is_on_floor() and absf(x() - rim_x) < 20.0:
+		if not t.duck.afloat and absf(y() - high) < 8.0 and t.duck.is_on_floor() and absf(x() - rim_x) < 20.0:
 			return
 		if t.duck.afloat:
 			await walk(step_x)
@@ -415,7 +415,7 @@ func _up_to(to: int) -> void:
 			await climb_out(968, 1000)
 			await walk(1040)
 		1080:
-			if t.duck.afloat or y() > 305.0 or absf(x() - 1330.0) < 20.0:
+			if t.duck.afloat or y() > RIM + 2.0 or absf(x() - 1330.0) < 20.0:
 				if x() < 1000.0:
 					await climb_out(968, 1000)
 				else:
