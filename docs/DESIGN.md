@@ -526,6 +526,9 @@ The Good Boy with seven things that belonged to his girl.
 
 - **The duck is as simple as possible:** one soft white shape, a dot for an eye, a small beak and
   two thin legs. No markings. Its personality comes from how it bends, leans and flops.
+- **No animal ever breaks into geometric shapes.** In every move its parts melt into each other, without corners,
+  gaps or loose legs. It turns round past you, head first, and never flips over like paper. Tests check this for the
+  dog and the heron.
 - **Friendly characters follow the duck** and glow softly: a few flat shapes, one shade underneath, a dot for an
   eye, and a warm light around them. Feelings show in how they hold themselves. The light grows when they are glad
   and sinks when they are in pain. So far these are the duck, the hatchling and The Good Boy, from the start.
